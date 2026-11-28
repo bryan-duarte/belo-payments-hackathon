@@ -9,6 +9,7 @@ dependencies = [
     "deepagents>=0.7.42",
     "fastapi>=0.165.0",
     "httpx>=0.29.0",
+    "httpx2>=2.16.2",
     "langchain-anthropic>=1.7.13",
     "langchain[mcp]>=1.5.2",
     "langgraph>=1.2.24",
