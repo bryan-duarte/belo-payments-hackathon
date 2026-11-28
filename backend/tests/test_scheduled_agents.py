@@ -337,3 +337,22 @@ async def test_a_restart_frees_the_item_of_a_swept_run(
     await deps.repository.mark_running(run.id)
     await agent.sweep_orphans()
     assert (await calendar.item(owner_id, bill.id)).status is CalendarItemStatus.FAILED
+
+
+async def test_the_calendar_shows_every_run_of_an_item(
+    pools: Pools, checkpointers: Checkpointers
+) -> None:
+    model = ScriptedChatModel(messages=iter([AIMessage("None."), AIMessage("Still none.")]))
+    agent, registry = _agent(pools, checkpointers, model)
+    calendar, repository = calendar_service(pools)
+    calendar.bind_launcher(agent)
+    owner_id = uuid4()
+    item = await _research_item(repository, owner_id)
+    first = await calendar.run_now(owner_id, item.id)
+    await registry.settle()
+    second = await calendar.run_now(owner_id, item.id)
+    await registry.settle()
+    today = date.today()
+    window = await calendar.window(owner_id, today - timedelta(days=1), today + timedelta(days=1))
+    past_runs = [entry.run_id for entry in window.entries if not entry.is_projection]
+    assert sorted(map(str, past_runs)) == sorted([str(first), str(second)])

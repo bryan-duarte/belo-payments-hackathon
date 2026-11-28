@@ -1,9 +1,12 @@
-"""Items to dated entries: the last run, future research runs, charges, plans and dues."""
+"""Items to dated entries: past runs, future research runs, charges, plans and dues."""
 
+from collections import defaultdict
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from contracts.agent import RunView
 from contracts.calendar import (
     CalendarEntry,
     CalendarItem,
@@ -19,15 +22,40 @@ PROJECTED_STATUSES = (CalendarItemStatus.SCHEDULED, CalendarItemStatus.RUNNING)
 
 
 def project(
-    items: list[CalendarItem], start: date, end: date, timezone: str
+    items: list[CalendarItem], runs: list[RunView], start: date, end: date, timezone: str
 ) -> list[CalendarEntry]:
     zone = ZoneInfo(timezone)
-    entries = [entry for item in items for entry in _entries(item, start, end, zone)]
+    runs_by_item: dict[UUID, list[tuple[UUID, datetime]]] = defaultdict(list)
+    for run in runs:
+        if run.calendar_item_id is not None:
+            runs_by_item[run.calendar_item_id].append((run.id, run.created_at))
+    entries = [
+        entry
+        for item in items
+        for entry in _entries(item, _past_runs(item, runs_by_item), start, end, zone)
+    ]
     return sorted(entries, key=lambda entry: (entry.on, entry.kind.value, entry.title))
 
 
-def _entries(item: CalendarItem, start: date, end: date, zone: ZoneInfo) -> Iterator[CalendarEntry]:
-    def entry(on: date, marker: CalendarMarker, projected: bool = True) -> CalendarEntry:
+def _past_runs(
+    item: CalendarItem, runs_by_item: dict[UUID, list[tuple[UUID, datetime]]]
+) -> list[tuple[UUID, datetime]]:
+    """Every run of the item. Without the run history, only the last run that the item keeps."""
+    if item.id in runs_by_item:
+        return runs_by_item[item.id]
+    if item.last_run_id is not None and item.last_run_at is not None:
+        return [(item.last_run_id, item.last_run_at)]
+    return []
+
+
+def _entries(
+    item: CalendarItem,
+    past_runs: list[tuple[UUID, datetime]],
+    start: date,
+    end: date,
+    zone: ZoneInfo,
+) -> Iterator[CalendarEntry]:
+    def entry(on: date, marker: CalendarMarker, run_id: UUID | None = None) -> CalendarEntry:
         return CalendarEntry(
             item_id=item.id,
             kind=item.kind,
@@ -36,12 +64,14 @@ def _entries(item: CalendarItem, start: date, end: date, zone: ZoneInfo) -> Iter
             title=item.title,
             amount=item.amount,
             status=item.status,
-            run_id=None if projected else item.last_run_id,
-            is_projection=projected,
+            run_id=run_id,
+            is_projection=run_id is None,
         )
 
-    if item.last_run_at is not None and start <= item.last_run_at.astimezone(zone).date() <= end:
-        yield entry(item.last_run_at.astimezone(zone).date(), "run", projected=False)
+    for run_id, run_at in past_runs:
+        ran_on = run_at.astimezone(zone).date()
+        if start <= ran_on <= end:
+            yield entry(ran_on, "run", run_id)
     if item.kind is CalendarItemKind.RESEARCH:
         if item.status is CalendarItemStatus.SCHEDULED and item.next_run_at and item.frequency_days:
             first = item.next_run_at.astimezone(zone).date()

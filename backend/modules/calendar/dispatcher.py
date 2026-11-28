@@ -4,6 +4,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from contracts.agent import RunView
 from contracts.calendar import CalendarItem, CalendarItemKind, CalendarItemStatus
 from core.config import CalendarSettings
 from core.logging_config import get_logger
@@ -65,6 +66,11 @@ class CalendarDispatcher:
             except Exception:
                 logger.exception("calendar_launch_failed", item_id=str(item.id))
         return len(claimed)
+
+    async def runs_for(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
+        if self._launcher is None:
+            return []
+        return await self._launcher.runs_for_items(owner_id, item_ids)
 
     async def launch(self, item: CalendarItem) -> UUID:
         if self._launcher is None:
