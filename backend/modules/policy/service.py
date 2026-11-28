@@ -1,5 +1,7 @@
 from uuid import UUID
 
+from clients.events import EventsClient
+from contracts.events import DomainEvent, DomainEventType
 from contracts.payments import DecisionInput
 from contracts.policy import DEFAULT_POLICY, AgentPolicy, AgentPolicyUpdate, RuleEvaluation
 from core.logging_config import get_logger
@@ -11,8 +13,9 @@ logger = get_logger(__name__)
 
 
 class PolicyService:
-    def __init__(self, repository: PolicyRepository) -> None:
+    def __init__(self, repository: PolicyRepository, events: EventsClient) -> None:
         self._repository = repository
+        self._events = events
 
     async def active(self, owner_id: UUID) -> AgentPolicy:
         policy = await self._repository.active(owner_id)
@@ -31,6 +34,15 @@ class PolicyService:
         )
         policy = await self._repository.publish(owner_id, normalized_update)
         logger.info("agent_policy_published", owner_id=str(owner_id), version=policy.version)
+        await self._events.publish(
+            DomainEvent(
+                type=DomainEventType.POLICY_UPDATED,
+                owner_id=owner_id,
+                subject_id=policy.id,
+                summary=f"You published version {policy.version} of the agent rules.",
+                payload={"policy_id": str(policy.id), "version": policy.version},
+            )
+        )
         return policy
 
     async def evaluate(self, decision_input: DecisionInput) -> RuleEvaluation:

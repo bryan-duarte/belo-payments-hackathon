@@ -18,6 +18,7 @@ from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.payments import OperationStateError, PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.realtime import InMemorySseBackend, RealtimeService
+from tests.event_recorder import EventRecorder
 
 USD_ACCOUNT = "usd-main"
 
@@ -31,10 +32,13 @@ def gateway(pools: Pools) -> BeloGatewayClient:
 def payments(pools: Pools, gateway: BeloGatewayClient) -> PaymentsService:
     return PaymentsService(
         PaymentsRepository(pools.product.sessionmaker),
-        PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker))),
+        PolicyClient(
+            PolicyService(PolicyRepository(pools.product.sessionmaker), EventRecorder().client)
+        ),
         AccountsClient(AccountsService(gateway)),
         gateway,
         RealtimeClient(RealtimeService(InMemorySseBackend())),
+        EventRecorder().client,
     )
 
 
