@@ -130,18 +130,18 @@
 - [ ] **Commit.** `feat(inbox): show intake notices in the inbox` ← after step 10
 
 ### [Onboarding wizard (backend)](04-implementation/09-onboarding/spec.md)
-- [ ] Add the tables
-- [ ] Add the repository
-- [ ] **Commit.** `feat(onboarding): store the wizard session and messages` ← after steps 1-2
-- [ ] Write the narrator
-- [ ] Write the step handlers
-- [ ] Write `answer`
-- [ ] **Commit.** `feat(onboarding): drive the wizard steps with narrated messages` ← after steps 3-5
-- [ ] Publish each message
-- [ ] Add the router
-- [ ] Recover after a restart
-- [ ] Finish the session
-- [ ] **Commit.** `feat(onboarding): stream progress and recover from restarts` ← after steps 6-9
+- [x] Add the tables
+- [x] Add the repository
+- [x] **Commit.** `feat(onboarding): store the wizard session and messages` ← after steps 1-2
+- [x] Write the narrator
+- [x] Write the step handlers
+- [x] Write `answer`
+- [x] **Commit.** `feat(onboarding): drive the wizard steps with narrated messages` ← after steps 3-5
+- [x] Publish each message
+- [x] Add the router
+- [x] Recover after a restart
+- [x] Finish the session
+- [x] **Commit.** `feat(onboarding): stream progress and recover from restarts` ← after steps 6-9
 
 ### [Advisor cleanup and merged transactions](04-implementation/10-advisor-and-accounts/spec.md)
 - [x] Skip the subscriptions
