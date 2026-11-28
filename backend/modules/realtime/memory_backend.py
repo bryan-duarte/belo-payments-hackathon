@@ -34,6 +34,10 @@ class Subscription:
 
 
 class RealtimeBackend(Protocol):
+    async def start(self) -> None: ...
+
+    async def stop(self) -> None: ...
+
     async def publish(self, event: RealtimeEvent) -> None: ...
 
     def subscribe(self, channel: str) -> Subscription: ...
@@ -43,6 +47,12 @@ class InMemorySseBackend:
     def __init__(self, queue_size: int = SUBSCRIBER_QUEUE_SIZE) -> None:
         self._queue_size = queue_size
         self._subscribers: defaultdict[str, set[asyncio.Queue[RealtimeEvent]]] = defaultdict(set)
+
+    async def start(self) -> None:
+        return None
+
+    async def stop(self) -> None:
+        return None
 
     async def publish(self, event: RealtimeEvent) -> None:
         for queue in tuple(self._subscribers.get(event.channel, ())):

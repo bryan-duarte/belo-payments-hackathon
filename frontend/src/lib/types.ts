@@ -79,7 +79,17 @@ export type OperationRecord = {
   created_at: string;
 };
 
-export type RunStatus = "queued" | "running" | "completed" | "failed";
+export type RunStatus =
+  | "queued"
+  | "running"
+  | "completed"
+  | "failed"
+  | "stopped";
+
+export const LIVE_RUN_STATUSES: ReadonlySet<RunStatus> = new Set([
+  "queued",
+  "running",
+]);
 
 export type RunEventType =
   | "run_started"
@@ -91,6 +101,9 @@ export type RunEventType =
   | "operation"
   | "agent_summary"
   | "limit_exceeded"
+  | "steer_requested"
+  | "steer_applied"
+  | "run_stopped"
   | "run_finished";
 
 export type RunEvent = {
@@ -127,6 +140,37 @@ export type GuardrailViolation = {
   message: string;
   probability: number;
 };
+
+export type CurrentUser = {
+  user_id: string;
+  email: string;
+  nickname: string | null;
+};
+
+export type AuthConfig = { open_signup: boolean };
+
+export type InboxItemKind = "run" | "approval" | "suggestion";
+
+export type InboxItem = {
+  kind: InboxItemKind;
+  id: string;
+  run_id: string | null;
+  title: string;
+  subtitle: string | null;
+  status: string;
+  needs_you: boolean;
+  amount: Money | null;
+  at: string;
+};
+
+export type InboxCounts = {
+  total: number;
+  needs_you: number;
+  running: number;
+  suggestions: number;
+};
+
+export type InboxView = { items: InboxItem[]; counts: InboxCounts };
 
 export type DomainEventType =
   | "run.started"

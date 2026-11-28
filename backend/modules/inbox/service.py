@@ -1,0 +1,84 @@
+import asyncio
+from uuid import UUID
+
+from clients.agent import AgentClient
+from clients.events import EventsClient
+from clients.payments import PaymentsClient
+from clients.realtime import RealtimeSubscription
+from contracts.agent import LIVE_RUN_STATUSES, RunStatus, RunView
+from contracts.inbox import InboxCounts, InboxItem, InboxItemKind, InboxView
+from contracts.payments import OperationRecord, OperationStatus
+from core.money_format import format_money
+from modules.inbox.suggestions import SuggestionSource
+
+RUN_STATUS_LABELS = {
+    RunStatus.QUEUED: "Queued",
+    RunStatus.RUNNING: "Working on it",
+    RunStatus.COMPLETED: "Finished",
+    RunStatus.FAILED: "Failed",
+    RunStatus.STOPPED: "Stopped",
+}
+
+
+class InboxService:
+    def __init__(
+        self,
+        agent: AgentClient,
+        payments: PaymentsClient,
+        events: EventsClient,
+        suggestions: SuggestionSource,
+    ) -> None:
+        self._agent = agent
+        self._payments = payments
+        self._events = events
+        self._suggestions = suggestions
+
+    async def view(self, owner_id: UUID) -> InboxView:
+        runs, pending, suggestions = await asyncio.gather(
+            self._agent.list_runs(owner_id),
+            self._payments.list_operations(owner_id, OperationStatus.PENDING_APPROVAL),
+            self._suggestions.list_open(owner_id),
+        )
+        items = sorted(
+            [*map(_approval_item, pending), *map(_run_item, runs), *suggestions],
+            key=lambda item: (not item.needs_you, -item.at.timestamp()),
+        )
+        counts = InboxCounts(
+            total=len(items),
+            needs_you=sum(item.needs_you for item in items),
+            running=sum(run.status in LIVE_RUN_STATUSES for run in runs),
+            suggestions=len(suggestions),
+        )
+        return InboxView(items=items, counts=counts)
+
+    def follow(self, owner_id: UUID) -> RealtimeSubscription:
+        return self._events.follow_inbox(owner_id)
+
+
+def _run_item(run: RunView) -> InboxItem:
+    return InboxItem(
+        kind=InboxItemKind.RUN,
+        id=run.id,
+        run_id=run.id,
+        title=run.instruction,
+        subtitle=run.summary or RUN_STATUS_LABELS[run.status],
+        status=run.status.value,
+        needs_you=False,
+        at=run.created_at,
+    )
+
+
+def _approval_item(operation: OperationRecord) -> InboxItem:
+    request = operation.request
+    latest_decision = operation.decisions[-1] if operation.decisions else None
+    return InboxItem(
+        kind=InboxItemKind.APPROVAL,
+        id=operation.id,
+        run_id=operation.run_id,
+        title=f"{format_money(request.amount)} to {request.counterparty}",
+        subtitle=latest_decision.explanation if latest_decision else request.reason,
+        status=operation.status.value,
+        needs_you=True,
+        amount=request.amount,
+        at=operation.created_at,
+    )

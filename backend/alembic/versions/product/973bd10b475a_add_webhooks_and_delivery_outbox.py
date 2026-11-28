@@ -1,7 +1,7 @@
 """add webhooks and delivery outbox
 
 Revision ID: 973bd10b475a
-Revises: bb237deca4e2
+Revises: d34836ed0166
 Create Date: 2026-11-28 17:38:55.848673
 
 """
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "973bd10b475a"
-down_revision: str | Sequence[str] | None = "bb237deca4e2"
+down_revision: str | Sequence[str] | None = "d34836ed0166"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

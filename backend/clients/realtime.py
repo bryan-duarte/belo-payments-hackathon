@@ -18,6 +18,12 @@ class RealtimeClient:
     def __init__(self, service: "RealtimeService") -> None:
         self._service = service
 
+    async def start(self) -> None:
+        await self._service.start()
+
+    async def stop(self) -> None:
+        await self._service.stop()
+
     async def publish(self, event: RealtimeEvent) -> None:
         await self._service.publish(event)
 

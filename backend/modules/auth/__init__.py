@@ -3,6 +3,7 @@ from modules.auth.errors import (
     EmailTakenError,
     InvalidCredentialsError,
     InvalidTokenError,
+    NicknameTakenError,
     UserMissingError,
 )
 from modules.auth.repository import UsersRepository
@@ -14,6 +15,7 @@ __all__ = [
     "EmailTakenError",
     "InvalidCredentialsError",
     "InvalidTokenError",
+    "NicknameTakenError",
     "UserMissingError",
     "UsersRepository",
 ]

@@ -9,6 +9,12 @@ class RealtimeService:
     def __init__(self, backend: RealtimeBackend) -> None:
         self._backend = backend
 
+    async def start(self) -> None:
+        await self._backend.start()
+
+    async def stop(self) -> None:
+        await self._backend.stop()
+
     async def publish(self, event: RealtimeEvent) -> None:
         try:
             await self._backend.publish(event)

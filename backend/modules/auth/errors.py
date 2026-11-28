@@ -16,3 +16,7 @@ class InvalidTokenError(AuthError):
 
 class UserMissingError(AuthError):
     pass
+
+
+class NicknameTakenError(AuthError):
+    pass
