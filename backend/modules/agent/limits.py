@@ -6,6 +6,8 @@ from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededE
 from langchain.agents.middleware.tool_call_limit import ToolCallLimitExceededError
 from langgraph.errors import GraphRecursionError
 
+from contracts.agent import RunPurpose
+
 
 class AgentLimit(StrEnum):
     TIME = "time"
@@ -18,6 +20,17 @@ class AgentRunLimits:
     run_timeout_s: float
     max_tool_calls: int
     max_model_calls: int
+
+
+PURPOSE_LIMITS = {
+    RunPurpose.RESEARCH: AgentRunLimits(run_timeout_s=240, max_tool_calls=20, max_model_calls=20),
+    RunPurpose.BILL_ORDER: AgentRunLimits(run_timeout_s=120, max_tool_calls=12, max_model_calls=12),
+}
+
+
+def limits_for(purpose: RunPurpose, chat_limits: AgentRunLimits) -> AgentRunLimits:
+    """A chat run keeps the configured limits. A calendar run has fixed limits."""
+    return PURPOSE_LIMITS.get(purpose, chat_limits)
 
 
 @dataclass(frozen=True)

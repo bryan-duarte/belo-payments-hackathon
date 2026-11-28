@@ -2,7 +2,7 @@ import asyncio
 from datetime import date
 from uuid import UUID
 
-from contracts.agent import RunStatus
+from contracts.agent import RunPurpose, RunStatus
 from contracts.events import DomainEvent, DomainEventType
 from contracts.memory import MemoryRecord, RunMemoryInput
 from contracts.prompts import PromptId
@@ -11,10 +11,16 @@ from modules.agent.agent import build_belo_agent, stream_agent
 from modules.agent.control import follow_run_controls
 from modules.agent.dependencies import AgentRunDependencies
 from modules.agent.events import RunEventRecorder, control_channel
-from modules.agent.limits import AgentLimitHit, limit_explanation, limit_hit_for
+from modules.agent.limits import (
+    AgentLimitHit,
+    AgentRunLimits,
+    limit_explanation,
+    limit_hit_for,
+    limits_for,
+)
 from modules.agent.state import RunState, StopRequest
 from modules.agent.steering import SteeringMiddleware
-from modules.agent.tools import BeloAgentTools
+from modules.agent.toolsets import toolset_for
 
 logger = get_logger(__name__)
 
@@ -25,12 +31,28 @@ FINISHED_EVENT_TYPES = {
     RunStatus.FAILED: DomainEventType.RUN_FAILED,
     RunStatus.STOPPED: DomainEventType.RUN_STOPPED,
 }
+PROMPT_BY_PURPOSE = {
+    RunPurpose.CHAT: PromptId.BELO_AGENT,
+    RunPurpose.RESEARCH: PromptId.RESEARCH_AGENT,
+    RunPurpose.BILL_ORDER: PromptId.BILL_ORDER_AGENT,
+}
 
 
 async def run_execution(
-    run_id: UUID, owner_id: UUID, instruction: str, deps: AgentRunDependencies
+    run_id: UUID,
+    owner_id: UUID,
+    instruction: str,
+    deps: AgentRunDependencies,
+    purpose: RunPurpose = RunPurpose.CHAT,
+    calendar_item_id: UUID | None = None,
 ) -> None:
-    state = RunState(owner_id=owner_id, run_id=run_id, instruction=instruction)
+    state = RunState(
+        owner_id=owner_id,
+        run_id=run_id,
+        instruction=instruction,
+        purpose=purpose,
+        calendar_item_id=calendar_item_id,
+    )
     events = RunEventRecorder(run_id, deps.repository, deps.realtime)
     controls = deps.realtime.subscribe(control_channel(run_id))
     run_task = asyncio.current_task()
@@ -50,7 +72,8 @@ async def run_execution(
 
 async def _execute(state: RunState, events: RunEventRecorder, deps: AgentRunDependencies) -> None:
     run_id, instruction = state.run_id, state.instruction
-    run_deadline = asyncio.timeout(deps.limits.run_timeout_s)
+    limits = limits_for(state.purpose, deps.limits)
+    run_deadline = asyncio.timeout(limits.run_timeout_s)
     try:
         await deps.repository.mark_running(run_id)
         await events.run_started(instruction)
@@ -60,7 +83,7 @@ async def _execute(state: RunState, events: RunEventRecorder, deps: AgentRunDepe
             )
         )
         async with run_deadline:
-            summary = await _run_agent(state, events, deps)
+            summary = await _run_agent(state, events, deps, limits)
     except asyncio.CancelledError:
         if state.stop_request is not None:
             raise
@@ -70,7 +93,7 @@ async def _execute(state: RunState, events: RunEventRecorder, deps: AgentRunDepe
         )
         raise
     except Exception as agent_error:
-        limit_hit = limit_hit_for(agent_error, run_deadline, deps.limits)
+        limit_hit = limit_hit_for(agent_error, run_deadline, limits)
         if limit_hit is None:
             logger.exception("agent_run_failed", run_id=str(run_id))
         else:
@@ -83,21 +106,24 @@ async def _execute(state: RunState, events: RunEventRecorder, deps: AgentRunDepe
     _remember_run(state, deps, completed_summary)
 
 
-async def _run_agent(state: RunState, events: RunEventRecorder, deps: AgentRunDependencies) -> str:
+async def _run_agent(
+    state: RunState, events: RunEventRecorder, deps: AgentRunDependencies, limits: AgentRunLimits
+) -> str:
     memories = await _recall(state, deps)
     if memories:
         await events.memories_recalled(memories)
-    agent = build_belo_agent(
-        model=deps.llm.model("agent"),
-        tools=BeloAgentTools(state, deps, events).as_tools(),
-        system_prompt=deps.prompts.get_text_prompt(
-            PromptId.BELO_AGENT, today=date.today(), memories=memories
-        ),
-        checkpointer=deps.checkpointer,
-        limits=deps.limits,
-        steering=SteeringMiddleware(state.steering, on_applied=events.steer_applied),
-    )
-    return await stream_agent(agent, state, events, deps.limits)
+    async with toolset_for(state.purpose, state, deps, events) as toolset:
+        agent = build_belo_agent(
+            model=deps.llm.model("agent"),
+            tools=toolset.tools,
+            system_prompt=deps.prompts.get_text_prompt(
+                PROMPT_BY_PURPOSE[state.purpose], today=date.today(), memories=memories
+            ),
+            checkpointer=deps.checkpointer,
+            limits=limits,
+            steering=SteeringMiddleware(state.steering, on_applied=events.steer_applied),
+        )
+        return await stream_agent(agent, state, events, limits, toolset.names)
 
 
 async def _recall(state: RunState, deps: AgentRunDependencies) -> list[MemoryRecord]:
@@ -150,6 +176,17 @@ async def _finalize(
         await deps.events.publish(
             _run_event(state, event_type, summary, {"operation_id": operation_id})
         )
+    await _finish_calendar_item(state, deps, failed=status is not RunStatus.COMPLETED)
+
+
+async def _finish_calendar_item(state: RunState, deps: AgentRunDependencies, failed: bool) -> None:
+    """Every finished run frees its item, so a bill never stays in `running`."""
+    if state.calendar_item_id is None:
+        return
+    try:
+        await deps.calendar.finish_run(state.owner_id, state.calendar_item_id, state.run_id, failed)
+    except Exception:
+        logger.exception("calendar_finish_failed", run_id=str(state.run_id))
 
 
 async def _finalize_stopped(

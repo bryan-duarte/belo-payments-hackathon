@@ -4,6 +4,7 @@ from uuid import UUID
 
 from clients.realtime import RealtimeClient
 from contracts.agent import RunEvent, RunEventType, RunStatus
+from contracts.calendar import BeloOrder, Offer
 from contracts.memory import MemoryRecord
 from contracts.payments import OperationRecord
 from contracts.realtime import RealtimeEvent
@@ -86,6 +87,23 @@ class RunEventRecorder:
 
     async def operation(self, operation: OperationRecord) -> None:
         await self._record(RunEventType.OPERATION, {"operation": operation.model_dump(mode="json")})
+
+    async def findings_recorded(self, summary: str, offers: list[Offer]) -> None:
+        await self._record(
+            RunEventType.FINDINGS_RECORDED,
+            {
+                "summary": summary[:AGENT_SUMMARY_MAX_CHARS],
+                "offers": [offer.model_dump(mode="json") for offer in offers],
+            },
+        )
+
+    async def belo_order_prepared(
+        self, item_id: UUID, order: BeloOrder, checks: list[dict[str, str]]
+    ) -> None:
+        await self._record(
+            RunEventType.BELO_ORDER_PREPARED,
+            {"item_id": str(item_id), "order": order.model_dump(mode="json"), "checks": checks},
+        )
 
     async def agent_summary(self, text: str) -> None:
         await self._record(RunEventType.AGENT_SUMMARY, {"text": text[:AGENT_SUMMARY_MAX_CHARS]})

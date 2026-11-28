@@ -1,11 +1,13 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import ProductBase
+
+PURPOSE_MAX_CHARS = 20
 
 
 class AgentRunRow(ProductBase):
@@ -18,6 +20,8 @@ class AgentRunRow(ProductBase):
     summary: Mapped[str | None]
     limit_hit: Mapped[str | None]
     operation_id: Mapped[UUID | None]
+    purpose: Mapped[str] = mapped_column(String(PURPOSE_MAX_CHARS), server_default="chat")
+    calendar_item_id: Mapped[UUID | None] = mapped_column(index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

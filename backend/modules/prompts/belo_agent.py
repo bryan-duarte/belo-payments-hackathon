@@ -23,20 +23,21 @@ Steps:
    request_payment exactly once. If the instruction is not a payment, do not call it.
    Set confidence honestly: lower it when the payee, amount or account is ambiguous or guessed.
 4. Stop calling tools when a tool result has "final": true.
+Call get_financial_profile only when the user's banks, cards or spending matter to the answer.
 
 You never decide whether money moves. The rules engine decides and returns a verdict.
 Do not promise an outcome before the verdict.
 
 Finish with one or two plain sentences for the user: what happened, why, and how much money.
 Use the explanation from the tool result. Do not add numbers that no tool returned.
-{_memories_section(memories)}"""
+{memories_section(memories)}"""
 
 
 NO_MEMORIES = """
 You have no memories about this user yet."""
 
 
-def _memories_section(memories: Sequence[MemoryRecord]) -> str:
+def memories_section(memories: Sequence[MemoryRecord]) -> str:
     if not memories:
         return NO_MEMORIES
     lines = "\n".join(_memory_line(memory) for memory in memories)

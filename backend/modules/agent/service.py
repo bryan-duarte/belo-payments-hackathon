@@ -1,3 +1,4 @@
+import json
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from uuid import UUID
@@ -11,8 +12,10 @@ from contracts.agent import (
     RunDetail,
     RunEvent,
     RunEventType,
+    RunPurpose,
     RunView,
 )
+from contracts.calendar import PAYABLE_KINDS, CalendarItem, CalendarItemKind
 from contracts.guardrails import GuardrailCheckRequest
 from contracts.realtime import RealtimeEvent
 from core.background import ExecutionRegistry
@@ -49,6 +52,36 @@ class AgentService:
         )
         logger.info("agent_run_started", run_id=str(run.id), owner_id=str(owner_id))
         return run
+
+    async def start_task_run(
+        self,
+        owner_id: UUID,
+        purpose: RunPurpose,
+        instruction: str,
+        calendar_item_id: UUID | None,
+    ) -> RunView:
+        """Code builds the instruction, so it skips the instruction guardrail."""
+        run = await self._repository.create_run(owner_id, instruction, purpose, calendar_item_id)
+        self._registry.spawn(
+            run.id,
+            run_execution(run.id, owner_id, instruction, self._deps, purpose, calendar_item_id),
+            owner_id=owner_id,
+        )
+        logger.info(
+            "agent_task_run_started",
+            run_id=str(run.id),
+            owner_id=str(owner_id),
+            purpose=purpose.value,
+        )
+        return run
+
+    async def launch_calendar_run(self, item: CalendarItem) -> UUID:
+        purpose = calendar_run_purpose(item)
+        run = await self.start_task_run(item.owner_id, purpose, calendar_instruction(item), item.id)
+        return run.id
+
+    async def runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
+        return await self._repository.list_runs_for_items(owner_id, item_ids)
 
     async def stop_run(
         self, owner_id: UUID, run_id: UUID, actor: str, reason: str | None
@@ -113,10 +146,30 @@ class AgentService:
         return _replay_then_follow(stored_events, subscription)
 
     async def sweep_orphans(self) -> int:
-        swept_run_ids = await self._repository.fail_unfinished_runs(RESTART_SUMMARY)
-        if swept_run_ids:
-            logger.warning("agent_runs_swept", count=len(swept_run_ids))
-        return len(swept_run_ids)
+        swept_runs = await self._repository.fail_unfinished_runs(RESTART_SUMMARY)
+        if swept_runs:
+            logger.warning("agent_runs_swept", count=len(swept_runs))
+        for run in swept_runs:
+            if run.calendar_item_id is not None:
+                await self._deps.calendar.finish_run(
+                    run.owner_id, run.calendar_item_id, run.id, failed=True
+                )
+        return len(swept_runs)
+
+
+def calendar_run_purpose(item: CalendarItem) -> RunPurpose:
+    if item.kind is CalendarItemKind.RESEARCH:
+        return RunPurpose.RESEARCH
+    if item.kind in PAYABLE_KINDS:
+        return RunPurpose.BILL_ORDER
+    raise ValueError(f"a {item.kind.value} item does not run an agent")
+
+
+def calendar_instruction(item: CalendarItem) -> str:
+    if item.kind is CalendarItemKind.RESEARCH:
+        query = json.dumps(item.details.get("query", {}), ensure_ascii=False)
+        return f"{item.title}.\nResearch query: {query}"
+    return f"{item.title}: check the bill and prepare the Belo payment order."
 
 
 async def _replay_then_follow(

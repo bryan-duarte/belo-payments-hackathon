@@ -206,6 +206,29 @@ async def build_clients(
         memory,
     )
     payments = PaymentsClient(payments_service)
+    financial_memory = FinancialMemoryClient(
+        FinancialMemoryService(
+            FinancialMemoryDependencies(
+                repository=FinancialMemoryRepository(pools.agent.sessionmaker),
+                statements=statements,
+                decisions=decisions,
+                llm=llm,
+                prompts=prompts,
+                memory=memory,
+                events=events,
+            )
+        )
+    )
+    calendar = CalendarClient(
+        CalendarService(
+            CalendarDependencies(
+                repository=CalendarRepository(pools.product.sessionmaker),
+                financial_memory=financial_memory,
+                statements=statements,
+                settings=settings.calendar,
+            )
+        )
+    )
     agent_dependencies = AgentRunDependencies(
         repository=AgentRepository(pools.product.sessionmaker),
         realtime=realtime,
@@ -216,12 +239,18 @@ async def build_clients(
         accounts=accounts,
         policy=policy,
         memory=memory,
+        financial_memory=financial_memory,
+        calendar=calendar,
+        gmail=gmail,
+        statements=statements,
         checkpointer=checkpointers.agent,
         limits=AgentRunLimits(
             run_timeout_s=settings.agent.run_timeout_s,
             max_tool_calls=settings.agent.max_tool_calls,
             max_model_calls=settings.agent.max_model_calls,
         ),
+        tavily=settings.tavily,
+        belo_console_url=settings.belo.console_url,
     )
     agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
     cards = CardsClient(CardsService(belo_gateway))
@@ -252,29 +281,7 @@ async def build_clients(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
     events.subscribe("webhooks", webhooks.handle_event)
-    financial_memory = FinancialMemoryClient(
-        FinancialMemoryService(
-            FinancialMemoryDependencies(
-                repository=FinancialMemoryRepository(pools.agent.sessionmaker),
-                statements=statements,
-                decisions=decisions,
-                llm=llm,
-                prompts=prompts,
-                memory=memory,
-                events=events,
-            )
-        )
-    )
-    calendar = CalendarClient(
-        CalendarService(
-            CalendarDependencies(
-                repository=CalendarRepository(pools.product.sessionmaker),
-                financial_memory=financial_memory,
-                statements=statements,
-                settings=settings.calendar,
-            )
-        )
-    )
+    calendar.bind_launcher(agent)
     return Clients(
         auth=auth,
         demo_access=demo_access,

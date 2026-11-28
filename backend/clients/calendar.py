@@ -26,6 +26,9 @@ class CalendarClient:
     async def window(self, owner_id: UUID, start: date, end: date) -> CalendarWindow:
         return await self._service.window(owner_id, start, end)
 
+    async def items(self, owner_id: UUID) -> list[CalendarItem]:
+        return await self._service.items(owner_id)
+
     async def item(self, owner_id: UUID, item_id: UUID) -> CalendarItem:
         return await self._service.item(owner_id, item_id)
 

@@ -1,21 +1,40 @@
+from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from contracts.agent import RunEvent, RunEventType, RunStatus, RunView
+from contracts.agent import RunEvent, RunEventType, RunPurpose, RunStatus, RunView
 from modules.agent.errors import RunNotFoundError
 from modules.agent.models import AgentRunEventRow, AgentRunRow
 
 UNFINISHED_STATUSES = (RunStatus.QUEUED.value, RunStatus.RUNNING.value)
 
 
+class SweptRun(NamedTuple):
+    id: UUID
+    owner_id: UUID
+    calendar_item_id: UUID | None
+
+
 class AgentRepository:
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
         self._sessionmaker = sessionmaker
 
-    async def create_run(self, owner_id: UUID, instruction: str) -> RunView:
-        row = AgentRunRow(owner_id=owner_id, instruction=instruction, status=RunStatus.QUEUED)
+    async def create_run(
+        self,
+        owner_id: UUID,
+        instruction: str,
+        purpose: RunPurpose = RunPurpose.CHAT,
+        calendar_item_id: UUID | None = None,
+    ) -> RunView:
+        row = AgentRunRow(
+            owner_id=owner_id,
+            instruction=instruction,
+            status=RunStatus.QUEUED,
+            purpose=purpose.value,
+            calendar_item_id=calendar_item_id,
+        )
         async with self._sessionmaker() as session, session.begin():
             session.add(row)
             await session.flush()
@@ -62,6 +81,18 @@ class AgentRepository:
             rows = (await session.scalars(statement)).all()
         return [_to_view(row) for row in rows]
 
+    async def list_runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
+        if not item_ids:
+            return []
+        statement = (
+            select(AgentRunRow)
+            .where(AgentRunRow.owner_id == owner_id, AgentRunRow.calendar_item_id.in_(item_ids))
+            .order_by(AgentRunRow.created_at)
+        )
+        async with self._sessionmaker() as session:
+            rows = (await session.scalars(statement)).all()
+        return [_to_view(row) for row in rows]
+
     async def insert_event(
         self, run_id: UUID, event_type: RunEventType, payload: dict[str, object]
     ) -> RunEvent:
@@ -82,24 +113,24 @@ class AgentRepository:
             rows = (await session.scalars(statement)).all()
         return [_to_event(row) for row in rows]
 
-    async def fail_unfinished_runs(self, summary: str) -> list[UUID]:
+    async def fail_unfinished_runs(self, summary: str) -> list[SweptRun]:
         statement = (
             update(AgentRunRow)
             .where(AgentRunRow.status.in_(UNFINISHED_STATUSES))
             .values(status=RunStatus.FAILED.value, summary=summary, updated_at=func.now())
-            .returning(AgentRunRow.id)
+            .returning(AgentRunRow.id, AgentRunRow.owner_id, AgentRunRow.calendar_item_id)
         )
         async with self._sessionmaker() as session, session.begin():
-            swept_ids = list((await session.scalars(statement)).all())
+            swept_runs = [SweptRun(*row) for row in (await session.execute(statement)).all()]
             session.add_all(
                 AgentRunEventRow(
-                    run_id=swept_id,
+                    run_id=swept_run.id,
                     type=RunEventType.RUN_FINISHED.value,
                     payload={"status": RunStatus.FAILED.value, "summary": summary},
                 )
-                for swept_id in swept_ids
+                for swept_run in swept_runs
             )
-        return swept_ids
+        return swept_runs
 
     async def _update_run(self, run_id: UUID, **values: object) -> None:
         statement = (
@@ -121,6 +152,8 @@ def _to_view(row: AgentRunRow) -> RunView:
             "limit_hit": row.limit_hit,
             "operation_id": row.operation_id,
             "created_at": row.created_at,
+            "purpose": row.purpose,
+            "calendar_item_id": row.calendar_item_id,
         }
     )
 

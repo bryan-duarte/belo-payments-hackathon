@@ -22,6 +22,12 @@ class SteerRunRequest(ApiModel):
     message: str = Field(min_length=2, max_length=1000)
 
 
+class RunPurpose(StrEnum):
+    CHAT = "chat"
+    RESEARCH = "research"
+    BILL_ORDER = "bill_order"
+
+
 class RunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
@@ -47,6 +53,8 @@ class RunEventType(StrEnum):
     STEER_REQUESTED = "steer_requested"
     STEER_APPLIED = "steer_applied"
     RUN_STOPPED = "run_stopped"
+    FINDINGS_RECORDED = "findings_recorded"
+    BELO_ORDER_PREPARED = "belo_order_prepared"
     RUN_FINISHED = TERMINAL_RUN_EVENT
 
 
@@ -66,6 +74,8 @@ class RunView(ApiModel):
     limit_hit: str | None
     operation_id: UUID | None
     created_at: datetime
+    purpose: RunPurpose = RunPurpose.CHAT
+    calendar_item_id: UUID | None = None
 
 
 class RunDetail(RunView):

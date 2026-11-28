@@ -2,7 +2,8 @@ from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from contracts.agent import RunDetail, RunEvent, RunView
+from contracts.agent import RunDetail, RunEvent, RunPurpose, RunView
+from contracts.calendar import CalendarItem
 
 if TYPE_CHECKING:
     from modules.agent.service import AgentService
@@ -14,6 +15,21 @@ class AgentClient:
 
     async def start_run(self, owner_id: UUID, instruction: str) -> RunView:
         return await self._service.start_run(owner_id, instruction)
+
+    async def start_task_run(
+        self,
+        owner_id: UUID,
+        purpose: RunPurpose,
+        instruction: str,
+        calendar_item_id: UUID | None,
+    ) -> RunView:
+        return await self._service.start_task_run(owner_id, purpose, instruction, calendar_item_id)
+
+    async def launch_calendar_run(self, item: CalendarItem) -> UUID:
+        return await self._service.launch_calendar_run(item)
+
+    async def runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
+        return await self._service.runs_for_items(owner_id, item_ids)
 
     async def stop_run(
         self, owner_id: UUID, run_id: UUID, actor: str, reason: str | None

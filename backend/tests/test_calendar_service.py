@@ -5,6 +5,7 @@ import pytest
 
 from clients.financial_memory import FinancialMemoryClient
 from clients.statements import StatementsClient
+from contracts.agent import RunView
 from contracts.calendar import (
     CalendarItem,
     CalendarItemDraft,
@@ -30,6 +31,9 @@ class FakeFinancialMemory:
     async def profile(self, owner_id: UUID):
         return profile()
 
+    async def facts(self, owner_id: UUID):
+        return profile().facts
+
 
 class FakeStatements:
     def __init__(self) -> None:
@@ -47,6 +51,9 @@ class FakeLauncher:
     async def launch_calendar_run(self, item: CalendarItem) -> UUID:
         self.launched.append(item)
         return uuid4()
+
+    async def runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
+        return []
 
 
 def _service(pools: Pools) -> tuple[CalendarService, CalendarRepository]:

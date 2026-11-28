@@ -7,6 +7,9 @@ import pytest
 
 from clients.accounts import AccountsClient
 from clients.belo_gateway import BeloGatewayClient
+from clients.calendar import CalendarClient
+from clients.financial_memory import FinancialMemoryClient
+from clients.gmail import GmailClient
 from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
@@ -14,11 +17,12 @@ from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from contracts.agent import RunEventType, RunStatus
 from contracts.events import DomainEventType
+from contracts.gmail import McpEndpoint
 from contracts.memory import MemoryCreate, MemoryKind
 from contracts.money import Currency
 from contracts.payments import OperationStatus
 from core.background import ExecutionRegistry
-from core.config import DbSettings
+from core.config import DbSettings, TavilySettings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, RunEventRecorder
@@ -34,7 +38,10 @@ from modules.realtime import InMemorySseBackend, RealtimeService
 from tests.event_recorder import EventRecorder
 from tests.fake_statements import statements_client
 from tests.scripted_model import ScriptedChatModel, ScriptedLlmGateway, payment_script
+from tests.test_calendar_service import FakeFinancialMemory
+from tests.test_calendar_service import _service as calendar_service
 
+BELO_CONSOLE_URL = "http://localhost:3000"
 TEST_LIMITS = AgentRunLimits(run_timeout_s=30, max_tool_calls=15, max_model_calls=15)
 
 
@@ -44,6 +51,11 @@ async def checkpointers() -> AsyncIterator[Checkpointers]:
     await agent_checkpointers.open()
     yield agent_checkpointers
     await agent_checkpointers.close()
+
+
+class DisconnectedGmail:
+    async def mcp_session(self, owner_id: UUID) -> McpEndpoint:
+        raise RuntimeError("gmail is not connected")
 
 
 def _dependencies(
@@ -81,8 +93,14 @@ def _dependencies(
         accounts=accounts,
         policy=policy,
         memory=memory,
+        financial_memory=FinancialMemoryClient(FakeFinancialMemory()),  # type: ignore[arg-type]
+        calendar=CalendarClient(calendar_service(pools)[0]),
+        gmail=GmailClient(DisconnectedGmail()),  # type: ignore[arg-type]
+        statements=statements_client(),
         checkpointer=checkpointers.agent,
         limits=TEST_LIMITS,
+        tavily=TavilySettings(api_key=None),
+        belo_console_url=BELO_CONSOLE_URL,
     )
 
 
