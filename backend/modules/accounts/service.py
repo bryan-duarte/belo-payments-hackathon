@@ -14,8 +14,10 @@ class AccountsService:
         accounts = await self._gateway.list_accounts(owner_id)
         return [_to_balance(account) for account in accounts]
 
-    async def balance(self, owner_id: UUID, account_id: str) -> Money:
-        account = await self._gateway.get_account(owner_id, account_id)
+    async def find_balance(self, owner_id: UUID, account_id: str) -> Money | None:
+        account = await self._gateway.find_account(owner_id, account_id)
+        if account is None:
+            return None
         return Money(amount=account.available, currency=account.currency)
 
 

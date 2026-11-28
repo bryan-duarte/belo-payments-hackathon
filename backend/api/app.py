@@ -13,12 +13,19 @@ from core.config import CorsSettings, Settings
 from core.db import Checkpointers, build_pools
 from core.logging_config import configure_logging, get_logger
 from modules.auth.errors import InvalidCredentialsError
+from modules.belo_gateway.errors import CardNotFoundError
 from modules.guardrails.errors import GuardrailRejectionError
+from modules.payments.errors import OperationNotFoundError, OperationStateError
+from modules.policy.errors import PolicyVersionConflictError
 
 logger = get_logger(__name__)
 
 DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "invalid credentials"),
+    OperationNotFoundError: (status.HTTP_404_NOT_FOUND, "operation not found"),
+    OperationStateError: (status.HTTP_409_CONFLICT, "operation is not awaiting approval"),
+    CardNotFoundError: (status.HTTP_404_NOT_FOUND, "card not found"),
+    PolicyVersionConflictError: (status.HTTP_409_CONFLICT, "policy changed, reload and retry"),
 }
 
 

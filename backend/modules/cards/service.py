@@ -9,7 +9,7 @@ class CardsService:
     def __init__(self, gateway: BeloGatewayClient) -> None:
         self._gateway = gateway
 
-    async def list(self, owner_id: UUID) -> list[CardView]:
+    async def list_cards(self, owner_id: UUID) -> list[CardView]:
         cards = await self._gateway.list_cards(owner_id)
         return [_to_view(card) for card in cards]
 

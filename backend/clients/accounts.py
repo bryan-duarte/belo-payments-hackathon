@@ -15,5 +15,5 @@ class AccountsClient:
     async def balances(self, owner_id: UUID) -> list[AccountBalance]:
         return await self._service.balances(owner_id)
 
-    async def balance(self, owner_id: UUID, account_id: str) -> Money:
-        return await self._service.balance(owner_id, account_id)
+    async def find_balance(self, owner_id: UUID, account_id: str) -> Money | None:
+        return await self._service.find_balance(owner_id, account_id)

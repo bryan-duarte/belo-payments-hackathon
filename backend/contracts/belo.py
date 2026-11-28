@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 
 from contracts._base import StrictModel
 from contracts.money import Currency, Money
@@ -32,3 +33,14 @@ class TransferReceipt(StrictModel):
     amount: Money
     balance_after: Decimal
     executed_at: datetime
+
+
+class TransferFailure(StrEnum):
+    INSUFFICIENT_FUNDS = "insufficient_funds"
+    ACCOUNT_NOT_FOUND = "account_not_found"
+    CURRENCY_MISMATCH = "currency_mismatch"
+
+
+class TransferResult(StrictModel):
+    receipt: TransferReceipt | None
+    failure: TransferFailure | None

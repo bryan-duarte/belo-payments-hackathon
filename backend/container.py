@@ -7,6 +7,7 @@ from clients.cards import CardsClient
 from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
+from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
@@ -25,6 +26,7 @@ from modules.guardrails import (
 )
 from modules.llm_gateway import LlmGatewayService
 from modules.memory import MemoryService
+from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
 from modules.realtime import InMemorySseBackend, RealtimeService
@@ -42,6 +44,7 @@ class Clients:
     accounts: AccountsClient
     cards: CardsClient
     policy: PolicyClient
+    payments: PaymentsClient
 
 
 async def build_clients(
@@ -51,6 +54,12 @@ async def build_clients(
     belo_gateway = BeloGatewayClient(
         BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
     )
+    realtime = RealtimeClient(RealtimeService(InMemorySseBackend()))
+    accounts = AccountsClient(AccountsService(belo_gateway))
+    policy = PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker)))
+    payments_service = PaymentsService(
+        PaymentsRepository(pools.product.sessionmaker), policy, accounts, belo_gateway, realtime
+    )
     return Clients(
         auth=AuthClient(auth_service),
         llm=LlmGatewayClient(LlmGatewayService(settings.llm)),
@@ -58,12 +67,13 @@ async def build_clients(
         guardrails=GuardrailsClient(
             GuardrailsService(settings.guardrails, _guardrail_backend(settings.guardrails))
         ),
-        realtime=RealtimeClient(RealtimeService(InMemorySseBackend())),
+        realtime=realtime,
         memory=MemoryClient(MemoryService()),
         belo_gateway=belo_gateway,
-        accounts=AccountsClient(AccountsService(belo_gateway)),
+        accounts=accounts,
         cards=CardsClient(CardsService(belo_gateway)),
-        policy=PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker))),
+        policy=policy,
+        payments=PaymentsClient(payments_service),
     )
 
 

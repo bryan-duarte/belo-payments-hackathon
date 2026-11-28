@@ -1,0 +1,117 @@
+import asyncio
+from decimal import Decimal
+from uuid import UUID
+
+import pytest
+
+from clients.accounts import AccountsClient
+from clients.belo_gateway import BeloGatewayClient
+from clients.policy import PolicyClient
+from clients.realtime import RealtimeClient
+from contracts.belo import TransferOrder
+from contracts.money import Currency, Money
+from contracts.payments import DecisionActor, OperationStatus, PaymentRequest
+from contracts.policy import Verdict
+from core.db import Pools
+from modules.accounts import AccountsService
+from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
+from modules.payments import OperationStateError, PaymentsRepository, PaymentsService
+from modules.policy import PolicyRepository, PolicyService
+from modules.realtime import InMemorySseBackend, RealtimeService
+
+USD_ACCOUNT = "usd-main"
+
+
+@pytest.fixture
+def gateway(pools: Pools) -> BeloGatewayClient:
+    return BeloGatewayClient(BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker)))
+
+
+@pytest.fixture
+def payments(pools: Pools, gateway: BeloGatewayClient) -> PaymentsService:
+    return PaymentsService(
+        PaymentsRepository(pools.product.sessionmaker),
+        PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker))),
+        AccountsClient(AccountsService(gateway)),
+        gateway,
+        RealtimeClient(RealtimeService(InMemorySseBackend())),
+    )
+
+
+def _request(owner_id: UUID, amount: str) -> PaymentRequest:
+    return PaymentRequest(
+        owner_id=owner_id,
+        run_id=None,
+        account_id=USD_ACCOUNT,
+        counterparty="Netflix",
+        amount=Money(amount=Decimal(amount), currency=Currency.USD),
+        reason="Monthly streaming",
+    )
+
+
+async def _usd_available(gateway: BeloGatewayClient, owner_id: UUID) -> Decimal:
+    return (await gateway.get_account(owner_id, USD_ACCOUNT)).available
+
+
+async def test_execute_debits_the_account(
+    payments: PaymentsService, gateway: BeloGatewayClient, owner_id: UUID
+) -> None:
+    operation = await payments.request_payment(_request(owner_id, "40"))
+    assert operation.status is OperationStatus.EXECUTED
+    assert operation.decisions[-1].explanation == (
+        "Paid 40.00 USD to Netflix: within your 50.00 USD auto-approve limit."
+    )
+    assert await _usd_available(gateway, owner_id) == Decimal("260")
+
+
+async def test_review_waits_and_block_stops(payments: PaymentsService, owner_id: UUID) -> None:
+    reviewed = await payments.request_payment(_request(owner_id, "80"))
+    blocked = await payments.request_payment(_request(owner_id, "500"))
+    assert reviewed.status is OperationStatus.PENDING_APPROVAL
+    assert blocked.status is OperationStatus.BLOCKED
+
+
+async def test_approval_executes_a_pending_payment(
+    payments: PaymentsService, gateway: BeloGatewayClient, owner_id: UUID
+) -> None:
+    pending = await payments.request_payment(_request(owner_id, "80"))
+    approved = await payments.approve(owner_id, pending.id, note="ok")
+    assert approved.status is OperationStatus.EXECUTED
+    assert approved.decisions[-1].actor is DecisionActor.HUMAN
+    assert await _usd_available(gateway, owner_id) == Decimal("220")
+
+
+async def test_approval_blocks_when_the_balance_fell(
+    payments: PaymentsService, gateway: BeloGatewayClient, owner_id: UUID
+) -> None:
+    pending = await payments.request_payment(_request(owner_id, "80"))
+    drain = TransferOrder(
+        account_id=USD_ACCOUNT,
+        counterparty="Rent",
+        amount=Money(amount=Decimal("250"), currency=Currency.USD),
+        reference=f"drain-{pending.id}",
+    )
+    await gateway.transfer(owner_id, drain)
+    approved = await payments.approve(owner_id, pending.id, note=None)
+    assert approved.status is OperationStatus.BLOCKED
+    assert approved.decisions[-1].verdict is Verdict.BLOCK
+
+
+async def test_concurrent_approvals_execute_once(payments: PaymentsService, owner_id: UUID) -> None:
+    pending = await payments.request_payment(_request(owner_id, "80"))
+    outcomes = await asyncio.gather(
+        payments.approve(owner_id, pending.id, note=None),
+        payments.approve(owner_id, pending.id, note=None),
+        return_exceptions=True,
+    )
+    state_errors = [outcome for outcome in outcomes if isinstance(outcome, OperationStateError)]
+    assert len(state_errors) == 1
+
+
+async def test_reject_records_a_human_block(payments: PaymentsService, owner_id: UUID) -> None:
+    pending = await payments.request_payment(_request(owner_id, "80"))
+    rejected = await payments.reject(owner_id, pending.id, note="Not now")
+    assert rejected.status is OperationStatus.REJECTED
+    assert rejected.decisions[-1].explanation == "You rejected paying 80.00 USD to Netflix. Not now"
+    with pytest.raises(OperationStateError):
+        await payments.approve(owner_id, pending.id, note=None)
