@@ -58,25 +58,25 @@
 - [x] **Commit.** `feat(statements): upload, retry and restart recovery` ← after steps 10-12
 
 ### [Financial memory generator](04-implementation/05-financial-memory/spec.md)
-- [ ] Add the agent DB tables
-- [ ] Add the repository
-- [ ] **Commit.** `feat(financial-memory): store facts, events and merchant profiles` ← after steps 1-2
-- [ ] Port the L1 normalization
-- [ ] Write the merchant classifier
-- [ ] **Commit.** `feat(financial-memory): normalize and classify merchants with decisions` ← after steps 3-4
-- [ ] Port the recurrence
-- [ ] Port the traits
-- [ ] Port income and anomalies
-- [ ] **Commit.** `feat(financial-memory): detect recurrence, traits, income and anomalies` ← after steps 5-7
-- [ ] Port the life events
-- [ ] Score the salience
-- [ ] **Commit.** `feat(financial-memory): detect life events and score salience` ← after steps 8-9
-- [ ] Write the interpreters
-- [ ] Port the reconciler
-- [ ] Bridge to the memories
-- [ ] **Commit.** `feat(financial-memory): write prose, reconcile and bridge to memories` ← after steps 10-12
-- [ ] Write the service
-- [ ] Write `profile`
+- [x] Add the agent DB tables
+- [x] Add the repository
+- [x] **Commit.** `feat(financial-memory): store facts, events and merchant profiles` ← after steps 1-2
+- [x] Port the L1 normalization
+- [x] Write the merchant classifier
+- [x] **Commit.** `feat(financial-memory): normalize and classify merchants with decisions` ← after steps 3-4
+- [x] Port the recurrence
+- [x] Port the traits
+- [x] Port income and anomalies
+- [x] **Commit.** `feat(financial-memory): detect recurrence, traits, income and anomalies` ← after steps 5-7
+- [x] Port the life events
+- [x] Score the salience
+- [x] **Commit.** `feat(financial-memory): detect life events and score salience` ← after steps 8-9
+- [x] Write the interpreters
+- [x] Port the reconciler
+- [x] Bridge to the memories
+- [x] **Commit.** `feat(financial-memory): write prose, reconcile and bridge to memories` ← after steps 10-12
+- [x] Write the service
+- [x] Write `profile`
 - [ ] **Commit.** `feat(financial-memory): expose the profile and the generation run` ← after steps 13-14
 
 ### [Calendar: items, planner, API and dispatcher](04-implementation/06-calendar/spec.md)
