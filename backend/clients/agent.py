@@ -1,7 +1,8 @@
+from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from contracts.agent import RunDetail, RunView
+from contracts.agent import RunDetail, RunEvent, RunView
 
 if TYPE_CHECKING:
     from modules.agent.service import AgentService
@@ -19,6 +20,9 @@ class AgentClient:
 
     async def list_runs(self, owner_id: UUID) -> list[RunView]:
         return await self._service.list_runs(owner_id)
+
+    async def open_event_stream(self, owner_id: UUID, run_id: UUID) -> AsyncIterator[RunEvent]:
+        return await self._service.open_event_stream(owner_id, run_id)
 
     async def sweep_orphans(self) -> int:
         return await self._service.sweep_orphans()
