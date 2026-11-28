@@ -13,10 +13,15 @@ STATEMENT_MAX_CHARS = 400
 
 
 class MerchantProfileRow(AgentBase):
-    """Classification cache. A merchant means the same for every user, so there is no owner."""
+    """Classification cache, one row per owner and merchant key.
+
+    The key comes from statement text that the user controls, so a shared row lets one
+    user change the classification for every other user.
+    """
 
     __tablename__ = "merchant_profiles"
 
+    owner_id: Mapped[UUID] = mapped_column(primary_key=True)
     merchant_key: Mapped[str] = mapped_column(String(KEY_MAX_CHARS), primary_key=True)
     commitment_kind: Mapped[str] = mapped_column(String(LABEL_MAX_CHARS))
     spend_category: Mapped[str] = mapped_column(String(LABEL_MAX_CHARS))

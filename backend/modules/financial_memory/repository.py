@@ -70,19 +70,26 @@ class FinancialMemoryRepository:
                 inserted += new_id is not None
         return inserted
 
-    async def merchant_profiles(self, keys: list[str]) -> dict[str, MerchantProfile]:
+    async def merchant_profiles(
+        self, owner_id: UUID, keys: list[str]
+    ) -> dict[str, MerchantProfile]:
         if not keys:
             return {}
-        query = select(MerchantProfileRow).where(MerchantProfileRow.merchant_key.in_(keys))
+        query = select(MerchantProfileRow).where(
+            MerchantProfileRow.owner_id == owner_id, MerchantProfileRow.merchant_key.in_(keys)
+        )
         async with self._sessionmaker() as session:
             return {row.merchant_key: _profile(row) for row in await session.scalars(query)}
 
-    async def save_merchant_profiles(self, profiles: list[MerchantProfile]) -> None:
+    async def save_merchant_profiles(self, owner_id: UUID, profiles: list[MerchantProfile]) -> None:
         """Never cache a person: a name is not a fact about the world."""
         cacheable = [profile for profile in profiles if not profile.is_person]
         if not cacheable:
             return
-        rows = [profile.model_dump(mode="json", exclude={"is_person"}) for profile in cacheable]
+        rows = [
+            {"owner_id": owner_id, **profile.model_dump(mode="json", exclude={"is_person"})}
+            for profile in cacheable
+        ]
         async with self._sessionmaker() as session, session.begin():
             await session.execute(insert(MerchantProfileRow).values(rows).on_conflict_do_nothing())
 

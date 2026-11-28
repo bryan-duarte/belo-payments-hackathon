@@ -90,7 +90,7 @@ class FinancialMemoryService:
     async def profile(self, owner_id: UUID) -> FinancialProfile:
         rows = await self._rows(owner_id, date.today())
         profiles = await self._repository.merchant_profiles(
-            sorted({normalize.merchant_key(row.description) for row in rows})
+            owner_id, sorted({normalize.merchant_key(row.description) for row in rows})
         )
         banks = await self._deps.statements.banks(owner_id)
         return build_profile(
@@ -116,7 +116,7 @@ class FinancialMemoryService:
         self, owner_id: UUID, mode: GenerationMode, today: date
     ) -> GenerationReport:
         rows = await self._rows(owner_id, today)
-        profiles, classified = await self._profiles(rows)
+        profiles, classified = await self._profiles(owner_id, rows)
         txns = normalize.build_txns(rows, profiles)
         facts = await self._repository.facts(owner_id)
         signals = detect_signals(txns, profiles, facts, today)
@@ -142,15 +142,17 @@ class FinancialMemoryService:
         return report
 
     async def _profiles(
-        self, rows: list[StatementTransaction]
+        self, owner_id: UUID, rows: list[StatementTransaction]
     ) -> tuple[dict[str, MerchantProfile], int]:
-        """Cached profiles plus one Decisions request per new merchant key."""
+        """The owner's cached profiles plus one Decisions request per new merchant key."""
         evidence = normalize.merchant_evidence(rows)
-        cached = await self._repository.merchant_profiles([item.merchant_key for item in evidence])
+        cached = await self._repository.merchant_profiles(
+            owner_id, [item.merchant_key for item in evidence]
+        )
         missing = [item for item in evidence if item.merchant_key not in cached]
         answers = await self._classifier.classify_many(missing)
         fresh = [profile for profile in answers if profile is not None]
-        await self._repository.save_merchant_profiles(fresh)
+        await self._repository.save_merchant_profiles(owner_id, fresh)
         profiles = {
             item.merchant_key: MerchantProfile.silent_default(item.merchant_key, item.brand_display)
             for item in missing
