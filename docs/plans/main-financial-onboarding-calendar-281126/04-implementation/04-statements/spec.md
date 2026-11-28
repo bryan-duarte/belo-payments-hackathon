@@ -1,5 +1,7 @@
 # Statement pipeline
 
+> **Update (2026-11-28):** The pipeline now parses PDFs with the local `firecrawl-anydoc` library only, in a child process with a time limit. No hosted Firecrawl Parse and no `BELO_FIRECRAWL__*` settings. See `docs/plans/claude-fin-04-anydoc-local-281126/plan.md`.
+
 | | |
 |---|---|
 | **What changes** | The backend finds the statement emails of each bank, downloads the PDFs, decrypts them with the user's password, parses them with Firecrawl, and stores typed transactions. |

@@ -31,7 +31,6 @@ from modules.memory.errors import MemoryNotFoundError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
 from modules.statements.errors import (
-    PdfParserUnavailableError,
     StatementNotFoundError,
     StatementNotRetryableError,
     StatementParseError,
@@ -76,7 +75,6 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     WrongPdfPasswordError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "wrong pdf password"),
     StatementParseError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "the file is not a readable pdf"),
     StatementTooLargeError: (status.HTTP_413_CONTENT_TOO_LARGE, "the pdf is too large"),
-    PdfParserUnavailableError: (status.HTTP_502_BAD_GATEWAY, "pdf parser is unavailable"),
     MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "financial memory failed"),
     CalendarItemNotFoundError: (status.HTTP_404_NOT_FOUND, "calendar item not found"),
     CalendarItemStateError: (status.HTTP_409_CONFLICT, "calendar item cannot do that now"),

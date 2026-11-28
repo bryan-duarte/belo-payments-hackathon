@@ -7,7 +7,8 @@ from pydantic import SecretStr
 from contracts.events import DomainEventType
 from contracts.statements import StatementProgress, StatementStatus
 from core.db import Pools
-from modules.statements import WrongPdfPasswordError
+from modules.statements import StatementParseError, WrongPdfPasswordError
+from modules.statements.pdf_markdown import NEEDS_OCR_ERROR
 from tests.fake_statement_pipeline import (
     HINT_RULE,
     INJECTION_MARKER,
@@ -124,6 +125,25 @@ async def test_a_second_copy_of_the_same_pdf_is_a_duplicate(pipeline: StatementP
     statuses = sorted(view.status.value for view in views)
     assert statuses == [StatementStatus.EXTRACTED.value, StatementStatus.FAILED.value]
     assert pipeline.llm.extractions == 1
+
+
+async def test_a_scanned_statement_fails_with_the_reason_for_the_user(
+    pipeline: StatementPipeline,
+) -> None:
+    owner_id = uuid4()
+    await pipeline.service.ensure_banks(owner_id, ["BCI"])
+    pipeline.gmail.messages = [statement_message(10, "scan.pdf")]
+    pipeline.gmail.pdfs = {"scan.pdf": blank_pdf()}
+    pipeline.parser.error = StatementParseError(NEEDS_OCR_ERROR)
+    registered = await pipeline.service.register(
+        owner_id, await pipeline.service.discover(owner_id, "bci", 1)
+    )
+
+    [view] = await pipeline.service.ingest(owner_id, [registered[0].id])
+
+    assert view.status == StatementStatus.FAILED
+    assert view.error == NEEDS_OCR_ERROR
+    assert pipeline.llm.extractions == 0
 
 
 async def test_injected_statement_text_is_flagged_and_never_extracted(

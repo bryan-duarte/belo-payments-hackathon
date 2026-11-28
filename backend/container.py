@@ -188,7 +188,7 @@ async def build_clients(
                 llm=llm,
                 prompts=prompts,
                 events=events,
-                parser=PdfMarkdownParser(settings.firecrawl),
+                parser=PdfMarkdownParser(settings.pdf_parser),
                 registry=registry,
                 max_pdf_bytes=settings.onboarding.max_pdf_bytes,
             )
