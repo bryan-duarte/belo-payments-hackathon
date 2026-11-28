@@ -5,6 +5,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from clients.accounts import AccountsClient
 from clients.events import EventsClient
 from clients.llm import LlmGatewayClient
+from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
@@ -23,5 +24,6 @@ class AgentRunDependencies:
     payments: PaymentsClient
     accounts: AccountsClient
     policy: PolicyClient
+    memory: MemoryClient
     checkpointer: BaseCheckpointSaver | None
     limits: AgentRunLimits

@@ -12,6 +12,7 @@ import {
 import { ApiError, api } from "@/lib/api";
 import type {
   AgentPolicy,
+  CounterpartyLimit,
   Currency,
   CurrencyLimits,
   OperationKind,
@@ -32,21 +33,50 @@ const EMPTY_LIMITS: CurrencyLimits = {
   per_operation_max: "0",
   auto_approve_max: "0",
   monthly_budget: "0",
+  daily_max: "",
 };
 const LIMIT_FIELDS: { key: keyof CurrencyLimits; label: string }[] = [
   { key: "auto_approve_max", label: "Pay without asking up to" },
   { key: "per_operation_max", label: "Never pay more than" },
   { key: "monthly_budget", label: "Monthly budget" },
+  { key: "daily_max", label: "Daily limit (optional)" },
 ];
+const OPTIONAL_LIMIT_FIELDS: (keyof CurrencyLimits)[] = ["daily_max"];
+const RATIO_STEP = "0.05";
 
 type LimitsDraft = Partial<Record<Currency, CurrencyLimits>>;
 
-function hasInvalidAmount(limits: LimitsDraft): boolean {
-  return Object.values(limits).some((currencyLimits) =>
-    Object.values(currencyLimits ?? {}).some(
-      (amount) => !DECIMAL_AMOUNT.test(amount),
-    ),
+function hasInvalidAmount(
+  limits: LimitsDraft,
+  counterpartyLimits: CounterpartyLimit[],
+): boolean {
+  const invalidCurrencyLimit = Object.values(limits).some((currencyLimits) =>
+    Object.entries(currencyLimits ?? {}).some(([field, amount]) => {
+      const isOptional = OPTIONAL_LIMIT_FIELDS.includes(
+        field as keyof CurrencyLimits,
+      );
+      if (isOptional && !amount) return false;
+      return !DECIMAL_AMOUNT.test(amount ?? "");
+    }),
   );
+  const invalidCounterpartyLimit = counterpartyLimits.some(
+    (limit) =>
+      !limit.counterparty.trim() || !DECIMAL_AMOUNT.test(limit.max_amount),
+  );
+  return invalidCurrencyLimit || invalidCounterpartyLimit;
+}
+
+function withoutEmptyOptionals(limits: LimitsDraft): LimitsDraft {
+  return Object.fromEntries(
+    Object.entries(limits).map(([currency, currencyLimits]) => [
+      currency,
+      { ...currencyLimits, daily_max: currencyLimits?.daily_max || null },
+    ]),
+  );
+}
+
+function asPercent(ratio: string): string {
+  return `${Math.round(Number(ratio) * 100)}%`;
 }
 
 function blockedList(text: string): string[] {
@@ -61,6 +91,11 @@ export default function RulesPage() {
   const [limits, setLimits] = useState<LimitsDraft>({});
   const [paymentsAllowed, setPaymentsAllowed] = useState(true);
   const [blockedText, setBlockedText] = useState("");
+  const [counterpartyLimits, setCounterpartyLimits] = useState<
+    CounterpartyLimit[]
+  >([]);
+  const [reviewThreshold, setReviewThreshold] = useState("0.6");
+  const [minConfidence, setMinConfidence] = useState("0.7");
   const [error, setError] = useState<string | null>(null);
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -75,6 +110,9 @@ export default function RulesPage() {
           activePolicy.allowed_operations.includes(PAYMENT_OPERATION),
         );
         setBlockedText(activePolicy.blocked_counterparties.join("\n"));
+        setCounterpartyLimits(activePolicy.counterparty_limits);
+        setReviewThreshold(activePolicy.risk.review_threshold);
+        setMinConfidence(activePolicy.risk.min_agent_confidence);
       })
       .catch(() => setError("Could not load your rules."));
   }, []);
@@ -101,9 +139,33 @@ export default function RulesPage() {
     });
   }
 
+  function updateCounterpartyLimit(
+    index: number,
+    change: Partial<CounterpartyLimit>,
+  ) {
+    setCounterpartyLimits((current) =>
+      current.map((limit, position) =>
+        position === index ? { ...limit, ...change } : limit,
+      ),
+    );
+  }
+
+  function addCounterpartyLimit() {
+    setCounterpartyLimits((current) => [
+      ...current,
+      { counterparty: "", currency: "USD", max_amount: "0" },
+    ]);
+  }
+
+  function removeCounterpartyLimit(index: number) {
+    setCounterpartyLimits((current) =>
+      current.filter((_limit, position) => position !== index),
+    );
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (hasInvalidAmount(limits)) {
+    if (hasInvalidAmount(limits, counterpartyLimits)) {
       setError("Use plain amounts like 50 or 49.99.");
       return;
     }
@@ -112,11 +174,17 @@ export default function RulesPage() {
     try {
       const updated = await api.updatePolicy({
         allowed_operations: paymentsAllowed ? [PAYMENT_OPERATION] : [],
-        limits,
+        limits: withoutEmptyOptionals(limits),
         blocked_counterparties: blockedList(blockedText),
+        counterparty_limits: counterpartyLimits,
+        risk: {
+          review_threshold: reviewThreshold,
+          min_agent_confidence: minConfidence,
+        },
       });
       setPolicy(updated);
       setLimits(updated.limits);
+      setCounterpartyLimits(updated.counterparty_limits);
       setSavedVersion(updated.version);
     } catch (saveError) {
       setError(
@@ -190,7 +258,7 @@ export default function RulesPage() {
                 Remove
               </button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               {LIMIT_FIELDS.map((field) => (
                 <label
                   key={field.key}
@@ -200,6 +268,11 @@ export default function RulesPage() {
                   <input
                     inputMode="decimal"
                     value={limits[currency]?.[field.key] ?? ""}
+                    placeholder={
+                      OPTIONAL_LIMIT_FIELDS.includes(field.key)
+                        ? "No limit"
+                        : undefined
+                    }
                     onChange={(event) =>
                       updateLimit(currency, field.key, event.target.value)
                     }
@@ -224,6 +297,119 @@ export default function RulesPage() {
             ))}
           </div>
         )}
+      </section>
+      <section className={`${CARD_CLASS} flex flex-col gap-4`}>
+        <h2 className="font-medium">Limits per counterparty</h2>
+        <p className="text-muted text-sm">
+          A payment above the limit waits for your approval.
+        </p>
+        {counterpartyLimits.map((limit, index) => (
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: rows have no id until saved
+            key={index}
+            className="grid gap-3 border-line border-t pt-4 sm:grid-cols-[1fr_7rem_9rem_auto] sm:items-end"
+          >
+            <label className="flex flex-col gap-1.5 text-sm">
+              Counterparty
+              <input
+                value={limit.counterparty}
+                onChange={(event) =>
+                  updateCounterpartyLimit(index, {
+                    counterparty: event.target.value,
+                  })
+                }
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm">
+              Currency
+              <select
+                value={limit.currency}
+                onChange={(event) =>
+                  updateCounterpartyLimit(index, {
+                    currency: event.target.value as Currency,
+                  })
+                }
+                className={INPUT_CLASS}
+              >
+                {CURRENCIES.map((currency) => (
+                  <option key={currency} value={currency}>
+                    {currency}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm">
+              Up to
+              <input
+                inputMode="decimal"
+                value={limit.max_amount}
+                onChange={(event) =>
+                  updateCounterpartyLimit(index, {
+                    max_amount: event.target.value,
+                  })
+                }
+                className={`${INPUT_CLASS} font-mono`}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => removeCounterpartyLimit(index)}
+              className="min-h-10 text-muted text-sm hover:text-belo"
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+        <div className="border-line border-t pt-4">
+          <button
+            type="button"
+            onClick={addCounterpartyLimit}
+            className={GHOST_BUTTON_CLASS}
+          >
+            Add counterparty limit
+          </button>
+        </div>
+      </section>
+      <section className={`${CARD_CLASS} flex flex-col gap-4`}>
+        <h2 className="font-medium">When to ask you first</h2>
+        <p className="text-muted text-sm">
+          Each payment gets a risk score from 0 to 1: new counterparty (+0.35),
+          amount at 3x your 30-day average (+0.30, or +0.15 at 2x), 3 or more
+          payments in 24 hours (+0.20) and between midnight and 6 AM (+0.15).
+        </p>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="flex justify-between">
+            Ask me when the risk score reaches
+            <span className="font-mono">
+              {Number(reviewThreshold).toFixed(2)}
+            </span>
+          </span>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step={RATIO_STEP}
+            value={reviewThreshold}
+            onChange={(event) => setReviewThreshold(event.target.value)}
+            className="accent-ink"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="flex justify-between">
+            Ask me when the agent is less sure than
+            <span className="font-mono">{asPercent(minConfidence)}</span>
+          </span>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step={RATIO_STEP}
+            value={minConfidence}
+            onChange={(event) => setMinConfidence(event.target.value)}
+            className="accent-ink"
+          />
+        </label>
       </section>
       <section className={`${CARD_CLASS} flex flex-col gap-3`}>
         <label htmlFor="blocked" className="font-medium">

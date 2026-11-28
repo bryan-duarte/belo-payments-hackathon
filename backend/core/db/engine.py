@@ -33,10 +33,12 @@ class DatabasePool:
 class Pools:
     product: DatabasePool
     agent: DatabasePool
+    audit: DatabasePool
 
     async def dispose(self) -> None:
         await self.product.engine.dispose()
         await self.agent.engine.dispose()
+        await self.audit.engine.dispose()
 
 
 def _database_pool(dsn: str, settings: DbSettings) -> DatabasePool:
@@ -55,4 +57,5 @@ def build_pools(settings: DbSettings) -> Pools:
     return Pools(
         product=_database_pool(settings.product_url, settings),
         agent=_database_pool(settings.agent_url, settings),
+        audit=_database_pool(settings.audit_url, settings),
     )

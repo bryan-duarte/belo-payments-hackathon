@@ -24,7 +24,27 @@ export function RuleResults({ results }: { results: RuleResult[] }) {
           <span className="w-8 shrink-0 font-mono text-muted text-xs leading-5">
             {result.rule_id}
           </span>
-          <span className="flex-1">{result.reason}</span>
+          <div className="flex flex-1 flex-col gap-1.5">
+            <span>{result.reason}</span>
+            {result.signals && result.signals.length > 0 && (
+              <ul className="flex flex-col gap-1 text-muted text-xs">
+                {result.signals.map((signal) => (
+                  <li key={signal.name} className="flex gap-2">
+                    <span
+                      className={`w-10 shrink-0 font-mono ${signal.fired ? "text-ink" : ""}`}
+                    >
+                      {signal.fired
+                        ? `+${Number(signal.weight).toFixed(2)}`
+                        : "0.00"}
+                    </span>
+                    <span className={signal.fired ? "text-ink" : ""}>
+                      {signal.detail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <span
             className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${EFFECT_CLASS[result.effect]}`}
           >

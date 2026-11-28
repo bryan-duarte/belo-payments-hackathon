@@ -1,7 +1,7 @@
 """add belo connections
 
 Revision ID: 863597aeee21
-Revises: d34836ed0166
+Revises: a7de24029204
 Create Date: 2026-11-28 17:44:01.933633
 
 """
@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "863597aeee21"
-down_revision: str | Sequence[str] | None = "d34836ed0166"
+down_revision: str | Sequence[str] | None = "a7de24029204"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
