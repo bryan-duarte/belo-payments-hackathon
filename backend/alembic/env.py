@@ -1,0 +1,73 @@
+from logging.config import fileConfig
+
+from sqlalchemy import MetaData, engine_from_config, pool
+
+from alembic import context
+from core.config import DbSettings
+from core.db import AgentBase, ProductBase, to_sync_dsn
+
+config = context.config
+
+LANGGRAPH_CHECKPOINT_TABLE_PREFIX = "checkpoint"
+PRODUCT_SECTION = "product"
+AGENT_SECTION = "agent"
+
+if config.config_file_name is not None:
+    fileConfig(config.config_file_name)
+
+
+def _target_metadata() -> MetaData:
+    if config.config_ini_section == AGENT_SECTION:
+        return AgentBase.metadata
+    return ProductBase.metadata
+
+
+def _section_url() -> str:
+    db_settings = DbSettings()
+    section_urls = {PRODUCT_SECTION: db_settings.product_url, AGENT_SECTION: db_settings.agent_url}
+    return to_sync_dsn(section_urls[config.config_ini_section])
+
+
+def _include_name(name: str | None, type_: str, parent_names: dict[str, str | None]) -> bool:
+    is_langgraph_table = type_ == "table" and (name or "").startswith(
+        LANGGRAPH_CHECKPOINT_TABLE_PREFIX
+    )
+    return not is_langgraph_table
+
+
+def _version_table() -> str:
+    return config.get_main_option("version_table") or "alembic_version"
+
+
+def run_migrations_offline() -> None:
+    context.configure(
+        url=_section_url(),
+        target_metadata=_target_metadata(),
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+        version_table=_version_table(),
+        include_name=_include_name,
+    )
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+def run_migrations_online() -> None:
+    configuration = config.get_section(config.config_ini_section, {})
+    configuration["sqlalchemy.url"] = _section_url()
+    connectable = engine_from_config(configuration, prefix="sqlalchemy.", poolclass=pool.NullPool)
+    with connectable.connect() as connection:
+        context.configure(
+            connection=connection,
+            target_metadata=_target_metadata(),
+            version_table=_version_table(),
+            include_name=_include_name,
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+
+
+if context.is_offline_mode():
+    run_migrations_offline()
+else:
+    run_migrations_online()

@@ -10,6 +10,7 @@ from api.routers import api_router
 from container import build_clients
 from core.background import ExecutionRegistry
 from core.config import CorsSettings, Settings
+from core.db import Checkpointers, build_pools
 from core.logging_config import configure_logging, get_logger
 
 logger = get_logger(__name__)
@@ -21,14 +22,20 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {}
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = Settings()
     configure_logging(settings.log_format)
+    pools = build_pools(settings.db)
+    checkpointers = Checkpointers(settings.db)
+    await checkpointers.open()
+    logger.info("db_pools_ready", databases=["product", "agent"])
     registry = ExecutionRegistry()
     try:
         app.state.settings = settings
-        app.state.clients = await build_clients(settings)
+        app.state.clients = await build_clients(settings, pools, checkpointers, registry)
         logger.info("backend_started")
         yield
     finally:
         await registry.shutdown()
+        await checkpointers.close()
+        await pools.dispose()
         logger.info("backend_stopped")
 
 
