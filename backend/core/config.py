@@ -171,6 +171,70 @@ class BeloSettings(BaseSettings):
         return f"{self.api_public_url.rstrip('/')}/belo/oauth/callback"
 
 
+class ComposioSettings(BaseSettings):
+    model_config = _area("COMPOSIO")
+
+    api_key: SecretStr | None = None
+    webhook_secret: SecretStr | None = None
+    gmail_auth_config_id: str = ""
+    gmail_toolkit_version: str = "20261015_00"
+    callback_url: str = "http://localhost:3000/onboarding/gmail/callback"
+    trigger_label: str = "INBOX"
+
+
+class FirecrawlSettings(BaseSettings):
+    model_config = _area("FIRECRAWL")
+
+    api_key: SecretStr | None = None
+    base_url: str = "https://api.firecrawl.dev"
+    timeout_s: float = Field(default=120, gt=0, le=300)
+    max_concurrency: int = Field(default=4, ge=1, le=16)
+
+
+class TavilySettings(BaseSettings):
+    model_config = _area("TAVILY")
+
+    api_key: SecretStr | None = None
+    mcp_url: str = "https://mcp.tavily.com/mcp/"
+
+
+class DecisionsSettings(BaseSettings):
+    model_config = _area("DECISIONS")
+
+    openai_api_key: SecretStr | None = None
+    model: str = "gpt-6-luna"
+    timeout_s: float = Field(default=20, gt=0)
+
+
+class KapsoSettings(BaseSettings):
+    model_config = _area("KAPSO")
+
+    api_key: SecretStr | None = None
+    webhook_secret: SecretStr | None = None
+    base_url: str = "https://api.kapso.ai"
+    sandbox_phone_number_id: str = ""
+    sandbox_display_number: str = ""
+
+
+class CalendarSettings(BaseSettings):
+    model_config = _area("CALENDAR")
+
+    enabled: bool = True
+    timezone: str = "America/Santiago"
+    poll_interval_s: float = Field(default=30, gt=0)
+    lease_s: int = Field(default=600, ge=60)
+    research_max_items: int = Field(default=6, ge=0, le=20)
+    pay_buffer_days: int = Field(default=2, ge=0, le=10)
+
+
+class OnboardingSettings(BaseSettings):
+    model_config = _area("ONBOARDING")
+
+    statement_months: int = Field(default=6, ge=1, le=12)
+    max_pdf_bytes: int = Field(default=10_000_000, gt=0)
+    language: str = "es"
+
+
 class Settings(BaseSettings):
     model_config = _area("APP")
 
@@ -187,4 +251,11 @@ class Settings(BaseSettings):
     demo: DemoSettings = Field(default_factory=DemoSettings)
     realtime: RealtimeSettings = Field(default_factory=RealtimeSettings)
     belo: BeloSettings = Field(default_factory=BeloSettings)
+    composio: ComposioSettings = Field(default_factory=ComposioSettings)
+    firecrawl: FirecrawlSettings = Field(default_factory=FirecrawlSettings)
+    tavily: TavilySettings = Field(default_factory=TavilySettings)
+    decisions: DecisionsSettings = Field(default_factory=DecisionsSettings)
+    kapso: KapsoSettings = Field(default_factory=KapsoSettings)
+    calendar: CalendarSettings = Field(default_factory=CalendarSettings)
+    onboarding: OnboardingSettings = Field(default_factory=OnboardingSettings)
     log_format: Literal["console", "json"] = "console"
