@@ -82,6 +82,3 @@ class StatementsClient:
 
     async def sweep_unfinished(self) -> int:
         return await self._service.sweep_unfinished()
-
-    async def close(self) -> None:
-        await self._service.close()

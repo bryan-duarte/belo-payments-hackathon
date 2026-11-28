@@ -8,12 +8,12 @@ from modules.statements.errors import (
     UnknownBankError,
     WrongPdfPasswordError,
 )
-from modules.statements.firecrawl import FirecrawlParser
+from modules.statements.pdf_markdown import PdfMarkdownParser
 from modules.statements.repository import StatementsRepository
 from modules.statements.service import StatementsDependencies, StatementsService
 
 __all__ = [
-    "FirecrawlParser",
+    "PdfMarkdownParser",
     "PdfParserUnavailableError",
     "StatementNotFoundError",
     "StatementNotRetryableError",

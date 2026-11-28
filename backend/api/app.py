@@ -114,7 +114,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             clients.advisor.stop_schedule()
         await registry.shutdown()
         if clients is not None:
-            await clients.statements.close()
             await clients.realtime.stop()
         await checkpointers.close()
         await pools.dispose()

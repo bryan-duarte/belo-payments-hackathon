@@ -40,8 +40,8 @@ from modules.statements.errors import (
     UnknownBankError,
     WrongPdfPasswordError,
 )
-from modules.statements.firecrawl import FirecrawlParser
 from modules.statements.password_hint import password_hint
+from modules.statements.pdf_markdown import PdfMarkdownParser
 from modules.statements.repository import (
     NewStatement,
     StatementsRepository,
@@ -71,7 +71,7 @@ class StatementsDependencies:
     llm: LlmGatewayClient
     prompts: PromptsClient
     events: EventsClient
-    parser: FirecrawlParser
+    parser: PdfMarkdownParser
     registry: ExecutionRegistry
     max_pdf_bytes: int
 
@@ -231,9 +231,6 @@ class StatementsService:
         swept_count = await self._repository.fail_unfinished()
         logger.info("statements_swept", count=swept_count)
         return swept_count
-
-    async def close(self) -> None:
-        await self._deps.parser.close()
 
     async def hint_for(self, owner_id: UUID, bank_slug: str) -> PasswordHint:
         bank = await self._bank(owner_id, bank_slug)

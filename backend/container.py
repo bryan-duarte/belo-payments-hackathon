@@ -96,7 +96,7 @@ from modules.realtime import (
     RealtimeService,
 )
 from modules.statements import (
-    FirecrawlParser,
+    PdfMarkdownParser,
     StatementsDependencies,
     StatementsRepository,
     StatementsService,
@@ -188,7 +188,7 @@ async def build_clients(
                 llm=llm,
                 prompts=prompts,
                 events=events,
-                parser=FirecrawlParser(settings.firecrawl),
+                parser=PdfMarkdownParser(settings.firecrawl),
                 registry=registry,
                 max_pdf_bytes=settings.onboarding.max_pdf_bytes,
             )
