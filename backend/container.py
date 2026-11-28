@@ -17,6 +17,7 @@ from clients.cards import CardsClient
 from clients.decisions import DecisionsClient
 from clients.demo_access import DemoAccessClient
 from clients.events import EventsClient
+from clients.financial_memory import FinancialMemoryClient
 from clients.gmail import GmailClient
 from clients.guardrails import GuardrailsClient
 from clients.inbox import InboxClient
@@ -62,6 +63,11 @@ from modules.cards import CardsService
 from modules.decisions import DecisionsService
 from modules.demo_access import DemoAccessService
 from modules.events import EventBusService
+from modules.financial_memory import (
+    FinancialMemoryDependencies,
+    FinancialMemoryRepository,
+    FinancialMemoryService,
+)
 from modules.guardrails import (
     GuardrailBackend,
     GuardrailsService,
@@ -125,6 +131,7 @@ class Clients:
     whatsapp: WhatsAppClient
     gmail: GmailClient
     statements: StatementsClient
+    financial_memory: FinancialMemoryClient
 
 
 async def build_clients(
@@ -242,6 +249,19 @@ async def build_clients(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
     events.subscribe("webhooks", webhooks.handle_event)
+    financial_memory = FinancialMemoryClient(
+        FinancialMemoryService(
+            FinancialMemoryDependencies(
+                repository=FinancialMemoryRepository(pools.agent.sessionmaker),
+                statements=statements,
+                decisions=decisions,
+                llm=llm,
+                prompts=prompts,
+                memory=memory,
+                events=events,
+            )
+        )
+    )
     return Clients(
         auth=auth,
         demo_access=demo_access,
@@ -274,6 +294,7 @@ async def build_clients(
         ),
         gmail=gmail,
         statements=statements,
+        financial_memory=financial_memory,
     )
 
 

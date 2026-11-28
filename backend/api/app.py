@@ -18,6 +18,7 @@ from modules.agent.errors import RunNotFoundError, RunNotLiveError
 from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import BeloUnavailableError, CardNotFoundError
 from modules.demo_access.errors import OpenSignupDisabledError
+from modules.financial_memory.errors import MemoryGenerationError
 from modules.guardrails.errors import GuardrailRejectionError
 from modules.mail_gateway.errors import (
     GmailAlreadyConnectedError,
@@ -74,6 +75,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     StatementParseError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "the file is not a readable pdf"),
     StatementTooLargeError: (status.HTTP_413_CONTENT_TOO_LARGE, "the pdf is too large"),
     PdfParserUnavailableError: (status.HTTP_502_BAD_GATEWAY, "pdf parser is unavailable"),
+    MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "financial memory failed"),
 }
 
 

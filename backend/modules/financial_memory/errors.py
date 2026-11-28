@@ -1,0 +1,2 @@
+class MemoryGenerationError(Exception):
+    pass

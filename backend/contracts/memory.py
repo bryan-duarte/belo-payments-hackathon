@@ -25,6 +25,7 @@ class MemorySource(StrEnum):
     APPROVAL = "approval"
     REJECTION = "rejection"
     MANUAL = "manual"
+    STATEMENT = "statement"
 
 
 class MemoryRecord(ApiModel):

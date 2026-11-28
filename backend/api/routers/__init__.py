@@ -8,6 +8,7 @@ from api.routers.audit import audit_router
 from api.routers.auth import auth_router
 from api.routers.belo import belo_callback_router, belo_router
 from api.routers.cards import cards_router
+from api.routers.financial_profile import financial_profile_router
 from api.routers.gmail import gmail_router
 from api.routers.inbox import inbox_router
 from api.routers.memories import memories_router
@@ -32,6 +33,7 @@ PROTECTED_ROUTERS = (
     whatsapp_router,
     gmail_router,
     statements_router,
+    financial_profile_router,
 )
 
 api_router = APIRouter()
