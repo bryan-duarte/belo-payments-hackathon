@@ -5,20 +5,23 @@ from sqlalchemy import MetaData, engine_from_config, pool
 
 from alembic import context
 from core.config import DbSettings
-from core.db import AgentBase, ProductBase, to_sync_dsn
+from core.db import AgentBase, AuditBase, ProductBase, to_sync_dsn
 
 config = context.config
 
 LANGGRAPH_CHECKPOINT_TABLE_PREFIX = "checkpoint"
 PRODUCT_SECTION = "product"
 AGENT_SECTION = "agent"
+AUDIT_SECTION = "audit"
 PRODUCT_MODEL_MODULES = (
     "modules.auth.models",
     "modules.belo_gateway.models",
     "modules.policy.models",
     "modules.payments.models",
     "modules.agent.models",
+    "modules.audit.models",
 )
+AUDIT_MODEL_MODULES = ("modules.audit.ledger_models",)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -27,6 +30,10 @@ if config.config_file_name is not None:
 def _target_metadata() -> MetaData:
     if config.config_ini_section == AGENT_SECTION:
         return AgentBase.metadata
+    if config.config_ini_section == AUDIT_SECTION:
+        for model_module in AUDIT_MODEL_MODULES:
+            import_module(model_module)
+        return AuditBase.metadata
     for model_module in PRODUCT_MODEL_MODULES:
         import_module(model_module)
     return ProductBase.metadata
@@ -34,7 +41,11 @@ def _target_metadata() -> MetaData:
 
 def _section_url() -> str:
     db_settings = DbSettings()
-    section_urls = {PRODUCT_SECTION: db_settings.product_url, AGENT_SECTION: db_settings.agent_url}
+    section_urls = {
+        PRODUCT_SECTION: db_settings.product_url,
+        AGENT_SECTION: db_settings.agent_url,
+        AUDIT_SECTION: db_settings.audit_admin_url,
+    }
     return to_sync_dsn(section_urls[config.config_ini_section])
 
 
