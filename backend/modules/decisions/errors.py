@@ -1,0 +1,2 @@
+class DecisionsUnavailableError(Exception):
+    pass
