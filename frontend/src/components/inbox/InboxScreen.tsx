@@ -8,6 +8,8 @@ import { AskAgent } from "@/components/inbox/AskAgent";
 import { InboxList, InboxListSkeleton } from "@/components/inbox/InboxList";
 import { InboxMetrics } from "@/components/inbox/InboxMetrics";
 import { RunThread } from "@/components/inbox/RunThread";
+import { ScanNow } from "@/components/inbox/ScanNow";
+import { SuggestionThread } from "@/components/inbox/SuggestionThread";
 import { api } from "@/lib/api";
 import type {
   AccountBalance,
@@ -87,30 +89,29 @@ function ApprovalThread({
   );
 }
 
-function SuggestionThread({ item }: { item: InboxItem }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <span className="font-medium text-muted text-xs uppercase tracking-wide">
-        Suggestion
-      </span>
-      <h2 className="font-serif text-[28px] leading-tight">{item.title}</h2>
-      {item.subtitle && <p className="text-sm">{item.subtitle}</p>}
-    </div>
-  );
-}
-
 function ThreadPane({
   item,
   owner,
   refreshKey,
   onChanged,
+  onOpenRun,
 }: {
   item: InboxItem;
   owner: string;
   refreshKey: number;
   onChanged: () => void;
+  onOpenRun: (runId: string) => void;
 }) {
-  if (item.kind === "suggestion") return <SuggestionThread item={item} />;
+  if (item.kind === "suggestion") {
+    return (
+      <SuggestionThread
+        key={item.id}
+        item={item}
+        onChanged={onChanged}
+        onOpenRun={onOpenRun}
+      />
+    );
+  }
   if (item.run_id) {
     return (
       <RunThread
@@ -193,7 +194,15 @@ export function InboxScreen() {
             <StreamBadge state={streamState} />
           </p>
         </div>
-        <AskAgent onStarted={handleStarted} />
+        <div className="flex w-full flex-col gap-3 md:max-w-2xl lg:flex-row lg:items-start lg:justify-end">
+          <AskAgent onStarted={handleStarted} />
+          <ScanNow
+            onScanned={() => {
+              refresh();
+              setFilter("suggestions");
+            }}
+          />
+        </div>
       </header>
       <InboxMetrics counts={view?.counts ?? null} balances={balances} />
       {loadError && (
@@ -269,6 +278,10 @@ export function InboxScreen() {
                 owner={owner}
                 refreshKey={refreshKey}
                 onChanged={refresh}
+                onOpenRun={(runId) => {
+                  setFilter("all");
+                  select(runId);
+                }}
               />
             </div>
           ) : (

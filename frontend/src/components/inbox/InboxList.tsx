@@ -14,6 +14,9 @@ const STATUS_LABELS: Record<string, string> = {
   failed: "Failed",
   stopped: "Stopped",
   pending_approval: "Waiting for you",
+  high: "Act soon",
+  warning: "Worth a look",
+  info: "For you",
 };
 
 function KindMark({ item }: { item: InboxItem }) {

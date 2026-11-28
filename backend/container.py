@@ -5,6 +5,7 @@ from functools import partial
 from pydantic import SecretStr
 
 from clients.accounts import AccountsClient
+from clients.advisor import AdvisorClient
 from clients.agent import AgentClient
 from clients.audit import AuditClient
 from clients.auth import AuthClient
@@ -26,6 +27,7 @@ from core.config import GuardrailsSettings, MemorySettings, Settings
 from core.db import Checkpointers, Pools, to_sync_dsn
 from core.logging_config import get_logger
 from modules.accounts import AccountsService
+from modules.advisor import AdvisorDependencies, AdvisorService, SuggestionsRepository
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
 from modules.audit import (
     AUDIT_SUBSCRIBER,
@@ -45,7 +47,7 @@ from modules.guardrails import (
     OpenAIDecisionsBackend,
     PassThroughBackend,
 )
-from modules.inbox import InboxService, NoSuggestions
+from modules.inbox import InboxService
 from modules.llm_gateway import LlmGatewayService
 from modules.memory import (
     MemoryJudge,
@@ -85,6 +87,7 @@ class Clients:
     policy: PolicyClient
     payments: PaymentsClient
     agent: AgentClient
+    advisor: AdvisorClient
     audit: AuditClient
     inbox: InboxClient
     webhooks: WebhooksClient
@@ -151,6 +154,20 @@ async def build_clients(
         ),
     )
     agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
+    cards = CardsClient(CardsService(belo_gateway))
+    advisor = AdvisorClient(
+        AdvisorService(
+            AdvisorDependencies(
+                repository=SuggestionsRepository(pools.product.sessionmaker),
+                accounts=accounts,
+                cards=cards,
+                agent=agent,
+                events=events,
+                auth=auth,
+            ),
+            settings.advisor,
+        )
+    )
     audit = AuditClient(
         AuditService(
             AuditOutboxRepository(pools.product.sessionmaker),
@@ -160,7 +177,7 @@ async def build_clients(
         )
     )
     events.subscribe(AUDIT_SUBSCRIBER, audit.capture)
-    inbox = InboxClient(InboxService(agent, payments, events, NoSuggestions()))
+    inbox = InboxClient(InboxService(agent, payments, events, advisor))
     webhooks = WebhooksClient(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
@@ -176,10 +193,11 @@ async def build_clients(
         memory=memory,
         belo_gateway=belo_gateway,
         accounts=accounts,
-        cards=CardsClient(CardsService(belo_gateway)),
+        cards=cards,
         policy=policy,
         payments=payments,
         agent=agent,
+        advisor=advisor,
         audit=audit,
         inbox=inbox,
         webhooks=webhooks,

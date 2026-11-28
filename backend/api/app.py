@@ -13,6 +13,7 @@ from core.background import ExecutionRegistry
 from core.config import CorsSettings, Settings
 from core.db import Checkpointers, build_pools
 from core.logging_config import configure_logging, get_logger
+from modules.advisor.errors import SuggestionNotFoundError, SuggestionStateError
 from modules.agent.errors import RunNotFoundError, RunNotLiveError
 from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import CardNotFoundError
@@ -36,6 +37,8 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     OperationStateError: (status.HTTP_409_CONFLICT, "operation is not awaiting approval"),
     CardNotFoundError: (status.HTTP_404_NOT_FOUND, "card not found"),
     PolicyVersionConflictError: (status.HTTP_409_CONFLICT, "policy changed, reload and retry"),
+    SuggestionNotFoundError: (status.HTTP_404_NOT_FOUND, "suggestion not found"),
+    SuggestionStateError: (status.HTTP_409_CONFLICT, "suggestion is no longer open"),
     MemoryNotFoundError: (status.HTTP_404_NOT_FOUND, "memory not found"),
     WebhookNotFoundError: (status.HTTP_404_NOT_FOUND, "webhook not found"),
 }
@@ -60,9 +63,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         registry.spawn(uuid4(), clients.audit.run_relay())
         registry.spawn(WEBHOOK_DISPATCHER_TASK_ID, clients.webhooks.run_dispatcher())
         app.state.clients = clients
+        clients.advisor.start_schedule()
         logger.info("backend_started", realtime_backend=settings.realtime.backend)
         yield
     finally:
+        if clients is not None:
+            clients.advisor.stop_schedule()
         await registry.shutdown()
         if clients is not None:
             await clients.realtime.stop()

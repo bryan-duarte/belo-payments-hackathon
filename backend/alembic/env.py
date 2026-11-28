@@ -19,6 +19,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.policy.models",
     "modules.payments.models",
     "modules.agent.models",
+    "modules.advisor.models",
     "modules.audit.models",
     "modules.realtime.models",
     "modules.webhooks.models",
