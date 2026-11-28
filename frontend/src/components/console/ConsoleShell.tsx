@@ -15,10 +15,11 @@ const NAV_ITEMS = [
   { href: "/history", label: "History" },
   { href: "/memories", label: "Memory" },
   { href: "/webhooks", label: "Webhooks" },
+  { href: "/belo", label: "Belo account" },
 ];
 
 const NAV_LINK_CLASS =
-  "flex min-h-10 items-center rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 function isCurrentSection(pathname: string | null, href: string): boolean {
   if (pathname === null) return false;
@@ -32,7 +33,10 @@ function navLinkClass(isCurrent: boolean): string {
 
 function NavLinks({ pathname }: { pathname: string | null }) {
   return (
-    <nav aria-label="Console" className="flex gap-1 md:flex-col">
+    <nav
+      aria-label="Console"
+      className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:overflow-visible md:px-0"
+    >
       {NAV_ITEMS.map((item) => {
         const isCurrent = isCurrentSection(pathname, item.href);
         return (
@@ -72,7 +76,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       hidden={!isSignedIn}
       className="min-h-screen flex-col md:flex-row [&:not([hidden])]:flex"
     >
-      <aside className="flex shrink-0 flex-col gap-6 border-line border-b px-4 py-5 md:w-56 md:border-r md:border-b-0">
+      <aside className="flex min-w-0 shrink-0 flex-col gap-6 border-line border-b px-4 py-5 md:w-56 md:border-r md:border-b-0">
         <Link href="/inbox" className="flex items-center gap-2 px-3 font-bold">
           <span aria-hidden className="size-2 rounded-full bg-ink" />
           Belo Agent

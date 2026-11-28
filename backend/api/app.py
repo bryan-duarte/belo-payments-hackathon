@@ -16,7 +16,7 @@ from core.logging_config import configure_logging, get_logger
 from modules.advisor.errors import SuggestionNotFoundError, SuggestionStateError
 from modules.agent.errors import RunNotFoundError, RunNotLiveError
 from modules.auth.errors import InvalidCredentialsError
-from modules.belo_gateway.errors import CardNotFoundError
+from modules.belo_gateway.errors import BeloUnavailableError, CardNotFoundError
 from modules.demo_access.errors import OpenSignupDisabledError
 from modules.guardrails.errors import GuardrailRejectionError
 from modules.memory.errors import MemoryNotFoundError
@@ -41,6 +41,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     SuggestionStateError: (status.HTTP_409_CONFLICT, "suggestion is no longer open"),
     MemoryNotFoundError: (status.HTTP_404_NOT_FOUND, "memory not found"),
     WebhookNotFoundError: (status.HTTP_404_NOT_FOUND, "webhook not found"),
+    BeloUnavailableError: (status.HTTP_502_BAD_GATEWAY, "belo is unavailable, try again"),
 }
 
 
@@ -62,6 +63,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await clients.agent.sweep_orphans()
         registry.spawn(uuid4(), clients.audit.run_relay())
         registry.spawn(WEBHOOK_DISPATCHER_TASK_ID, clients.webhooks.run_dispatcher())
+        await clients.belo_connection.sweep_expired_states()
         app.state.clients = clients
         clients.advisor.start_schedule()
         logger.info("backend_started", realtime_backend=settings.realtime.backend)

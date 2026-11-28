@@ -336,3 +336,19 @@ export type WebhookDelivery = {
 };
 
 export type WebhookEventTypeInfo = { type: DomainEventType; label: string };
+
+export type BeloConnectionStatus =
+  | "connected"
+  | "needs_reconnect"
+  | "disconnected";
+
+export type BeloConnection = {
+  status: BeloConnectionStatus;
+  scopes: string[];
+  can_operate: boolean | null;
+  connected_at: string | null;
+};
+
+export type BeloConnectStart = {
+  authorize_url: string;
+};

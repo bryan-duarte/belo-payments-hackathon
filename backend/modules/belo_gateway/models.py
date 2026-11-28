@@ -55,3 +55,46 @@ class SimTransferRow(ProductBase):
     balance_after: Mapped[Decimal] = money_column()
     reference: Mapped[str] = mapped_column(unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BeloOAuthClientRow(ProductBase):
+    __tablename__ = "belo_oauth_clients"
+
+    issuer: Mapped[str] = mapped_column(primary_key=True)
+    redirect_uri: Mapped[str]
+    client_id: Mapped[str]
+    client_secret_enc: Mapped[str | None]
+    token_endpoint_auth_method: Mapped[str]
+    registered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class BeloConnectionRow(ProductBase):
+    __tablename__ = "belo_connections"
+
+    owner_id: Mapped[UUID] = mapped_column(primary_key=True)
+    issuer: Mapped[str]
+    client_id: Mapped[str]
+    access_token_enc: Mapped[str]
+    refresh_token_enc: Mapped[str | None]
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    scope: Mapped[str] = mapped_column(default="", server_default="")
+    status: Mapped[str]
+    connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class BeloOAuthStateRow(ProductBase):
+    __tablename__ = "belo_oauth_states"
+
+    state: Mapped[str] = mapped_column(primary_key=True)
+    owner_id: Mapped[UUID] = mapped_column(index=True)
+    issuer: Mapped[str]
+    client_id: Mapped[str]
+    code_verifier_enc: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

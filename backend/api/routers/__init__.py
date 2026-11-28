@@ -6,6 +6,7 @@ from api.routers.advisor import advisor_router
 from api.routers.agent import agent_router
 from api.routers.audit import audit_router
 from api.routers.auth import auth_router
+from api.routers.belo import belo_callback_router, belo_router
 from api.routers.cards import cards_router
 from api.routers.inbox import inbox_router
 from api.routers.memories import memories_router
@@ -24,6 +25,7 @@ PROTECTED_ROUTERS = (
     audit_router,
     memories_router,
     webhooks_router,
+    belo_router,
 )
 
 api_router = APIRouter()
@@ -35,5 +37,6 @@ async def health() -> dict[str, str]:
 
 
 api_router.include_router(auth_router)
+api_router.include_router(belo_callback_router)
 for protected_router in PROTECTED_ROUTERS:
     api_router.include_router(protected_router, dependencies=[Depends(get_current_user)])

@@ -1,5 +1,6 @@
 from typing import Literal, Self
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -141,6 +142,35 @@ class RealtimeSettings(BaseSettings):
     retention_hours: int = Field(default=24, ge=1)
 
 
+class BeloSettings(BaseSettings):
+    model_config = _area("BELO")
+
+    mcp_url: str = "https://b2b.belo.app/mcp"
+    api_public_url: str = "http://localhost:8000"
+    console_url: str = "http://localhost:3000"
+    token_key: SecretStr
+    client_name: str = "Belo Payments Agent"
+    operate_scopes: list[str] = []
+    http_timeout_s: float = Field(default=15, gt=0)
+    connect_state_ttl_s: int = Field(default=600, ge=60)
+
+    @model_validator(mode="after")
+    def _require_fernet_token_key(self) -> Self:
+        try:
+            Fernet(self.token_key.get_secret_value().encode())
+        except ValueError as invalid_key:
+            raise ValueError(
+                "BELO_BELO__TOKEN_KEY must be a Fernet key: "
+                'python -c "from cryptography.fernet import Fernet; '
+                'print(Fernet.generate_key().decode())"'
+            ) from invalid_key
+        return self
+
+    @property
+    def callback_url(self) -> str:
+        return f"{self.api_public_url.rstrip('/')}/belo/oauth/callback"
+
+
 class Settings(BaseSettings):
     model_config = _area("APP")
 
@@ -156,4 +186,5 @@ class Settings(BaseSettings):
     webhooks: WebhookSettings = Field(default_factory=WebhookSettings)
     demo: DemoSettings = Field(default_factory=DemoSettings)
     realtime: RealtimeSettings = Field(default_factory=RealtimeSettings)
+    belo: BeloSettings = Field(default_factory=BeloSettings)
     log_format: Literal["console", "json"] = "console"

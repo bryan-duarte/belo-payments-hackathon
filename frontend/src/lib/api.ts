@@ -5,6 +5,8 @@ import type {
   AgentPolicyUpdate,
   AuditRecord,
   AuthConfig,
+  BeloConnection,
+  BeloConnectStart,
   ChainVerification,
   CurrentUser,
   GuardrailViolation,
@@ -125,6 +127,10 @@ function send<T>(
   return request<T>(path, { method, body: JSON.stringify(payload) });
 }
 
+async function remove(path: string): Promise<void> {
+  await authorizedFetch(path, { method: "DELETE" });
+}
+
 export const api = {
   login: (email: string, password: string) =>
     send<TokenResponse>("POST", "/auth/login", { email, password }),
@@ -196,4 +202,7 @@ export const api = {
     send<WebhookDelivery>("POST", `/webhooks/${webhookId}/test`, {}),
   webhookDeliveries: (webhookId: string) =>
     request<WebhookDelivery[]>(`/webhooks/${webhookId}/deliveries`),
+  beloConnection: () => request<BeloConnection>("/belo/connection"),
+  startBeloConnect: () => send<BeloConnectStart>("POST", "/belo/connect", {}),
+  disconnectBelo: () => remove("/belo/connection"),
 };
