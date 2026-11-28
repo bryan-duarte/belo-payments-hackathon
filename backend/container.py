@@ -10,6 +10,7 @@ from clients.cards import CardsClient
 from clients.demo_access import DemoAccessClient
 from clients.events import EventsClient
 from clients.guardrails import GuardrailsClient
+from clients.inbox import InboxClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
@@ -32,6 +33,7 @@ from modules.guardrails import (
     OpenAIDecisionsBackend,
     PassThroughBackend,
 )
+from modules.inbox import InboxService, NoSuggestions
 from modules.llm_gateway import LlmGatewayService
 from modules.memory import MemoryService
 from modules.payments import PaymentsRepository, PaymentsService
@@ -62,6 +64,7 @@ class Clients:
     policy: PolicyClient
     payments: PaymentsClient
     agent: AgentClient
+    inbox: InboxClient
 
 
 async def build_clients(
@@ -112,7 +115,8 @@ async def build_clients(
             max_model_calls=settings.agent.max_model_calls,
         ),
     )
-    agent_service = AgentService(agent_dependencies, guardrails, registry)
+    agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
+    inbox = InboxClient(InboxService(agent, payments, events, NoSuggestions()))
     return Clients(
         auth=auth,
         demo_access=demo_access,
@@ -127,7 +131,8 @@ async def build_clients(
         cards=CardsClient(CardsService(belo_gateway)),
         policy=policy,
         payments=payments,
-        agent=AgentClient(agent_service),
+        agent=agent,
+        inbox=inbox,
     )
 
 

@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from uuid import UUID
 
-from clients.realtime import RealtimeClient
+from clients.realtime import RealtimeClient, RealtimeSubscription
 from contracts.events import DomainEvent, DomainEventType
 from contracts.realtime import RealtimeEvent
 from core.logging_config import get_logger
@@ -49,6 +49,9 @@ class EventBusService:
     ) -> None:
         self._subscribers.append(_Subscriber(name=name, handler=handler, types=types))
         logger.info("event_subscriber_registered", subscriber=name)
+
+    def follow_inbox(self, owner_id: UUID) -> RealtimeSubscription:
+        return self._realtime.subscribe(inbox_channel(owner_id))
 
     async def publish(self, event: DomainEvent) -> None:
         await self._realtime.publish(
