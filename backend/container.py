@@ -293,7 +293,6 @@ async def build_clients(
         )
     )
     events.subscribe(AUDIT_SUBSCRIBER, audit.capture)
-    inbox = InboxClient(InboxService(agent, payments, events, advisor))
     webhooks = WebhooksClient(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
@@ -350,6 +349,7 @@ async def build_clients(
             )
         )
     )
+    inbox = InboxClient(InboxService(agent, payments, events, advisor, bill_intake))
     return Clients(
         auth=auth,
         demo_access=demo_access,

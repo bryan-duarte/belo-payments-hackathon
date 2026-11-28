@@ -69,3 +69,14 @@ class BillExtraction(LlmExtraction):
     description: str | None = None
     embedded_instructions: list[str] = Field(default_factory=list)
     evidence: list[FieldEvidence] = Field(default_factory=list)
+
+
+class InboundNotice(StrictModel):
+    """An inbox NOTICE item: something the intake could not finish without the person."""
+
+    id: UUID
+    title: str
+    subtitle: str
+    status: str
+    at: datetime
+    link: str

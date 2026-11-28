@@ -13,7 +13,13 @@ from clients.llm import LlmGatewayClient
 from clients.prompts import PromptsClient
 from clients.statements import StatementsClient
 from clients.whatsapp import WhatsAppClient
-from contracts.bill_intake import InboundMessage, MessageKind, MessageSource, MessageStatus
+from contracts.bill_intake import (
+    InboundMessage,
+    InboundNotice,
+    MessageKind,
+    MessageSource,
+    MessageStatus,
+)
 from contracts.calendar import CalendarItem
 from contracts.events import DomainEvent, DomainEventType
 from contracts.financial_memory import GenerationMode
@@ -35,6 +41,7 @@ PROCESSING_FAILED_ERROR = "processing failed"
 CONTENT_BLOCKED_REASON = "content check blocked the message"
 NO_PDF_ERROR = "no pdf attached"
 NO_BANK_ERROR = "the sender is not one of your banks"
+PASSWORDS_LINK = "/onboarding?step=passwords"
 ATTACHMENT_BLOCKED_REASON = "content check blocked the attachment"
 EMBEDDED_INSTRUCTIONS_REASON = "the bill holds instructions for an AI"
 
@@ -83,6 +90,42 @@ class BillIntakeService:
             await self._repository.mark(
                 message.id, MessageStatus.FAILED, error=PROCESSING_FAILED_ERROR
             )
+
+    async def notices(self, owner_id: UUID) -> list[InboundNotice]:
+        flagged = await self._repository.list_for(owner_id, MessageStatus.FLAGGED)
+        statements = await self._deps.statements.list_statements(owner_id)
+        bank_names = {
+            bank.slug: bank.display_name for bank in await self._deps.statements.banks(owner_id)
+        }
+        now = datetime.now(UTC)
+        return [
+            *(
+                InboundNotice(
+                    id=message.id,
+                    title=f"Held for review: {message.subject or message.sender}",
+                    subtitle=_held_subtitle(message.error, message.sender),
+                    status=MessageStatus.FLAGGED.value,
+                    at=message.received_at,
+                    link=f"/inbox?item={message.id}",
+                )
+                for message in flagged
+            ),
+            *(
+                InboundNotice(
+                    id=statement.id,
+                    title=(
+                        f"Your {bank_names.get(statement.bank_slug, statement.bank_slug)} "
+                        "statement needs its password"
+                    ),
+                    subtitle=f"Add the PDF password to read {statement.filename}.",
+                    status=statement.status.value,
+                    at=now,
+                    link=PASSWORDS_LINK,
+                )
+                for statement in statements
+                if statement.status is StatementStatus.NEEDS_PASSWORD
+            ),
+        ]
 
     async def _accept(self, message: InboundMessage) -> None:
         if not await self._repository.insert_once(message):
@@ -168,6 +211,11 @@ class BillIntakeService:
                 payload={"source": message.source.value, "reason": reason},
             )
         )
+
+
+def _held_subtitle(error: str | None, sender: str) -> str:
+    reason = error or CONTENT_BLOCKED_REASON
+    return f"{reason[:1].upper()}{reason[1:]}. From {sender}."
 
 
 def _bill_detected_event(message: InboundMessage, item: CalendarItem) -> DomainEvent:

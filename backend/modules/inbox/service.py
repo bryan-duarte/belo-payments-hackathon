@@ -6,10 +6,11 @@ from clients.events import EventsClient
 from clients.payments import PaymentsClient
 from clients.realtime import RealtimeSubscription
 from contracts.agent import LIVE_RUN_STATUSES, RunStatus, RunView
+from contracts.bill_intake import InboundNotice
 from contracts.inbox import InboxCounts, InboxItem, InboxItemKind, InboxView
 from contracts.payments import OperationRecord, OperationStatus
 from core.money_format import format_money
-from modules.inbox.suggestions import SuggestionSource
+from modules.inbox.suggestions import NoticeSource, SuggestionSource
 
 RUN_STATUS_LABELS = {
     RunStatus.QUEUED: "Queued",
@@ -27,20 +28,28 @@ class InboxService:
         payments: PaymentsClient,
         events: EventsClient,
         suggestions: SuggestionSource,
+        notices: NoticeSource,
     ) -> None:
         self._agent = agent
         self._payments = payments
         self._events = events
         self._suggestions = suggestions
+        self._notices = notices
 
     async def view(self, owner_id: UUID) -> InboxView:
-        runs, pending, suggestions = await asyncio.gather(
+        runs, pending, suggestions, notices = await asyncio.gather(
             self._agent.list_runs(owner_id),
             self._payments.list_operations(owner_id, OperationStatus.PENDING_APPROVAL),
             self._suggestions.list_open(owner_id),
+            self._notices.notices(owner_id),
         )
         items = sorted(
-            [*map(_approval_item, pending), *map(_run_item, runs), *suggestions],
+            [
+                *map(_approval_item, pending),
+                *map(_run_item, runs),
+                *suggestions,
+                *map(_notice_item, notices),
+            ],
             key=lambda item: (not item.needs_you, -item.at.timestamp()),
         )
         counts = InboxCounts(
@@ -81,4 +90,18 @@ def _approval_item(operation: OperationRecord) -> InboxItem:
         needs_you=True,
         amount=request.amount,
         at=operation.created_at,
+    )
+
+
+def _notice_item(notice: InboundNotice) -> InboxItem:
+    return InboxItem(
+        kind=InboxItemKind.NOTICE,
+        id=notice.id,
+        run_id=None,
+        title=notice.title,
+        subtitle=notice.subtitle,
+        status=notice.status,
+        needs_you=True,
+        link=notice.link,
+        at=notice.at,
     )

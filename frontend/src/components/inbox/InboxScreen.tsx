@@ -7,6 +7,7 @@ import { ERROR_CLASS, PAGE_HEADING_CLASS } from "@/components/console/styles";
 import { AskAgent } from "@/components/inbox/AskAgent";
 import { InboxList, InboxListSkeleton } from "@/components/inbox/InboxList";
 import { InboxMetrics } from "@/components/inbox/InboxMetrics";
+import { NoticeThread } from "@/components/inbox/NoticeThread";
 import { RunThread } from "@/components/inbox/RunThread";
 import { ScanNow } from "@/components/inbox/ScanNow";
 import { SuggestionThread } from "@/components/inbox/SuggestionThread";
@@ -102,6 +103,9 @@ function ThreadPane({
   onChanged: () => void;
   onOpenRun: (runId: string) => void;
 }) {
+  if (item.kind === "notice") {
+    return <NoticeThread key={item.id} item={item} />;
+  }
   if (item.kind === "suggestion") {
     return (
       <SuggestionThread

@@ -150,6 +150,10 @@ class FakeDecisions:
 @dataclass
 class FakeStatementsIntake:
     ingested: list[tuple[str, str, StatementSource]] = field(default_factory=list)
+    stored: list[StatementView] = field(default_factory=list)
+
+    async def list_statements(self, owner_id: UUID) -> list[StatementView]:
+        return self.stored
 
     async def banks(self, owner_id: UUID) -> list[BankProfileView]:
         return BANKS
