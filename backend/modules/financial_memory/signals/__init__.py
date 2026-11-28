@@ -11,6 +11,7 @@ from modules.financial_memory.signals.anomalies import (
     spend_anomalies,
 )
 from modules.financial_memory.signals.income import income_changes, income_events, windfalls
+from modules.financial_memory.signals.life_events import detect_life_events
 from modules.financial_memory.signals.recurrence import detect_drift, detect_recurrence
 from modules.financial_memory.signals.traits import detect_traits
 from modules.financial_memory.types import Signal, Txn
@@ -39,6 +40,7 @@ def detect_signals(
         *spend_anomalies(profiles_by_category),
         *day_of_month_anchors(txns, cancelled),
         *detect_traits(txns, cancelled, profiles, facts),
+        *detect_life_events(txns, cancelled, recurrences, facts, profiles),
     ]
 
 
