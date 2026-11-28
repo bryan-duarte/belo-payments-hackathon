@@ -3,18 +3,32 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from clients.calendar import CalendarClient
+from clients.decisions import DecisionsClient
+from clients.events import EventsClient
+from clients.financial_memory import FinancialMemoryClient
 from clients.gmail import GmailClient
+from clients.guardrails import GuardrailsClient
+from clients.statements import StatementsClient
 from clients.whatsapp import WhatsAppClient
-from contracts.bill_intake import InboundMessage, MessageSource, MessageStatus
+from contracts.bill_intake import InboundMessage, MessageKind, MessageSource, MessageStatus
+from contracts.events import DomainEvent, DomainEventType
+from contracts.financial_memory import GenerationMode
 from contracts.gmail import MailAttachment, MailTriggerEvent
+from contracts.statements import StatementSource, StatementStatus
 from contracts.whatsapp import WhatsAppDocument
 from core.background import ExecutionRegistry
 from core.logging_config import get_logger
+from modules.bill_intake.classify import classify
+from modules.bill_intake.documents import MessageDocuments
 from modules.bill_intake.repository import InboundMessagesRepository
 
 logger = get_logger(__name__)
 
 PROCESSING_FAILED_ERROR = "processing failed"
+CONTENT_BLOCKED_REASON = "content check blocked the message"
+NO_PDF_ERROR = "no pdf attached"
+NO_BANK_ERROR = "the sender is not one of your banks"
 
 
 @dataclass(frozen=True)
@@ -22,11 +36,21 @@ class BillIntakeDependencies:
     repository: InboundMessagesRepository
     gmail: GmailClient
     whatsapp: WhatsAppClient
+    documents: MessageDocuments
+    guardrails: GuardrailsClient
+    decisions: DecisionsClient
+    statements: StatementsClient
+    financial_memory: FinancialMemoryClient
+    calendar: CalendarClient
+    events: EventsClient
     registry: ExecutionRegistry
 
 
 class BillIntakeService:
-    """Stores each inbound message once and routes it in the background."""
+    """Stores each inbound message once and routes it in the background.
+
+    Code never trusts a message: the content check runs before any model reads it.
+    """
 
     def __init__(self, dependencies: BillIntakeDependencies) -> None:
         self._deps = dependencies
@@ -58,7 +82,57 @@ class BillIntakeService:
         self._deps.registry.spawn(uuid4(), self.process(message), owner_id=message.owner_id)
 
     async def _route(self, message: InboundMessage) -> None:
-        logger.info("inbound_message_waiting", message_id=str(message.id))
+        verdict = await self._deps.guardrails.check_content(message.screening_text)
+        if not verdict.allowed:
+            await self._flag(message, CONTENT_BLOCKED_REASON)
+            return
+        banks = await self._deps.statements.banks(message.owner_id)
+        classification = await classify(self._deps.decisions, banks, message)
+        await self._repository.set_kind(message.id, classification.kind, classification.confidence)
+        logger.info(
+            "inbound_message_classified",
+            message_id=str(message.id),
+            kind=classification.kind,
+            bank=classification.bank_slug,
+        )
+        match classification.kind:
+            case MessageKind.BANK_STATEMENT if classification.bank_slug is not None:
+                await self._ingest_statement(message, classification.bank_slug)
+            case MessageKind.BANK_STATEMENT:
+                await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_BANK_ERROR)
+            case _:
+                await self._repository.mark(message.id, MessageStatus.IGNORED)
+
+    async def _ingest_statement(self, message: InboundMessage, bank_slug: str) -> None:
+        pdf = await self._deps.documents.first_pdf(message)
+        if pdf is None:
+            await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_PDF_ERROR)
+            return
+        statement = await self._deps.statements.ingest_bytes(
+            message.owner_id,
+            bank_slug,
+            pdf.content,
+            pdf.filename,
+            StatementSource(message.source.value),
+            message.external_id,
+        )
+        await self._repository.mark(message.id, MessageStatus.ROUTED, result_ref=str(statement.id))
+        if statement.status is StatementStatus.EXTRACTED:
+            await self._deps.financial_memory.generate(message.owner_id, GenerationMode.DAILY)
+            await self._deps.calendar.plan(message.owner_id)
+
+    async def _flag(self, message: InboundMessage, reason: str) -> None:
+        await self._repository.mark(message.id, MessageStatus.FLAGGED, error=reason)
+        logger.warning("inbound_message_flagged", message_id=str(message.id), reason=reason)
+        await self._deps.events.publish(
+            DomainEvent(
+                type=DomainEventType.MESSAGE_FLAGGED,
+                owner_id=message.owner_id,
+                subject_id=message.id,
+                summary=f"A message from {message.sender} was held for review",
+                payload={"source": message.source.value, "reason": reason},
+            )
+        )
 
 
 def _mail_message(trigger_event: MailTriggerEvent) -> InboundMessage:

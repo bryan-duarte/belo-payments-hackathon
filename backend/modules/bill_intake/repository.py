@@ -64,6 +64,15 @@ class InboundMessagesRepository:
         async with self._sessionmaker() as session, session.begin():
             await session.execute(statement)
 
+    async def set_kind(self, message_id: UUID, kind: MessageKind, confidence: float | None) -> None:
+        statement = (
+            update(InboundMessageRow)
+            .where(InboundMessageRow.id == message_id)
+            .values(kind=kind.value, kind_confidence=confidence)
+        )
+        async with self._sessionmaker() as session, session.begin():
+            await session.execute(statement)
+
     async def list_for(
         self, owner_id: UUID, status: MessageStatus | None = None
     ) -> list[StoredInboundMessage]:

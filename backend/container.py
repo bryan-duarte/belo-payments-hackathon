@@ -66,6 +66,7 @@ from modules.bill_intake import (
     BillIntakeDependencies,
     BillIntakeService,
     InboundMessagesRepository,
+    MessageDocuments,
 )
 from modules.calendar import CalendarDependencies, CalendarRepository, CalendarService
 from modules.cards import CardsService
@@ -192,6 +193,7 @@ async def build_clients(
             settings.onboarding.max_pdf_bytes,
         )
     )
+    pdf_parser = PdfMarkdownParser(settings.firecrawl)
     statements = StatementsClient(
         StatementsService(
             StatementsDependencies(
@@ -203,7 +205,7 @@ async def build_clients(
                 llm=llm,
                 prompts=prompts,
                 events=events,
-                parser=PdfMarkdownParser(settings.firecrawl),
+                parser=pdf_parser,
                 registry=registry,
                 max_pdf_bytes=settings.onboarding.max_pdf_bytes,
             )
@@ -335,6 +337,13 @@ async def build_clients(
                 repository=InboundMessagesRepository(pools.product.sessionmaker),
                 gmail=gmail,
                 whatsapp=whatsapp,
+                documents=MessageDocuments(gmail, whatsapp, pdf_parser),
+                guardrails=guardrails,
+                decisions=decisions,
+                statements=statements,
+                financial_memory=financial_memory,
+                calendar=calendar,
+                events=events,
                 registry=registry,
             )
         )
