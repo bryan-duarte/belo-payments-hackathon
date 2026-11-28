@@ -24,6 +24,16 @@ EVENT_LABELS: dict[str, str] = {
     DomainEventType.OPERATION_REJECTED: "Payment rejected",
     DomainEventType.SUGGESTION_CREATED: "New suggestion from the agent",
     DomainEventType.POLICY_UPDATED: "Agent rules updated",
+    DomainEventType.GMAIL_CONNECTED: "Gmail connected",
+    DomainEventType.MESSAGE_FLAGGED: "Message held for review",
+    DomainEventType.STATEMENT_INGESTED: "Bank statement read",
+    DomainEventType.MEMORY_GENERATED: "Financial memories updated",
+    DomainEventType.CALENDAR_ITEM_CREATED: "Calendar item created",
+    DomainEventType.CALENDAR_ITEM_DUE: "Calendar item due",
+    DomainEventType.BILL_DETECTED: "Bill detected",
+    DomainEventType.BELO_ORDER_PREPARED: "Belo payment order ready",
+    DomainEventType.BELO_ORDER_PAID: "Belo payment order paid",
+    DomainEventType.ONBOARDING_COMPLETED: "Onboarding completed",
     WEBHOOK_TEST_EVENT_TYPE: "Test from Belo Agent",
 }
 

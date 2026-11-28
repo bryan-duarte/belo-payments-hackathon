@@ -13,5 +13,8 @@ class GuardrailsClient:
     async def check(self, request: GuardrailCheckRequest) -> GuardrailVerdict:
         return await self._service.check(request)
 
+    async def check_content(self, text: str) -> GuardrailVerdict:
+        return await self._service.check_content(text)
+
     async def require_allowed(self, request: GuardrailCheckRequest) -> None:
         await self._service.require_allowed(request)
