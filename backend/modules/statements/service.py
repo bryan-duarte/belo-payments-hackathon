@@ -2,8 +2,8 @@ import asyncio
 import base64
 import hashlib
 from dataclasses import dataclass
-from datetime import date
-from uuid import UUID
+from datetime import UTC, date, datetime
+from uuid import UUID, uuid4
 
 from pydantic import SecretStr
 
@@ -27,12 +27,15 @@ from contracts.statements import (
     StatementTransaction,
     StatementView,
 )
+from core.background import ExecutionRegistry
 from core.crypto import TokenCipher
 from core.logging_config import get_logger
 from modules.statements import banks, discovery, extraction, pdf_crypto
 from modules.statements.banks import KnownBank
 from modules.statements.errors import (
     StatementNotFoundError,
+    StatementParseError,
+    StatementTooLargeError,
     UnknownBankError,
     WrongPdfPasswordError,
 )
@@ -51,6 +54,9 @@ SEARCH_MAX_RESULTS = 50
 DUPLICATE_ERROR = "duplicate"
 FLAGGED_ERROR = "content check blocked the statement"
 WRONG_STORED_PASSWORD_ERROR = "stored password did not open the pdf"
+PDF_MAGIC = b"%PDF"
+NOT_A_PDF_ERROR = "the file is not a pdf"
+RETRYABLE_STATUSES = frozenset({StatementStatus.FAILED, StatementStatus.NEEDS_PASSWORD})
 FINISHED_STATUSES = frozenset({StatementStatus.EXTRACTED, StatementStatus.FLAGGED})
 
 
@@ -65,6 +71,8 @@ class StatementsDependencies:
     prompts: PromptsClient
     events: EventsClient
     parser: FirecrawlParser
+    registry: ExecutionRegistry
+    max_pdf_bytes: int
 
 
 class StatementsService:
@@ -172,6 +180,51 @@ class StatementsService:
             await self._repository.mark(statement_id, StatementStatus.DOWNLOADED)
         return await self.ingest(owner_id, waiting_ids)
 
+    async def ingest_bytes(
+        self,
+        owner_id: UUID,
+        bank_slug: str,
+        pdf: bytes,
+        filename: str,
+        source: StatementSource,
+        source_ref: str | None = None,
+    ) -> StatementView:
+        statement_id = await self._store_pdf(owner_id, bank_slug, pdf, filename, source, source_ref)
+        [view] = await self.ingest(owner_id, [statement_id])
+        return view
+
+    async def upload(
+        self, owner_id: UUID, bank_slug: str, pdf: bytes, filename: str
+    ) -> StatementView:
+        statement_id = await self._store_pdf(
+            owner_id, bank_slug, pdf, filename, StatementSource.UPLOAD, None
+        )
+        return await self._start_ingest(owner_id, statement_id)
+
+    async def retry(self, owner_id: UUID, statement_id: UUID) -> StatementView:
+        statement = await self._repository.get(owner_id, statement_id)
+        if statement is None:
+            raise StatementNotFoundError
+        if statement.status in RETRYABLE_STATUSES:
+            restart_status = (
+                StatementStatus.FOUND if statement.pdf_enc is None else StatementStatus.DOWNLOADED
+            )
+            await self._repository.mark(statement_id, restart_status)
+        return await self._start_ingest(owner_id, statement_id)
+
+    async def delete_password(self, owner_id: UUID, bank_slug: str) -> None:
+        await self._bank(owner_id, bank_slug)
+        await self._repository.set_password(owner_id, bank_slug, None)
+        logger.info("bank_password_deleted", owner_id=str(owner_id), bank=bank_slug)
+
+    async def sweep_unfinished(self) -> int:
+        swept_count = await self._repository.fail_unfinished()
+        logger.info("statements_swept", count=swept_count)
+        return swept_count
+
+    async def close(self) -> None:
+        await self._deps.parser.close()
+
     async def hint_for(self, owner_id: UUID, bank_slug: str) -> PasswordHint:
         bank = await self._bank(owner_id, bank_slug)
         return PasswordHint(rule=bank.password_hint, expected_format=bank.password_format)
@@ -181,6 +234,45 @@ class StatementsService:
 
     async def transactions_since(self, owner_id: UUID, since: date) -> list[StatementTransaction]:
         return await self._repository.transactions_since(owner_id, since)
+
+    async def _store_pdf(
+        self,
+        owner_id: UUID,
+        bank_slug: str,
+        pdf: bytes,
+        filename: str,
+        source: StatementSource,
+        source_ref: str | None,
+    ) -> UUID:
+        await self._bank(owner_id, bank_slug)
+        if len(pdf) > self._deps.max_pdf_bytes:
+            raise StatementTooLargeError
+        if not pdf.startswith(PDF_MAGIC):
+            raise StatementParseError(NOT_A_PDF_ERROR)
+        sha256 = hashlib.sha256(pdf).hexdigest()
+        new_statement = NewStatement(
+            owner_id=owner_id,
+            bank_slug=bank_slug,
+            source=source,
+            source_ref=source_ref or sha256,
+            filename=filename,
+            attachment_id=None,
+            received_at=datetime.now(UTC),
+        )
+        statement_id = await self._repository.add_downloaded(
+            new_statement, sha256, _encode_pdf(self._deps.cipher, pdf)
+        )
+        existing_id = statement_id or await self._repository.id_by_sha256(owner_id, sha256)
+        if existing_id is None:
+            raise StatementNotFoundError
+        return existing_id
+
+    async def _start_ingest(self, owner_id: UUID, statement_id: UUID) -> StatementView:
+        self._deps.registry.spawn(
+            uuid4(), self._ingest_one(owner_id, statement_id, None), owner_id=owner_id
+        )
+        [view] = await self._repository.views(owner_id, [statement_id])
+        return view
 
     async def _ingest_one(
         self,

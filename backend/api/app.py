@@ -28,6 +28,14 @@ from modules.mail_gateway.errors import (
 from modules.memory.errors import MemoryNotFoundError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
+from modules.statements.errors import (
+    PdfParserUnavailableError,
+    StatementNotFoundError,
+    StatementParseError,
+    StatementTooLargeError,
+    UnknownBankError,
+    WrongPdfPasswordError,
+)
 from modules.webhooks.errors import InvalidWebhookUrlError, WebhookNotFoundError
 from modules.whatsapp_gateway.errors import WhatsAppPhoneInvalidError, WhatsAppPhoneTakenError
 
@@ -58,6 +66,12 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     GmailAlreadyConnectedError: (status.HTTP_409_CONFLICT, "gmail is already connected"),
     GmailProviderError: (status.HTTP_502_BAD_GATEWAY, "gmail is unavailable, try again"),
     WebhookSignatureError: (status.HTTP_401_UNAUTHORIZED, "invalid webhook signature"),
+    UnknownBankError: (status.HTTP_404_NOT_FOUND, "bank not found"),
+    StatementNotFoundError: (status.HTTP_404_NOT_FOUND, "statement not found"),
+    WrongPdfPasswordError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "wrong pdf password"),
+    StatementParseError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "the file is not a readable pdf"),
+    StatementTooLargeError: (status.HTTP_413_CONTENT_TOO_LARGE, "the pdf is too large"),
+    PdfParserUnavailableError: (status.HTTP_502_BAD_GATEWAY, "pdf parser is unavailable"),
 }
 
 
@@ -80,6 +94,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         registry.spawn(uuid4(), clients.audit.run_relay())
         registry.spawn(WEBHOOK_DISPATCHER_TASK_ID, clients.webhooks.run_dispatcher())
         await clients.belo_connection.sweep_expired_states()
+        await clients.statements.sweep_unfinished()
         app.state.clients = clients
         clients.advisor.start_schedule()
         logger.info("backend_started", realtime_backend=settings.realtime.backend)
@@ -89,6 +104,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             clients.advisor.stop_schedule()
         await registry.shutdown()
         if clients is not None:
+            await clients.statements.close()
             await clients.realtime.stop()
         await checkpointers.close()
         await pools.dispose()

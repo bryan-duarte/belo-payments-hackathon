@@ -9,6 +9,7 @@ from contracts.statements import (
     PasswordHint,
     StatementEmail,
     StatementProgressHandler,
+    StatementSource,
     StatementTransaction,
     StatementView,
 )
@@ -54,3 +55,33 @@ class StatementsClient:
 
     async def transactions_since(self, owner_id: UUID, since: date) -> list[StatementTransaction]:
         return await self._service.transactions_since(owner_id, since)
+
+    async def ingest_bytes(
+        self,
+        owner_id: UUID,
+        bank_slug: str,
+        pdf: bytes,
+        filename: str,
+        source: StatementSource,
+        source_ref: str | None = None,
+    ) -> StatementView:
+        return await self._service.ingest_bytes(
+            owner_id, bank_slug, pdf, filename, source, source_ref
+        )
+
+    async def upload(
+        self, owner_id: UUID, bank_slug: str, pdf: bytes, filename: str
+    ) -> StatementView:
+        return await self._service.upload(owner_id, bank_slug, pdf, filename)
+
+    async def retry(self, owner_id: UUID, statement_id: UUID) -> StatementView:
+        return await self._service.retry(owner_id, statement_id)
+
+    async def delete_password(self, owner_id: UUID, bank_slug: str) -> None:
+        await self._service.delete_password(owner_id, bank_slug)
+
+    async def sweep_unfinished(self) -> int:
+        return await self._service.sweep_unfinished()
+
+    async def close(self) -> None:
+        await self._service.close()
