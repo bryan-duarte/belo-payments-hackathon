@@ -18,18 +18,18 @@
 - [x] **Commit.** `feat(guardrails): check ingested content for injection and fraud` ← after steps 8-9
 
 ### [Gmail gateway (Composio)](04-implementation/02-gmail-gateway/spec.md)
-- [ ] Add the table
-- [ ] Add the repository
-- [ ] **Commit.** `feat(gmail): store composio gmail connections` ← after steps 1-2
-- [ ] Wrap the SDK
-- [ ] Write connect and confirm
-- [ ] Add the router and the bootstrap script
-- [ ] **Commit.** `feat(gmail): connect gmail through composio oauth` ← after steps 3-5
-- [ ] Write the payload parsers
-- [ ] Write `search`, `get_message` and `download_attachment`
-- [ ] Write `parse_webhook`
-- [ ] Write `mcp_session`
-- [ ] **Commit.** `feat(gmail): read messages and attachments for the backend` ← after steps 6-9
+- [x] Add the table
+- [x] Add the repository
+- [x] **Commit.** `feat(gmail): store composio gmail connections` ← after steps 1-2
+- [x] Wrap the SDK
+- [x] Write connect and confirm
+- [x] Add the router and the bootstrap script
+- [x] **Commit.** `feat(gmail): connect gmail through composio oauth` ← after steps 3-5
+- [x] Write the payload parsers
+- [x] Write `search`, `get_message` and `download_attachment`
+- [x] Write `parse_webhook`
+- [x] Write `mcp_session`
+- [x] **Commit.** `feat(gmail): read messages and attachments for the backend` ← after steps 6-9
 
 ### [WhatsApp gateway (Kapso sandbox)](04-implementation/03-whatsapp-gateway/spec.md)
 - [x] Add the table and the repository

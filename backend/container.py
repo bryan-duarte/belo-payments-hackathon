@@ -17,6 +17,7 @@ from clients.cards import CardsClient
 from clients.decisions import DecisionsClient
 from clients.demo_access import DemoAccessClient
 from clients.events import EventsClient
+from clients.gmail import GmailClient
 from clients.guardrails import GuardrailsClient
 from clients.inbox import InboxClient
 from clients.llm import LlmGatewayClient
@@ -68,6 +69,7 @@ from modules.guardrails import (
 )
 from modules.inbox import InboxService
 from modules.llm_gateway import LlmGatewayService
+from modules.mail_gateway import ComposioSdk, GmailConnectionsRepository, GmailService
 from modules.memory import (
     MemoryJudge,
     MemoryRepository,
@@ -114,6 +116,7 @@ class Clients:
     inbox: InboxClient
     webhooks: WebhooksClient
     whatsapp: WhatsAppClient
+    gmail: GmailClient
 
 
 async def build_clients(
@@ -233,6 +236,14 @@ async def build_clients(
             WhatsAppGatewayService(
                 WhatsAppPhonesRepository(pools.product.sessionmaker),
                 settings.kapso,
+                settings.onboarding.max_pdf_bytes,
+            )
+        ),
+        gmail=GmailClient(
+            GmailService(
+                ComposioSdk(settings.composio),
+                GmailConnectionsRepository(pools.product.sessionmaker),
+                settings.composio,
                 settings.onboarding.max_pdf_bytes,
             )
         ),
