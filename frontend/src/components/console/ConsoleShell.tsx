@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
-import { signOut, tokenStore } from "@/lib/api";
+import { api, signOut, tokenStore } from "@/lib/api";
 
 const LOGIN_PATH = "/login";
+const ONBOARDING_PATH = "/onboarding";
 
 const NAV_ITEMS = [
   { href: "/inbox", label: "Inbox" },
@@ -68,7 +69,24 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       router.replace(LOGIN_PATH);
       return;
     }
-    setIsSignedIn(true);
+    let isCancelled = false;
+    api
+      .onboarding()
+      .then((view) => {
+        if (isCancelled) return;
+        if (view.status !== "completed") {
+          router.replace(ONBOARDING_PATH);
+          return;
+        }
+        setIsSignedIn(true);
+      })
+      // If the check fails, the console still opens.
+      .catch(() => {
+        if (!isCancelled) setIsSignedIn(true);
+      });
+    return () => {
+      isCancelled = true;
+    };
   }, [router]);
 
   return (
