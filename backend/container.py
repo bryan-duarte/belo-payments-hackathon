@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from clients.accounts import AccountsClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
+from clients.cards import CardsClient
 from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
@@ -14,6 +15,7 @@ from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
+from modules.cards import CardsService
 from modules.guardrails import (
     GuardrailBackend,
     GuardrailsService,
@@ -36,6 +38,7 @@ class Clients:
     memory: MemoryClient
     belo_gateway: BeloGatewayClient
     accounts: AccountsClient
+    cards: CardsClient
 
 
 async def build_clients(
@@ -56,6 +59,7 @@ async def build_clients(
         memory=MemoryClient(MemoryService()),
         belo_gateway=belo_gateway,
         accounts=AccountsClient(AccountsService(belo_gateway)),
+        cards=CardsClient(CardsService(belo_gateway)),
     )
 
 

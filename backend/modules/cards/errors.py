@@ -1,0 +1,2 @@
+class CardsError(Exception):
+    pass
