@@ -184,7 +184,7 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
   return entries;
 }
 
-function Bubble({
+export function Bubble({
   align,
   children,
 }: {

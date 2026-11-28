@@ -1,5 +1,11 @@
 import { API_URL } from "@/lib/config";
 import type {
+  FormAnswer,
+  GmailConnectionState,
+  GmailConnectStart,
+  OnboardingView,
+} from "@/lib/onboardingTypes";
+import type {
   AccountBalance,
   AgentPolicy,
   AgentPolicyUpdate,
@@ -205,4 +211,23 @@ export const api = {
   beloConnection: () => request<BeloConnection>("/belo/connection"),
   startBeloConnect: () => send<BeloConnectStart>("POST", "/belo/connect", {}),
   disconnectBelo: () => remove("/belo/connection"),
+  onboarding: () => request<OnboardingView>("/onboarding"),
+  startOnboarding: () => send<OnboardingView>("POST", "/onboarding/start", {}),
+  answerForm: (formId: string, answer: FormAnswer) =>
+    send<OnboardingView>("POST", `/onboarding/forms/${formId}`, answer),
+  uploadStatements: async (bankName: string, files: File[]) => {
+    const body = new FormData();
+    body.append("bank_slug", bankName);
+    for (const file of files) body.append("files", file);
+    const response = await authorizedFetch("/onboarding/uploads", {
+      method: "POST",
+      body,
+    });
+    return (await response.json()) as OnboardingView;
+  },
+  gmailConnect: () => send<GmailConnectStart>("POST", "/gmail/connect", {}),
+  gmailConfirm: (connectedAccountId: string) =>
+    send<GmailConnectionState>("POST", "/gmail/confirm", {
+      connected_account_id: connectedAccountId,
+    }),
 };

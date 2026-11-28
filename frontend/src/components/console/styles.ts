@@ -13,3 +13,6 @@ export const INPUT_CLASS =
 export const CARD_CLASS = "rounded-lg border border-line bg-canvas p-6";
 
 export const ERROR_CLASS = "text-sm text-ink rounded-lg bg-sunken px-3 py-2";
+
+export const PILL_TOGGLE_CLASS =
+  "inline-flex min-h-10 items-center rounded-full border border-ink px-4 text-sm text-ink transition-colors hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-ink aria-pressed:text-white";

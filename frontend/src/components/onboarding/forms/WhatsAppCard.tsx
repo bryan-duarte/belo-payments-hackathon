@@ -1,0 +1,100 @@
+"use client";
+
+import { type SubmitEvent, useState } from "react";
+import {
+  CARD_CLASS,
+  ERROR_CLASS,
+  GHOST_BUTTON_CLASS,
+  INPUT_CLASS,
+  PRIMARY_BUTTON_CLASS,
+} from "@/components/console/styles";
+import { useFormSend } from "@/components/onboarding/forms/useFormSend";
+import { ApiError, api } from "@/lib/api";
+import type { OnboardingView, WhatsAppForm } from "@/lib/onboardingTypes";
+
+const HTTP_CONFLICT = 409;
+const HTTP_UNPROCESSABLE = 422;
+const PHONE_MAX_LENGTH = 32;
+
+type Props = {
+  formId: string;
+  form: WhatsAppForm;
+  onView: (view: OnboardingView) => void;
+};
+
+function phoneErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === HTTP_UNPROCESSABLE) {
+    return "Revisa el número: usa el formato +56912345678.";
+  }
+  if (error instanceof ApiError && error.status === HTTP_CONFLICT) {
+    return "Otra cuenta ya registró ese número.";
+  }
+  return "No pude guardar tu WhatsApp. Intenta otra vez.";
+}
+
+export function WhatsAppCard({ formId, form, onView }: Props) {
+  const [phone, setPhone] = useState("");
+  const { isSending, error, send } = useFormSend(onView);
+  const phoneFieldId = `whatsapp-${formId}`;
+
+  function answer(value: string | null, skip: boolean) {
+    return send(
+      () =>
+        api.answerForm(formId, { kind: "whatsapp_phone", phone: value, skip }),
+      phoneErrorMessage,
+    );
+  }
+
+  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (phone.trim()) void answer(phone.trim(), false);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className={`${CARD_CLASS} flex flex-col gap-3`}>
+      <h3 className="font-medium">Tu WhatsApp</h3>
+      <p className="text-muted text-sm">
+        Manda tus estados de cuenta en PDF al {form.sandbox_number} y los leo
+        por ti.
+      </p>
+      <label htmlFor={phoneFieldId} className="text-sm">
+        Tu número de WhatsApp
+      </label>
+      <input
+        id={phoneFieldId}
+        type="tel"
+        autoComplete="tel"
+        placeholder="+56912345678"
+        maxLength={PHONE_MAX_LENGTH}
+        disabled={isSending}
+        value={phone}
+        onChange={(event) => setPhone(event.target.value)}
+        className={INPUT_CLASS}
+      />
+      {error && (
+        <p role="alert" className={ERROR_CLASS}>
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={isSending || !phone.trim()}
+          className={PRIMARY_BUTTON_CLASS}
+        >
+          {isSending ? "Guardando..." : "Guardar WhatsApp"}
+        </button>
+        {form.optional && (
+          <button
+            type="button"
+            disabled={isSending}
+            onClick={() => void answer(null, true)}
+            className={GHOST_BUTTON_CLASS}
+          >
+            Ahora no
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
