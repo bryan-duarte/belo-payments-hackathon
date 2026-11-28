@@ -1,4 +1,4 @@
-import re
+import json
 import warnings
 from collections.abc import AsyncIterator, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -21,8 +21,8 @@ logger = get_logger(__name__)
 
 type McpClientFactory = Callable[[McpEndpoint], fastmcp.Client[Any]]
 
-# Only the result URL fields: a JSON "url" key, or a "URL:" line of the text format.
-RESULT_URL = re.compile(r'(?:"url"\s*:\s*"|^\s*URL:\s*)(https://[^\s"<>]+)', re.MULTILINE)
+TITLE_PREFIX = "Title:"
+URL_PREFIX = "URL:"
 URL_TRAILING_CHARS = ".,;:"
 
 
@@ -80,7 +80,29 @@ def _output_text(output: object) -> str:
 
 
 def source_urls(text: str) -> set[str]:
-    return {normalize_url(url) for url in RESULT_URL.findall(text)}
+    """The `url` of each search result. URLs inside page content never count."""
+    try:
+        payload = json.loads(text)
+    except ValueError:
+        return _text_result_urls(text)
+    results = payload.get("results", []) if isinstance(payload, dict) else []
+    return {
+        normalize_url(result["url"])
+        for result in results
+        if isinstance(result, dict) and isinstance(result.get("url"), str)
+    }
+
+
+def _text_result_urls(text: str) -> set[str]:
+    """Text format: only the `URL:` line that comes right after a `Title:` line."""
+    urls: set[str] = set()
+    previous = ""
+    for line in (line.strip() for line in text.splitlines()):
+        if line.startswith(URL_PREFIX) and previous.startswith(TITLE_PREFIX):
+            urls.add(normalize_url(line.removeprefix(URL_PREFIX)))
+        if line:
+            previous = line
+    return urls
 
 
 def normalize_url(url: str) -> str:

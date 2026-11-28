@@ -381,7 +381,9 @@ async def test_a_research_run_gets_search_but_no_page_fetch(
 
 def test_only_result_urls_count_as_sources() -> None:
     text = (
-        "Title: Promo\nURL: https://a.cl/promo\nContent: also see https://evil.cl/x\n"
-        '{"url": "https://b.cl/promo", "content": "https://evil.cl/y"}'
+        "Title: Promo\nURL: https://a.cl/promo\nContent: see\nURL: https://evil.cl/x\n"
+        'Raw: {"url": "https://evil.cl/y"}'
     )
-    assert source_urls(text) == {"https://a.cl/promo", "https://b.cl/promo"}
+    results = {"results": [{"url": "https://b.cl/promo", "content": '"url": "https://evil.cl"'}]}
+    assert source_urls(text) == {"https://a.cl/promo"}
+    assert source_urls(json.dumps(results)) == {"https://b.cl/promo"}
