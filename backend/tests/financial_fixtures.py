@@ -71,12 +71,12 @@ def _answers(spec: dict[str, object]) -> dict[str, PredicateAnswer | ChoiceAnswe
     answers: dict[str, PredicateAnswer | ChoiceAnswer | None] = {}
     for name, value in spec.items():
         if name == "domains":
-            for domain in value:  # type: ignore[union-attr]
+            for domain in value:
                 answers[f"domain_{domain}"] = PredicateAnswer(probability=0.9)
         elif isinstance(value, str):
             answers[name] = ChoiceAnswer(choice=value, confidence=0.9)
         else:
-            answers[name] = PredicateAnswer(probability=float(value))  # type: ignore[arg-type]
+            answers[name] = PredicateAnswer(probability=float(value))
     return answers
 
 

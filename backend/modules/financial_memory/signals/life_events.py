@@ -159,7 +159,7 @@ def new_commitments(
             continue
         currency = str(measurement["currency"])
         for plan in COMMITMENT_PLANS:
-            amount = float(measurement["amount_median"])  # type: ignore[arg-type]
+            amount = float(measurement["amount_median"])
             if not profile.in_domain(plan.domain) or amount < money_floor(plan.floor_usd, currency):
                 continue
             signals.append(
@@ -194,7 +194,7 @@ def housing_cost_changes(
         by_merchant[txn.merchant_key].append(txn)
     signals = []
     for fact in facts:
-        prior = float(fact.structured.get("amount_median") or 0.0)  # type: ignore[arg-type]
+        prior = float(fact.structured.get("amount_median") or 0.0)
         members = by_merchant.get(fact.subject_key, [])
         profile = profiles.get(fact.subject_key)
         if (

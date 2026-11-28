@@ -4,6 +4,7 @@ from uuid import UUID
 from contracts.memory import (
     DecisionMemoryInput,
     MemoryCreate,
+    MemoryKind,
     MemoryRecord,
     MemoryUpdate,
     RunMemoryInput,
@@ -27,6 +28,14 @@ class MemoryClient:
 
     def remember_decision_later(self, memory_input: DecisionMemoryInput) -> None:
         self._service.remember_decision_later(memory_input)
+
+    async def upsert_fact_memory(
+        self, owner_id: UUID, source_id: UUID, kind: MemoryKind, text: str, counterparty: str
+    ) -> MemoryRecord:
+        return await self._service.upsert_fact_memory(owner_id, source_id, kind, text, counterparty)
+
+    async def retire_fact_memory(self, owner_id: UUID, source_id: UUID) -> None:
+        await self._service.retire_fact_memory(owner_id, source_id)
 
     async def list_memories(self, owner_id: UUID) -> list[MemoryRecord]:
         return await self._service.list_memories(owner_id)

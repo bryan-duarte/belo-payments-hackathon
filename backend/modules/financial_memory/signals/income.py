@@ -115,7 +115,7 @@ def income_changes(txns: list[Txn], facts: list[FinancialFact]) -> list[Signal]:
         by_payer[txn.merchant_key].append(txn)
     signals = []
     for fact in facts:
-        prior = float(fact.structured.get("amount_median") or 0.0)  # type: ignore[arg-type]
+        prior = float(fact.structured.get("amount_median") or 0.0)
         members = by_payer.get(fact.subject_key, [])
         if (
             fact.status is FactStatus.RETIRED

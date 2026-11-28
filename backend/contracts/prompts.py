@@ -6,3 +6,5 @@ class PromptId(StrEnum):
     MEMORY_EXTRACTOR = "memory_extractor"
     STATEMENT_EXTRACTION = "statement_extraction"
     PASSWORD_HINT = "password_hint"
+    FINANCIAL_SEMANTIC = "financial_semantic"
+    FINANCIAL_EPISODIC = "financial_episodic"

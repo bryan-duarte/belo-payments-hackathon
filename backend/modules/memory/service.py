@@ -4,8 +4,11 @@ from uuid import UUID, uuid4
 from clients.llm import LlmGatewayClient
 from clients.prompts import PromptsClient
 from contracts.memory import (
+    COUNTERPARTY_MAX_CHARS,
+    MEMORY_TEXT_MAX_CHARS,
     DecisionMemoryInput,
     MemoryCreate,
+    MemoryDraft,
     MemoryDrafts,
     MemoryKind,
     MemoryRecord,
@@ -122,6 +125,22 @@ class MemoryService:
             stored=len(stored),
         )
         return stored
+
+    async def upsert_fact_memory(
+        self, owner_id: UUID, source_id: UUID, kind: MemoryKind, text: str, counterparty: str
+    ) -> MemoryRecord:
+        """Write a reconciled statement directly. No judge: the text is not free user text."""
+        draft = MemoryDraft(
+            kind=kind,
+            text=text[:MEMORY_TEXT_MAX_CHARS],
+            counterparty=counterparty[:COUNTERPARTY_MAX_CHARS] or None,
+        )
+        return await self._repository.upsert_by_source(
+            owner_id, MemorySource.STATEMENT, source_id, draft
+        )
+
+    async def retire_fact_memory(self, owner_id: UUID, source_id: UUID) -> None:
+        await self._repository.deactivate_by_source(owner_id, MemorySource.STATEMENT, source_id)
 
     async def list_memories(self, owner_id: UUID) -> list[MemoryRecord]:
         return await self._repository.list_for_owner(owner_id)

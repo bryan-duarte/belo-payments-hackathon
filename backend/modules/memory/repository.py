@@ -1,10 +1,10 @@
 import re
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from contracts.memory import MemoryCreate, MemoryRecord, MemorySource, MemoryUpdate
+from contracts.memory import MemoryCreate, MemoryDraft, MemoryRecord, MemorySource, MemoryUpdate
 from modules.memory.errors import MemoryNotFoundError
 from modules.memory.models import MemoryRow
 
@@ -77,6 +77,44 @@ class MemoryRepository:
             )
         if deleted_id is None:
             raise MemoryNotFoundError(str(memory_id))
+
+    async def upsert_by_source(
+        self, owner_id: UUID, source: MemorySource, source_id: UUID, draft: MemoryDraft
+    ) -> MemoryRecord:
+        """One memory per source row. An update keeps `active`, so a user's choice stays."""
+        async with self._sessionmaker() as session, session.begin():
+            row = await session.scalar(
+                select(MemoryRow)
+                .where(
+                    MemoryRow.owner_id == owner_id,
+                    MemoryRow.source == source.value,
+                    MemoryRow.source_id == source_id,
+                )
+                .with_for_update()
+            )
+            if row is None:
+                row = MemoryRow(owner_id=owner_id, source=source.value, source_id=source_id)
+                session.add(row)
+            row.kind = draft.kind.value
+            row.text = draft.text.strip()
+            row.counterparty = _clean_counterparty(draft.counterparty)
+            await session.flush()
+            await session.refresh(row)
+        return _to_record(row)
+
+    async def deactivate_by_source(
+        self, owner_id: UUID, source: MemorySource, source_id: UUID
+    ) -> None:
+        async with self._sessionmaker() as session, session.begin():
+            await session.execute(
+                update(MemoryRow)
+                .where(
+                    MemoryRow.owner_id == owner_id,
+                    MemoryRow.source == source.value,
+                    MemoryRow.source_id == source_id,
+                )
+                .values(active=False)
+            )
 
     async def active_texts(self, owner_id: UUID) -> set[str]:
         async with self._sessionmaker() as session:
