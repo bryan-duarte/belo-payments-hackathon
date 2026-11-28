@@ -37,7 +37,7 @@
 - [ ] **Commit.** `refactor(belo-gateway): replace simulated bank with belo mcp` ← after steps 1-4
 
 ### [Console connect](04-implementation/05-console-connect/spec.md)
-- [ ] Add the "Belo account" page and nav entry
+- [x] Add the "Belo account" page and nav entry
 - [ ] Add `BeloApprovalCard` with a 15-minute countdown
 - [ ] Show a "Connect Belo first" banner on runs
 - [ ] **Commit.** `feat(console): connect belo account and show belo approvals` ← after steps 1-3
@@ -81,3 +81,7 @@ Built before the probe, because none of it depends on Belo's tool names:
 - **Not wired into the agent yet.** Wrapping money tools, `AWAITING_BELO` and the run gate wait for the probe's tool schemas and approval mechanism.
 
 Verified: 7 new tests covering token reuse, refresh, a refused refresh leading to `needs_reconnect`, an unknown user, a 401 retry, the session split and a disconnected user. The full suite and the linters are clean.
+
+### Module 5, step 1 (2026-11-28)
+
+The `/belo` page is built with Connect, Reconnect and Disconnect, the callback outcome messages, the "How connecting works" steps and the troubleshooting table from Belo's guide. A "Belo account" entry is in the nav. The page reads `?status`/`?reason` once and then cleans the URL. It was checked in a browser against the local backend: the disconnected state, the connect error (a 502 from the Cloudflare block), the connected state and Disconnect. `pnpm build` and Biome pass. The approval card and the run gate wait for module 3.

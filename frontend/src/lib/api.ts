@@ -3,6 +3,8 @@ import type {
   AccountBalance,
   AgentPolicy,
   AgentPolicyUpdate,
+  BeloConnection,
+  BeloConnectStart,
   GuardrailViolation,
   OperationRecord,
   OperationStatus,
@@ -109,6 +111,10 @@ function send<T>(
   return request<T>(path, { method, body: JSON.stringify(payload) });
 }
 
+async function remove(path: string): Promise<void> {
+  await authorizedFetch(path, { method: "DELETE" });
+}
+
 export const api = {
   login: (email: string, password: string) =>
     send<TokenResponse>("POST", "/auth/login", { email, password }),
@@ -132,4 +138,7 @@ export const api = {
   updatePolicy: (update: AgentPolicyUpdate) =>
     send<AgentPolicy>("PUT", "/policy", update),
   accounts: () => request<AccountBalance[]>("/accounts"),
+  beloConnection: () => request<BeloConnection>("/belo/connection"),
+  startBeloConnect: () => send<BeloConnectStart>("POST", "/belo/connect", {}),
+  disconnectBelo: () => remove("/belo/connection"),
 };
