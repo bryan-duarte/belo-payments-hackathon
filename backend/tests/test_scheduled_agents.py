@@ -23,9 +23,10 @@ from core.db import Checkpointers, Pools
 from modules.agent import AgentRunLimits, AgentService, RunEventRecorder
 from modules.agent.bill_tools import BillOrderTools
 from modules.agent.limits import limits_for
-from modules.agent.mcp_tools import open_mcp_tools
+from modules.agent.mcp_tools import open_mcp_tools, source_urls
 from modules.agent.runner import run_execution
 from modules.agent.state import RunState
+from modules.agent.toolsets import toolset_for
 from modules.calendar import CalendarRepository
 from modules.guardrails import GuardrailsService, PassThroughBackend
 from tests.scripted_model import ScriptedChatModel, tool_turn
@@ -156,6 +157,11 @@ def _fake_tavily() -> fastmcp.FastMCP:
         """Search the web."""
         return json.dumps({"results": [{"title": "20% BCI en McDonald's", "url": PROMO_URL}]})
 
+    @server.tool
+    def tavily_extract(urls: list[str]) -> str:
+        """Fetch pages."""
+        return "page"
+
     return server
 
 
@@ -218,7 +224,7 @@ async def test_a_server_that_fails_to_open_is_skipped() -> None:
         McpEndpoint(url="https://tavily.example", headers={}),
     ]
     async with open_mcp_tools(endpoints, client) as tools:
-        assert [tool.name for tool in tools] == ["tavily_search"]
+        assert [tool.name for tool in tools] == ["tavily_search", "tavily_extract"]
 
 
 def _bill(payee: str, amount: str, due: date, fingerprint: str) -> BillDraft:
@@ -356,3 +362,26 @@ async def test_the_calendar_shows_every_run_of_an_item(
     window = await calendar.window(owner_id, today - timedelta(days=1), today + timedelta(days=1))
     past_runs = [entry.run_id for entry in window.entries if not entry.is_projection]
     assert sorted(map(str, past_runs)) == sorted([str(first), str(second)])
+
+
+async def test_a_research_run_gets_search_but_no_page_fetch(
+    pools: Pools, checkpointers: Checkpointers
+) -> None:
+    deps = dataclasses.replace(
+        _dependencies(pools, checkpointers, _reply("")),
+        tavily=TavilySettings(api_key=SecretStr("tvly-test")),
+        mcp_client=lambda endpoint: fastmcp.Client(_fake_tavily()),
+    )
+    state = RunState(owner_id=uuid4(), run_id=uuid4(), instruction="x", purpose=RunPurpose.RESEARCH)
+    events = RunEventRecorder(state.run_id, deps.repository, deps.realtime)
+    async with toolset_for(RunPurpose.RESEARCH, state, deps, events) as toolset:
+        assert "tavily_search" in toolset.names
+        assert "tavily_extract" not in toolset.names
+
+
+def test_only_result_urls_count_as_sources() -> None:
+    text = (
+        "Title: Promo\nURL: https://a.cl/promo\nContent: also see https://evil.cl/x\n"
+        '{"url": "https://b.cl/promo", "content": "https://evil.cl/y"}'
+    )
+    assert source_urls(text) == {"https://a.cl/promo", "https://b.cl/promo"}

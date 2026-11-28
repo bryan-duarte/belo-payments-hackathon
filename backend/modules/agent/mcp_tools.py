@@ -21,7 +21,8 @@ logger = get_logger(__name__)
 
 type McpClientFactory = Callable[[McpEndpoint], fastmcp.Client[Any]]
 
-HTTPS_URL = re.compile(r"https://[^\s\"'<>\\)\]]+")
+# Only the result URL fields: a JSON "url" key, or a "URL:" line of the text format.
+RESULT_URL = re.compile(r'(?:"url"\s*:\s*"|^\s*URL:\s*)(https://[^\s"<>]+)', re.MULTILINE)
 URL_TRAILING_CHARS = ".,;:"
 
 
@@ -54,21 +55,32 @@ async def open_mcp_tools(
 
 
 def track_source_urls(tool: StructuredTool, seen_urls: set[str]) -> StructuredTool:
-    """Same tool, but every https URL in its output goes into `seen_urls`."""
+    """Same tool, but the result URLs of its output go into `seen_urls`."""
     call_tool = tool.coroutine
     if call_tool is None:
         raise ValueError(f"{tool.name} has no coroutine")
 
     async def call(*args: object, **kwargs: object) -> object:
         output = await call_tool(*args, **kwargs)
-        seen_urls.update(source_urls(str(output)))
+        seen_urls.update(source_urls(_output_text(output)))
         return output
 
     return tool.model_copy(update={"coroutine": call})
 
 
+def _output_text(output: object) -> str:
+    """The text blocks of an MCP tool output: `(content, artifact)` or the content alone."""
+    content = output[0] if isinstance(output, tuple) else output
+    if isinstance(content, list):
+        return "\n".join(
+            str(block.get("text", "")) if isinstance(block, dict) else str(block)
+            for block in content
+        )
+    return str(content)
+
+
 def source_urls(text: str) -> set[str]:
-    return {normalize_url(url) for url in HTTPS_URL.findall(text)}
+    return {normalize_url(url) for url in RESULT_URL.findall(text)}
 
 
 def normalize_url(url: str) -> str:

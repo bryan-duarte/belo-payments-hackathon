@@ -18,7 +18,8 @@ from modules.agent.tools import BeloAgentTools
 
 logger = get_logger(__name__)
 
-SEARCH_TOOL_PREFIX = "tavily_"
+SEARCH_TOOL = "tavily_search"
+TAVILY_TOOL_PREFIX = "tavily_"
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,7 @@ async def toolset_for(
         case RunPurpose.RESEARCH:
             endpoints = await _research_endpoints(state, deps)
             async with open_mcp_tools(endpoints, deps.mcp_client) as remote:
-                searched = [_tracked(tool, state) for tool in remote]
+                searched = [_tracked(tool, state) for tool in remote if _is_allowed(tool)]
                 yield _toolset(profile + [findings_tool(state, deps, events)] + searched)
         case RunPurpose.BILL_ORDER:
             yield _toolset(profile + BillOrderTools(state, deps, events).as_tools())
@@ -58,8 +59,13 @@ async def _research_endpoints(state: RunState, deps: AgentRunDependencies) -> li
     return endpoints
 
 
+def _is_allowed(tool: BaseTool) -> bool:
+    """Search only. Extract, crawl and map fetch any URL, a path out for the user's mail."""
+    return tool.name == SEARCH_TOOL or not tool.name.startswith(TAVILY_TOOL_PREFIX)
+
+
 def _tracked(tool: BaseTool, state: RunState) -> BaseTool:
-    if tool.name.startswith(SEARCH_TOOL_PREFIX) and isinstance(tool, StructuredTool):
+    if tool.name == SEARCH_TOOL and isinstance(tool, StructuredTool):
         return track_source_urls(tool, state.seen_urls)
     return tool
 
