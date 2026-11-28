@@ -13,6 +13,7 @@ from clients.audit import AuditClient
 from clients.auth import AuthClient
 from clients.belo_connection import BeloConnectionClient
 from clients.belo_gateway import BeloGatewayClient
+from clients.calendar import CalendarClient
 from clients.cards import CardsClient
 from clients.decisions import DecisionsClient
 from clients.demo_access import DemoAccessClient
@@ -59,6 +60,7 @@ from modules.belo_gateway import (
     SimulatedBeloBackend,
     TokenCipher,
 )
+from modules.calendar import CalendarDependencies, CalendarRepository, CalendarService
 from modules.cards import CardsService
 from modules.decisions import DecisionsService
 from modules.demo_access import DemoAccessService
@@ -132,6 +134,7 @@ class Clients:
     gmail: GmailClient
     statements: StatementsClient
     financial_memory: FinancialMemoryClient
+    calendar: CalendarClient
 
 
 async def build_clients(
@@ -262,6 +265,16 @@ async def build_clients(
             )
         )
     )
+    calendar = CalendarClient(
+        CalendarService(
+            CalendarDependencies(
+                repository=CalendarRepository(pools.product.sessionmaker),
+                financial_memory=financial_memory,
+                statements=statements,
+                settings=settings.calendar,
+            )
+        )
+    )
     return Clients(
         auth=auth,
         demo_access=demo_access,
@@ -295,6 +308,7 @@ async def build_clients(
         gmail=gmail,
         statements=statements,
         financial_memory=financial_memory,
+        calendar=calendar,
     )
 
 
