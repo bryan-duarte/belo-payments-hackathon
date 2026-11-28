@@ -19,6 +19,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.payments.models",
     "modules.agent.models",
 )
+AGENT_MODEL_MODULES = ("modules.memory.models",)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -26,6 +27,8 @@ if config.config_file_name is not None:
 
 def _target_metadata() -> MetaData:
     if config.config_ini_section == AGENT_SECTION:
+        for model_module in AGENT_MODEL_MODULES:
+            import_module(model_module)
         return AgentBase.metadata
     for model_module in PRODUCT_MODEL_MODULES:
         import_module(model_module)
