@@ -14,7 +14,7 @@ from core.db import Checkpointers, build_pools
 from core.logging_config import configure_logging, get_logger
 from modules.agent.errors import RunNotFoundError
 from modules.auth.errors import InvalidCredentialsError
-from modules.belo_gateway.errors import CardNotFoundError
+from modules.belo_gateway.errors import BeloUnavailableError, CardNotFoundError
 from modules.guardrails.errors import GuardrailRejectionError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
@@ -28,6 +28,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     OperationStateError: (status.HTTP_409_CONFLICT, "operation is not awaiting approval"),
     CardNotFoundError: (status.HTTP_404_NOT_FOUND, "card not found"),
     PolicyVersionConflictError: (status.HTTP_409_CONFLICT, "policy changed, reload and retry"),
+    BeloUnavailableError: (status.HTTP_502_BAD_GATEWAY, "belo is unavailable, try again"),
 }
 
 
@@ -45,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         clients = await build_clients(settings, pools, checkpointers, registry)
         await clients.payments.reconcile_unfinished()
         await clients.agent.sweep_orphans()
+        await clients.belo_connection.sweep_expired_states()
         app.state.clients = clients
         logger.info("backend_started")
         yield

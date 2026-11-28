@@ -1,8 +1,12 @@
 from dataclasses import dataclass
+from datetime import timedelta
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from clients.accounts import AccountsClient
 from clients.agent import AgentClient
 from clients.auth import AuthClient
+from clients.belo_connection import BeloConnectionClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
 from clients.events import EventsClient
@@ -14,12 +18,19 @@ from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from core.background import ExecutionRegistry
-from core.config import GuardrailsSettings, Settings
+from core.config import BeloSettings, GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
 from modules.auth import AuthService, UsersRepository
-from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
+from modules.belo_gateway import (
+    BeloConnectionService,
+    BeloConnectionsRepository,
+    BeloGatewayService,
+    BeloOAuth,
+    SimulatedBeloBackend,
+    TokenCipher,
+)
 from modules.cards import CardsService
 from modules.events import EventBusService
 from modules.guardrails import (
@@ -46,6 +57,7 @@ class Clients:
     events: EventsClient
     memory: MemoryClient
     belo_gateway: BeloGatewayClient
+    belo_connection: BeloConnectionClient
     accounts: AccountsClient
     cards: CardsClient
     policy: PolicyClient
@@ -104,11 +116,27 @@ async def build_clients(
         events=events,
         memory=MemoryClient(MemoryService()),
         belo_gateway=belo_gateway,
+        belo_connection=BeloConnectionClient(
+            build_belo_connection_service(settings.belo, pools.product.sessionmaker)
+        ),
         accounts=accounts,
         cards=CardsClient(CardsService(belo_gateway)),
         policy=policy,
         payments=payments,
         agent=AgentClient(agent_service),
+    )
+
+
+def build_belo_connection_service(
+    settings: BeloSettings, sessionmaker: async_sessionmaker[AsyncSession]
+) -> BeloConnectionService:
+    return BeloConnectionService(
+        oauth=BeloOAuth(settings.mcp_url, settings.http_timeout_s),
+        repository=BeloConnectionsRepository(sessionmaker, TokenCipher(settings.token_key)),
+        redirect_uri=settings.callback_url,
+        client_name=settings.client_name,
+        operate_scopes=settings.operate_scopes,
+        state_ttl=timedelta(seconds=settings.connect_state_ttl_s),
     )
 
 
