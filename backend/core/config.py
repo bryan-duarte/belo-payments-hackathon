@@ -1,0 +1,96 @@
+from typing import Literal, Self
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ENV_FILES = ("../.env", ".env")
+
+
+def _area(area: str) -> SettingsConfigDict:
+    return SettingsConfigDict(
+        env_prefix=f"BELO_{area}__", env_file=ENV_FILES, extra="ignore", frozen=True
+    )
+
+
+class DbSettings(BaseSettings):
+    model_config = _area("DB")
+
+    product_url: str
+    agent_url: str
+    pool_size: int = Field(default=10, ge=1)
+    max_overflow: int = Field(default=10, ge=0)
+    checkpointer_pool_size: int = Field(default=5, ge=1)
+
+
+class JwtSettings(BaseSettings):
+    model_config = _area("JWT")
+
+    secret: SecretStr
+    algorithm: str = "HS256"
+    expire_minutes: int = Field(default=60, ge=1)
+
+
+class LlmSettings(BaseSettings):
+    model_config = _area("LLM")
+
+    anthropic_api_key: SecretStr
+    model: str = "claude-sonnet-5-5"
+    agent_model: str | None = None
+    max_tokens: int = Field(default=8192, ge=1)
+    timeout_s: float = Field(default=120, gt=0)
+    max_retries: int = Field(default=2, ge=0)
+
+
+class GuardrailsSettings(BaseSettings):
+    model_config = _area("GUARDRAILS")
+
+    enforce: bool = True
+    backend: Literal["openai_decisions", "pass_through"] = "openai_decisions"
+    openai_api_key: SecretStr | None = None
+    model: str = "gpt-6-luna"
+    block_threshold: float = Field(default=0.7, ge=0, le=1)
+    max_chunk_chars: int = Field(default=8000, ge=1)
+
+    @model_validator(mode="after")
+    def _require_openai_key_for_decisions_backend(self) -> Self:
+        needs_openai_key = self.enforce and self.backend == "openai_decisions"
+        if needs_openai_key and self.openai_api_key is None:
+            raise ValueError(
+                "BELO_GUARDRAILS__OPENAI_API_KEY is required when the openai_decisions "
+                "backend is enforced"
+            )
+        return self
+
+
+class AgentSettings(BaseSettings):
+    model_config = _area("AGENT")
+
+    run_timeout_s: float = Field(default=120, gt=0)
+    max_tool_calls: int = Field(default=15, ge=1)
+    max_model_calls: int = Field(default=15, ge=1)
+
+
+class CorsSettings(BaseSettings):
+    model_config = _area("CORS")
+
+    origins: list[str] = ["http://localhost:3000"]
+
+
+class DemoSettings(BaseSettings):
+    model_config = _area("DEMO")
+
+    user_email: str = "demo@belo.dev"
+    user_password: SecretStr | None = None
+
+
+class Settings(BaseSettings):
+    model_config = _area("APP")
+
+    db: DbSettings = Field(default_factory=DbSettings)
+    jwt: JwtSettings = Field(default_factory=JwtSettings)
+    llm: LlmSettings = Field(default_factory=LlmSettings)
+    guardrails: GuardrailsSettings = Field(default_factory=GuardrailsSettings)
+    agent: AgentSettings = Field(default_factory=AgentSettings)
+    cors: CorsSettings = Field(default_factory=CorsSettings)
+    demo: DemoSettings = Field(default_factory=DemoSettings)
+    log_format: Literal["console", "json"] = "console"

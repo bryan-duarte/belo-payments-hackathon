@@ -1,0 +1,56 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from functools import partial
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from api.routers import api_router
+from container import build_clients
+from core.background import ExecutionRegistry
+from core.config import CorsSettings, Settings
+from core.logging_config import configure_logging, get_logger
+
+logger = get_logger(__name__)
+
+DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = Settings()
+    configure_logging(settings.log_format)
+    registry = ExecutionRegistry()
+    try:
+        app.state.settings = settings
+        app.state.clients = await build_clients(settings)
+        logger.info("backend_started")
+        yield
+    finally:
+        await registry.shutdown()
+        logger.info("backend_stopped")
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Belo Agent API", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=CorsSettings().origins,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    for error_type, (status_code, detail) in DOMAIN_ERROR_RESPONSES.items():
+        app.add_exception_handler(error_type, partial(_reject_domain_error, status_code, detail))
+    app.include_router(api_router)
+    return app
+
+
+def _reject_domain_error(
+    status_code: int, detail: str, request: Request, error: Exception
+) -> JSONResponse:
+    return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
+app = create_app()
