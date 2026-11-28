@@ -123,9 +123,12 @@ class FakeLlm:
 class FakeParser:
     markdown_text: str = STATEMENT_MARKDOWN
     parsed: list[bytes] = field(default_factory=list)
+    error: Exception | None = None
 
     async def markdown(self, pdf: bytes, filename: str) -> str:
         self.parsed.append(pdf)
+        if self.error is not None:
+            raise self.error
         return self.markdown_text
 
 

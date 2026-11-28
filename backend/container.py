@@ -193,7 +193,7 @@ async def build_clients(
             settings.onboarding.max_pdf_bytes,
         )
     )
-    pdf_parser = PdfMarkdownParser(settings.firecrawl)
+    pdf_parser = PdfMarkdownParser(settings.pdf_parser)
     statements = StatementsClient(
         StatementsService(
             StatementsDependencies(

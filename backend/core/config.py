@@ -182,13 +182,11 @@ class ComposioSettings(BaseSettings):
     trigger_label: str = "INBOX"
 
 
-class FirecrawlSettings(BaseSettings):
-    model_config = _area("FIRECRAWL")
+class PdfParserSettings(BaseSettings):
+    model_config = _area("PDF_PARSER")
 
-    api_key: SecretStr | None = None
-    base_url: str = "https://api.firecrawl.dev"
-    hosted_ocr: bool = True
     max_concurrency: int = Field(default=4, ge=1, le=16)
+    timeout_s: float = Field(default=60.0, gt=0)
 
 
 class TavilySettings(BaseSettings):
@@ -252,7 +250,7 @@ class Settings(BaseSettings):
     realtime: RealtimeSettings = Field(default_factory=RealtimeSettings)
     belo: BeloSettings = Field(default_factory=BeloSettings)
     composio: ComposioSettings = Field(default_factory=ComposioSettings)
-    firecrawl: FirecrawlSettings = Field(default_factory=FirecrawlSettings)
+    pdf_parser: PdfParserSettings = Field(default_factory=PdfParserSettings)
     tavily: TavilySettings = Field(default_factory=TavilySettings)
     decisions: DecisionsSettings = Field(default_factory=DecisionsSettings)
     kapso: KapsoSettings = Field(default_factory=KapsoSettings)
