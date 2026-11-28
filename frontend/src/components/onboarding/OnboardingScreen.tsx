@@ -68,6 +68,9 @@ export function OnboardingScreen() {
     };
   }, [applyView]);
 
+  const activeFormSeq = messages.findLast(
+    (message) => message.kind === "form" && !message.answered,
+  )?.seq;
   const lastMessage = messages.at(-1);
   const lastSeq = lastMessage?.seq;
   const isLastProgress = lastMessage?.kind === "progress";
@@ -127,6 +130,7 @@ export function OnboardingScreen() {
             <OnboardingMessage
               key={message.seq}
               message={message}
+              isActiveForm={message.seq === activeFormSeq}
               onView={applyView}
             />
           ))}
