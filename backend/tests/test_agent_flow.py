@@ -116,7 +116,7 @@ async def test_second_payment_request_is_refused(
     run = await deps.repository.create_run(owner_id, "Pay 10 USD to Netflix")
     state = RunState(owner_id=owner_id, run_id=run.id, instruction=run.instruction)
     tools = BeloAgentTools(state, deps, RunEventRecorder(run.id, deps.repository, deps.realtime))
-    payment_args = ("usd-main", "Netflix", "10", Currency.USD, "test")
+    payment_args = ("usd-main", "Netflix", "10", Currency.USD, "test", 0.95)
     first = json.loads(await tools.request_payment(*payment_args))
     second = json.loads(await tools.request_payment(*payment_args))
     assert first["status"] == "executed"
@@ -131,7 +131,7 @@ async def test_malformed_amount_is_rejected_without_raising(
     state = RunState(owner_id=owner_id, run_id=run.id, instruction=run.instruction)
     tools = BeloAgentTools(state, deps, RunEventRecorder(run.id, deps.repository, deps.realtime))
     outcome = json.loads(
-        await tools.request_payment("usd-main", "Netflix", "forty", Currency.USD, "x")
+        await tools.request_payment("usd-main", "Netflix", "forty", Currency.USD, "x", 0.9)
     )
     assert outcome["error"] == "invalid_payment"
     assert state.operation is None
