@@ -275,6 +275,7 @@ async def build_clients(
             )
         )
     )
+    calendar.bind_launcher(agent)
     return Clients(
         auth=auth,
         demo_access=demo_access,

@@ -2,7 +2,7 @@ import asyncio
 from datetime import date
 from uuid import UUID
 
-from contracts.agent import RunStatus
+from contracts.agent import RunPurpose, RunStatus
 from contracts.events import DomainEvent, DomainEventType
 from contracts.memory import MemoryRecord, RunMemoryInput
 from contracts.prompts import PromptId
@@ -28,9 +28,20 @@ FINISHED_EVENT_TYPES = {
 
 
 async def run_execution(
-    run_id: UUID, owner_id: UUID, instruction: str, deps: AgentRunDependencies
+    run_id: UUID,
+    owner_id: UUID,
+    instruction: str,
+    deps: AgentRunDependencies,
+    purpose: RunPurpose = RunPurpose.CHAT,
+    calendar_item_id: UUID | None = None,
 ) -> None:
-    state = RunState(owner_id=owner_id, run_id=run_id, instruction=instruction)
+    state = RunState(
+        owner_id=owner_id,
+        run_id=run_id,
+        instruction=instruction,
+        purpose=purpose,
+        calendar_item_id=calendar_item_id,
+    )
     events = RunEventRecorder(run_id, deps.repository, deps.realtime)
     controls = deps.realtime.subscribe(control_channel(run_id))
     run_task = asyncio.current_task()

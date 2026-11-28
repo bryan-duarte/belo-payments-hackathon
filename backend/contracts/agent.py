@@ -22,6 +22,12 @@ class SteerRunRequest(ApiModel):
     message: str = Field(min_length=2, max_length=1000)
 
 
+class RunPurpose(StrEnum):
+    CHAT = "chat"
+    RESEARCH = "research"
+    BILL_ORDER = "bill_order"
+
+
 class RunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
@@ -66,6 +72,8 @@ class RunView(ApiModel):
     limit_hit: str | None
     operation_id: UUID | None
     created_at: datetime
+    purpose: RunPurpose = RunPurpose.CHAT
+    calendar_item_id: UUID | None = None
 
 
 class RunDetail(RunView):

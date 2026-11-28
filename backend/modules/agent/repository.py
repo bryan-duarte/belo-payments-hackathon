@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from contracts.agent import RunEvent, RunEventType, RunStatus, RunView
+from contracts.agent import RunEvent, RunEventType, RunPurpose, RunStatus, RunView
 from modules.agent.errors import RunNotFoundError
 from modules.agent.models import AgentRunEventRow, AgentRunRow
 
@@ -14,8 +14,20 @@ class AgentRepository:
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
         self._sessionmaker = sessionmaker
 
-    async def create_run(self, owner_id: UUID, instruction: str) -> RunView:
-        row = AgentRunRow(owner_id=owner_id, instruction=instruction, status=RunStatus.QUEUED)
+    async def create_run(
+        self,
+        owner_id: UUID,
+        instruction: str,
+        purpose: RunPurpose = RunPurpose.CHAT,
+        calendar_item_id: UUID | None = None,
+    ) -> RunView:
+        row = AgentRunRow(
+            owner_id=owner_id,
+            instruction=instruction,
+            status=RunStatus.QUEUED,
+            purpose=purpose.value,
+            calendar_item_id=calendar_item_id,
+        )
         async with self._sessionmaker() as session, session.begin():
             session.add(row)
             await session.flush()
@@ -57,6 +69,18 @@ class AgentRepository:
             .where(AgentRunRow.owner_id == owner_id)
             .order_by(AgentRunRow.created_at.desc())
             .limit(limit)
+        )
+        async with self._sessionmaker() as session:
+            rows = (await session.scalars(statement)).all()
+        return [_to_view(row) for row in rows]
+
+    async def list_runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
+        if not item_ids:
+            return []
+        statement = (
+            select(AgentRunRow)
+            .where(AgentRunRow.owner_id == owner_id, AgentRunRow.calendar_item_id.in_(item_ids))
+            .order_by(AgentRunRow.created_at)
         )
         async with self._sessionmaker() as session:
             rows = (await session.scalars(statement)).all()
@@ -121,6 +145,8 @@ def _to_view(row: AgentRunRow) -> RunView:
             "limit_hit": row.limit_hit,
             "operation_id": row.operation_id,
             "created_at": row.created_at,
+            "purpose": row.purpose,
+            "calendar_item_id": row.calendar_item_id,
         }
     )
 

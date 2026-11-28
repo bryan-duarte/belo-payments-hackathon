@@ -78,6 +78,7 @@ class CalendarItemDraft(StrictModel):
 
 class CalendarItem(ApiModel):
     id: UUID
+    owner_id: UUID
     kind: CalendarItemKind
     status: CalendarItemStatus
     title: str
