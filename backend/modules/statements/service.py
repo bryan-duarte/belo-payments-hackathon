@@ -90,6 +90,7 @@ class StatementsService:
         self._repository = dependencies.repository
 
     async def ensure_banks(self, owner_id: UUID, names: list[str]) -> list[BankProfileView]:
+        """Store the named banks. Return their profiles in the order of the names, once each."""
         resolved_banks = {bank.slug: bank for bank in (banks.resolve(name) for name in names)}
         await self._repository.ensure_banks(
             owner_id,
@@ -98,7 +99,8 @@ class StatementsService:
                 for bank in resolved_banks.values()
             ],
         )
-        return await self.banks(owner_id)
+        stored_banks = {bank.slug: bank for bank in await self.banks(owner_id)}
+        return [stored_banks[slug] for slug in resolved_banks]
 
     async def banks(self, owner_id: UUID) -> list[BankProfileView]:
         return [_bank_view(bank) for bank in await self._repository.list_banks(owner_id)]
@@ -186,6 +188,15 @@ class StatementsService:
         for statement_id in waiting_ids:
             await self._repository.mark(statement_id, StatementStatus.DOWNLOADED)
         return await self.ingest(owner_id, waiting_ids)
+
+    async def try_password(
+        self, owner_id: UUID, bank_slug: str, password: SecretStr
+    ) -> list[StatementView] | None:
+        """Like `submit_password`, but a wrong password returns None instead of raising."""
+        try:
+            return await self.submit_password(owner_id, bank_slug, password)
+        except WrongPdfPasswordError:
+            return None
 
     async def ingest_bytes(
         self,

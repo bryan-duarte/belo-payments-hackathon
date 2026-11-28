@@ -24,6 +24,7 @@ from clients.guardrails import GuardrailsClient
 from clients.inbox import InboxClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
+from clients.onboarding import OnboardingClient
 from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
@@ -86,6 +87,12 @@ from modules.memory import (
     OffJudge,
     OpenAIDecisionsJudge,
 )
+from modules.onboarding import (
+    Narrator,
+    OnboardingDependencies,
+    OnboardingRepository,
+    OnboardingService,
+)
 from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
@@ -135,6 +142,7 @@ class Clients:
     statements: StatementsClient
     financial_memory: FinancialMemoryClient
     calendar: CalendarClient
+    onboarding: OnboardingClient
 
 
 async def build_clients(
@@ -282,6 +290,31 @@ async def build_clients(
     )
     events.subscribe("webhooks", webhooks.handle_event)
     calendar.bind_launcher(agent)
+    whatsapp = WhatsAppClient(
+        WhatsAppGatewayService(
+            WhatsAppPhonesRepository(pools.product.sessionmaker),
+            settings.kapso,
+            settings.onboarding.max_pdf_bytes,
+        )
+    )
+    onboarding = OnboardingClient(
+        OnboardingService(
+            OnboardingDependencies(
+                repository=OnboardingRepository(pools.product.sessionmaker),
+                narrator=Narrator(llm, prompts, settings.onboarding.language),
+                realtime=realtime,
+                events=events,
+                gmail=gmail,
+                statements=statements,
+                financial_memory=financial_memory,
+                calendar=calendar,
+                whatsapp=whatsapp,
+                registry=registry,
+                statement_months=settings.onboarding.statement_months,
+                sandbox_number=settings.kapso.sandbox_display_number,
+            )
+        )
+    )
     return Clients(
         auth=auth,
         demo_access=demo_access,
@@ -305,17 +338,12 @@ async def build_clients(
         audit=audit,
         inbox=inbox,
         webhooks=webhooks,
-        whatsapp=WhatsAppClient(
-            WhatsAppGatewayService(
-                WhatsAppPhonesRepository(pools.product.sessionmaker),
-                settings.kapso,
-                settings.onboarding.max_pdf_bytes,
-            )
-        ),
+        whatsapp=whatsapp,
         gmail=gmail,
         statements=statements,
         financial_memory=financial_memory,
         calendar=calendar,
+        onboarding=onboarding,
     )
 
 

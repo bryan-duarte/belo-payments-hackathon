@@ -76,6 +76,7 @@ async def test_a_wrong_password_waits_and_a_correct_one_extracts(
 
     with pytest.raises(WrongPdfPasswordError):
         await pipeline.service.submit_password(owner_id, "bci", SecretStr("00000000"))
+    assert await pipeline.service.try_password(owner_id, "bci", SecretStr("00000000")) is None
     still_waiting = await pipeline.service.list_statements(owner_id)
     assert {view.status for view in still_waiting} == {StatementStatus.NEEDS_PASSWORD}
 
