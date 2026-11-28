@@ -8,6 +8,7 @@ import { signOut, tokenStore } from "@/lib/api";
 const LOGIN_PATH = "/login";
 
 const NAV_ITEMS = [
+  { href: "/inbox", label: "Inbox" },
   { href: "/runs", label: "Runs" },
   { href: "/approvals", label: "Approvals" },
   { href: "/rules", label: "Rules" },
@@ -69,7 +70,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       className="min-h-screen flex-col md:flex-row [&:not([hidden])]:flex"
     >
       <aside className="flex shrink-0 flex-col gap-6 border-line border-b px-4 py-5 md:w-56 md:border-r md:border-b-0">
-        <Link href="/runs" className="flex items-center gap-2 px-3 font-bold">
+        <Link href="/inbox" className="flex items-center gap-2 px-3 font-bold">
           <span aria-hidden className="size-2 rounded-full bg-ink" />
           Belo Agent
         </Link>
@@ -84,7 +85,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           Sign out
         </button>
       </aside>
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 md:px-10">
+      <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-5 py-8 md:px-10 has-[>[data-wide]]:max-w-none has-[>[data-wide]]:p-0">
         {children}
       </main>
     </div>
