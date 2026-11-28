@@ -1,7 +1,7 @@
 """add gmail connections
 
 Revision ID: 6aaaccde4ca3
-Revises: 863597aeee21
+Revises: c7bf55602f74
 Create Date: 2026-11-28 16:13:38.632217
 
 """
@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "6aaaccde4ca3"
-down_revision: str | Sequence[str] | None = "863597aeee21"
+down_revision: str | Sequence[str] | None = "c7bf55602f74"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
