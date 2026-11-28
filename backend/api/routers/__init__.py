@@ -7,8 +7,16 @@ from api.routers.auth import auth_router
 from api.routers.cards import cards_router
 from api.routers.operations import operations_router
 from api.routers.policy import policy_router
+from api.routers.webhooks import webhooks_router
 
-PROTECTED_ROUTERS = (agent_router, operations_router, policy_router, accounts_router, cards_router)
+PROTECTED_ROUTERS = (
+    agent_router,
+    operations_router,
+    policy_router,
+    accounts_router,
+    cards_router,
+    webhooks_router,
+)
 
 api_router = APIRouter()
 

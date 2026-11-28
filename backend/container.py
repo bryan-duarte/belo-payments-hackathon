@@ -13,6 +13,7 @@ from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
+from clients.webhooks import WebhooksClient
 from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
@@ -34,6 +35,7 @@ from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
 from modules.realtime import InMemorySseBackend, RealtimeService
+from modules.webhooks import WebhooksRepository, WebhooksService
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,7 @@ class Clients:
     policy: PolicyClient
     payments: PaymentsClient
     agent: AgentClient
+    webhooks: WebhooksClient
 
 
 async def build_clients(
@@ -95,6 +98,10 @@ async def build_clients(
         ),
     )
     agent_service = AgentService(agent_dependencies, guardrails, registry)
+    webhooks = WebhooksClient(
+        WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
+    )
+    events.subscribe("webhooks", webhooks.handle_event)
     return Clients(
         auth=AuthClient(auth_service),
         llm=llm,
@@ -109,6 +116,7 @@ async def build_clients(
         policy=policy,
         payments=payments,
         agent=AgentClient(agent_service),
+        webhooks=webhooks,
     )
 
 
