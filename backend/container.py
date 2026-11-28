@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from clients.accounts import AccountsClient
+from clients.agent import AgentClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
@@ -15,6 +16,7 @@ from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
+from modules.agent import AgentRepository, AgentService
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.cards import CardsService
@@ -45,6 +47,7 @@ class Clients:
     cards: CardsClient
     policy: PolicyClient
     payments: PaymentsClient
+    agent: AgentClient
 
 
 async def build_clients(
@@ -60,6 +63,8 @@ async def build_clients(
     payments_service = PaymentsService(
         PaymentsRepository(pools.product.sessionmaker), policy, accounts, belo_gateway, realtime
     )
+    payments = PaymentsClient(payments_service)
+    agent_service = AgentService(AgentRepository(pools.product.sessionmaker), payments)
     return Clients(
         auth=AuthClient(auth_service),
         llm=LlmGatewayClient(LlmGatewayService(settings.llm)),
@@ -73,7 +78,8 @@ async def build_clients(
         accounts=accounts,
         cards=CardsClient(CardsService(belo_gateway)),
         policy=policy,
-        payments=PaymentsClient(payments_service),
+        payments=payments,
+        agent=AgentClient(agent_service),
     )
 
 

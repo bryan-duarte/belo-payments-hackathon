@@ -17,6 +17,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.belo_gateway.models",
     "modules.policy.models",
     "modules.payments.models",
+    "modules.agent.models",
 )
 
 if config.config_file_name is not None:

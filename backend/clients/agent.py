@@ -1,0 +1,21 @@
+from typing import TYPE_CHECKING
+from uuid import UUID
+
+from contracts.agent import RunDetail, RunView
+
+if TYPE_CHECKING:
+    from modules.agent.service import AgentService
+
+
+class AgentClient:
+    def __init__(self, service: "AgentService") -> None:
+        self._service = service
+
+    async def get_run(self, owner_id: UUID, run_id: UUID) -> RunDetail:
+        return await self._service.get_run(owner_id, run_id)
+
+    async def list_runs(self, owner_id: UUID) -> list[RunView]:
+        return await self._service.list_runs(owner_id)
+
+    async def sweep_orphans(self) -> int:
+        return await self._service.sweep_orphans()

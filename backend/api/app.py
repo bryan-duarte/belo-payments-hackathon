@@ -12,6 +12,7 @@ from core.background import ExecutionRegistry
 from core.config import CorsSettings, Settings
 from core.db import Checkpointers, build_pools
 from core.logging_config import configure_logging, get_logger
+from modules.agent.errors import RunNotFoundError
 from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import CardNotFoundError
 from modules.guardrails.errors import GuardrailRejectionError
@@ -23,6 +24,7 @@ logger = get_logger(__name__)
 DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "invalid credentials"),
     OperationNotFoundError: (status.HTTP_404_NOT_FOUND, "operation not found"),
+    RunNotFoundError: (status.HTTP_404_NOT_FOUND, "run not found"),
     OperationStateError: (status.HTTP_409_CONFLICT, "operation is not awaiting approval"),
     CardNotFoundError: (status.HTTP_404_NOT_FOUND, "card not found"),
     PolicyVersionConflictError: (status.HTTP_409_CONFLICT, "policy changed, reload and retry"),
@@ -40,7 +42,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     registry = ExecutionRegistry()
     try:
         app.state.settings = settings
-        app.state.clients = await build_clients(settings, pools, checkpointers, registry)
+        clients = await build_clients(settings, pools, checkpointers, registry)
+        await clients.agent.sweep_orphans()
+        app.state.clients = clients
         logger.info("backend_started")
         yield
     finally:
