@@ -23,3 +23,11 @@ The explanation and the Connect Belo button.
 ## Mobile, 390 px
 
 <img src="04-mobile.png" width="320" alt="Mobile">
+
+## After merging main (Inbox, History, Memory, Webhooks)
+
+The nav now has nine entries. On a phone they used to push the page to 617 px wide. The nav now scrolls on its own, so the page stays 390 px wide. All eight console pages were checked at 390 px.
+
+![Desktop after merge](05-after-main-merge-desktop.png)
+
+<img src="06-after-main-merge-mobile-nav-scrolled.png" width="320" alt="Mobile nav scrolled to Belo account">
