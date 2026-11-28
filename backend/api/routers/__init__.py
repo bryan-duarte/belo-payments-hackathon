@@ -6,6 +6,7 @@ from api.routers.agent import agent_router
 from api.routers.auth import auth_router
 from api.routers.cards import cards_router
 from api.routers.inbox import inbox_router
+from api.routers.memories import memories_router
 from api.routers.operations import operations_router
 from api.routers.policy import policy_router
 from api.routers.webhooks import webhooks_router
@@ -17,6 +18,7 @@ PROTECTED_ROUTERS = (
     policy_router,
     accounts_router,
     cards_router,
+    memories_router,
     webhooks_router,
 )
 

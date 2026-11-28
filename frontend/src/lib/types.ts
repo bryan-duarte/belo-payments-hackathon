@@ -8,17 +8,44 @@ export type Verdict = "execute" | "review" | "block";
 export type RuleEffect = "pass" | "review" | "block";
 export type OperationKind = "payment";
 
+export type RiskSignalName =
+  | "new_counterparty"
+  | "amount_spike"
+  | "velocity"
+  | "off_hours";
+
+export type RiskSignal = {
+  name: RiskSignalName;
+  fired: boolean;
+  weight: string;
+  detail: string;
+};
+
 export type RuleResult = {
   rule_id: string;
   name: string;
   effect: RuleEffect;
   reason: string;
+  score?: string | null;
+  signals?: RiskSignal[];
 };
 
 export type CurrencyLimits = {
   per_operation_max: string;
   auto_approve_max: string;
   monthly_budget: string;
+  daily_max?: string | null;
+};
+
+export type CounterpartyLimit = {
+  counterparty: string;
+  currency: Currency;
+  max_amount: string;
+};
+
+export type RiskSettings = {
+  review_threshold: string;
+  min_agent_confidence: string;
 };
 
 export type AgentPolicy = {
@@ -27,6 +54,8 @@ export type AgentPolicy = {
   allowed_operations: OperationKind[];
   limits: Partial<Record<Currency, CurrencyLimits>>;
   blocked_counterparties: string[];
+  counterparty_limits: CounterpartyLimit[];
+  risk: RiskSettings;
   created_at: string;
 };
 
@@ -53,6 +82,7 @@ export type PaymentRequest = {
   counterparty: string;
   amount: Money;
   reason: string;
+  agent_confidence?: string | null;
 };
 
 export type DecisionRecord = {
@@ -93,6 +123,7 @@ export const LIVE_RUN_STATUSES: ReadonlySet<RunStatus> = new Set([
 
 export type RunEventType =
   | "run_started"
+  | "memories_recalled"
   | "todos"
   | "thinking"
   | "tool_started"
@@ -141,6 +172,28 @@ export type GuardrailViolation = {
   probability: number;
 };
 
+export type MemoryKind = "preference" | "fact" | "feedback";
+export type MemorySource = "run" | "approval" | "rejection" | "manual";
+
+export type MemoryRecord = {
+  id: string;
+  kind: MemoryKind;
+  text: string;
+  counterparty: string | null;
+  source: MemorySource;
+  source_id: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MemoryCreate = {
+  kind: MemoryKind;
+  text: string;
+  counterparty: string | null;
+};
+
+export type MemoryUpdate = Partial<MemoryCreate & { active: boolean }>;
 export type CurrentUser = {
   user_id: string;
   email: string;

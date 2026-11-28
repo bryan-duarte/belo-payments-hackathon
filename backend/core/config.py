@@ -62,6 +62,18 @@ class GuardrailsSettings(BaseSettings):
         return self
 
 
+class MemorySettings(BaseSettings):
+    model_config = _area("MEMORY")
+
+    backend: Literal["openai_decisions", "off"] = "openai_decisions"
+    openai_api_key: SecretStr | None = None
+    model: str = "gpt-6-luna"
+    remember_threshold: float = Field(default=0.6, ge=0, le=1)
+    secret_threshold: float = Field(default=0.3, ge=0, le=1)
+    verify_threshold: float = Field(default=0.7, ge=0, le=1)
+    recall_limit: int = Field(default=8, ge=0, le=50)
+
+
 class AgentSettings(BaseSettings):
     model_config = _area("AGENT")
 
@@ -117,6 +129,7 @@ class Settings(BaseSettings):
     llm: LlmSettings = Field(default_factory=LlmSettings)
     guardrails: GuardrailsSettings = Field(default_factory=GuardrailsSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
+    memory: MemorySettings = Field(default_factory=MemorySettings)
     cors: CorsSettings = Field(default_factory=CorsSettings)
     webhooks: WebhookSettings = Field(default_factory=WebhookSettings)
     demo: DemoSettings = Field(default_factory=DemoSettings)

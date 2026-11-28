@@ -23,7 +23,7 @@ The challenge asks for human control and transparency. Alerts let the user react
 
 ## Impact
 
-- New module `webhooks` (`contracts`, `clients`, `modules`, `api/routers`), plus one product migration on top of `d34836ed0166`.
+- New module `webhooks` (`contracts`, `clients`, `modules`, `api/routers`), plus one product migration on top of `95fad43aa785`.
 - `container.py` subscribes the module to the bus. `api/app.py` starts the dispatcher on the `ExecutionRegistry` so shutdown cancels it.
 - New settings area `BELO_WEBHOOKS__*`. `ALLOW_INSECURE_URLS=true` permits `http` and local hosts for development.
 - Frontend: a `/webhooks` page and a nav item.

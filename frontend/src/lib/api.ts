@@ -7,6 +7,9 @@ import type {
   CurrentUser,
   GuardrailViolation,
   InboxView,
+  MemoryCreate,
+  MemoryRecord,
+  MemoryUpdate,
   OperationRecord,
   OperationStatus,
   RunDetail,
@@ -152,6 +155,14 @@ export const api = {
   updatePolicy: (update: AgentPolicyUpdate) =>
     send<AgentPolicy>("PUT", "/policy", update),
   accounts: () => request<AccountBalance[]>("/accounts"),
+  memories: () => request<MemoryRecord[]>("/memories"),
+  createMemory: (memory: MemoryCreate) =>
+    send<MemoryRecord>("POST", "/memories", memory),
+  updateMemory: (memoryId: string, update: MemoryUpdate) =>
+    send<MemoryRecord>("PATCH", `/memories/${memoryId}`, update),
+  deleteMemory: async (memoryId: string): Promise<void> => {
+    await authorizedFetch(`/memories/${memoryId}`, { method: "DELETE" });
+  },
   webhookEventTypes: () =>
     request<WebhookEventTypeInfo[]>("/webhooks/event-types"),
   webhooks: () => request<Webhook[]>("/webhooks"),

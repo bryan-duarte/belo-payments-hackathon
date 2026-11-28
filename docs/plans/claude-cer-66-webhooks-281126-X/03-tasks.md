@@ -4,7 +4,7 @@
 
 ### [Webhooks backend](04-implementation/01-webhooks-backend/spec.md)
 - [x] Add `contracts/webhooks.py` and `WebhookSettings`
-- [x] Add `webhooks` and `webhook_deliveries` tables and the Alembic migration (on `d34836ed0166`)
+- [x] Add `webhooks` and `webhook_deliveries` tables and the Alembic migration (on `95fad43aa785`)
 - [x] Write signing, URL validation and Slack/generic rendering
 - [x] Write `WebhooksRepository` (CRUD, enqueue, lease claim, results)
 - [x] Write `WebhooksService` (bus handler, dispatcher, retries, test send)
@@ -19,4 +19,4 @@
 - [x] **Commit.** `feat(console): add webhooks page with test send and delivery log`
 
 ### Before merge
-- [x] Repoint `down_revision` of `973bd10b475a` to `d34836ed0166` (CER-65, merged first)
+- [x] Repoint `down_revision` of `973bd10b475a` to `95fad43aa785` (after CER-65, CER-62 and CER-64 merged)
