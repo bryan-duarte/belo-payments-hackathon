@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import partial
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -12,10 +12,13 @@ from core.background import ExecutionRegistry
 from core.config import CorsSettings, Settings
 from core.db import Checkpointers, build_pools
 from core.logging_config import configure_logging, get_logger
+from modules.auth.errors import InvalidCredentialsError
 
 logger = get_logger(__name__)
 
-DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {}
+DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
+    InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "invalid credentials"),
+}
 
 
 @asynccontextmanager

@@ -1,3 +1,4 @@
+from importlib import import_module
 from logging.config import fileConfig
 
 from sqlalchemy import MetaData, engine_from_config, pool
@@ -11,6 +12,7 @@ config = context.config
 LANGGRAPH_CHECKPOINT_TABLE_PREFIX = "checkpoint"
 PRODUCT_SECTION = "product"
 AGENT_SECTION = "agent"
+PRODUCT_MODEL_MODULES = ("modules.auth.models",)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -19,6 +21,8 @@ if config.config_file_name is not None:
 def _target_metadata() -> MetaData:
     if config.config_ini_section == AGENT_SECTION:
         return AgentBase.metadata
+    for model_module in PRODUCT_MODEL_MODULES:
+        import_module(model_module)
     return ProductBase.metadata
 
 
