@@ -46,6 +46,7 @@ known-first-party = ["api", "clients", "contracts", "core", "modules", "containe
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.importlinter]
 root_packages = ["api", "clients", "contracts", "core", "modules"]

@@ -1,12 +1,19 @@
 from dataclasses import dataclass
 
 from clients.auth import AuthClient
+from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.prompts import PromptsClient
 from core.background import ExecutionRegistry
-from core.config import Settings
+from core.config import GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
 from modules.auth import AuthService, UsersRepository
+from modules.guardrails import (
+    GuardrailBackend,
+    GuardrailsService,
+    OpenAIDecisionsBackend,
+    PassThroughBackend,
+)
 from modules.llm_gateway import LlmGatewayService
 from modules.prompts import PROMPTS, PromptsService
 
@@ -16,6 +23,7 @@ class Clients:
     auth: AuthClient
     llm: LlmGatewayClient
     prompts: PromptsClient
+    guardrails: GuardrailsClient
 
 
 async def build_clients(
@@ -26,4 +34,13 @@ async def build_clients(
         auth=AuthClient(auth_service),
         llm=LlmGatewayClient(LlmGatewayService(settings.llm)),
         prompts=PromptsClient(PromptsService(PROMPTS)),
+        guardrails=GuardrailsClient(
+            GuardrailsService(settings.guardrails, _guardrail_backend(settings.guardrails))
+        ),
     )
+
+
+def _guardrail_backend(settings: GuardrailsSettings) -> GuardrailBackend:
+    if settings.backend == "pass_through":
+        return PassThroughBackend()
+    return OpenAIDecisionsBackend.from_settings(settings)

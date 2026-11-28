@@ -13,6 +13,7 @@ from core.config import CorsSettings, Settings
 from core.db import Checkpointers, build_pools
 from core.logging_config import configure_logging, get_logger
 from modules.auth.errors import InvalidCredentialsError
+from modules.guardrails.errors import GuardrailRejectionError
 
 logger = get_logger(__name__)
 
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_exception_handler(GuardrailRejectionError, _reject_unsafe_input)
     for error_type, (status_code, detail) in DOMAIN_ERROR_RESPONSES.items():
         app.add_exception_handler(error_type, partial(_reject_domain_error, status_code, detail))
     app.include_router(api_router)
@@ -61,6 +63,13 @@ def _reject_domain_error(
     status_code: int, detail: str, request: Request, error: Exception
 ) -> JSONResponse:
     return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
+def _reject_unsafe_input(request: Request, error: GuardrailRejectionError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"violations": [violation.model_dump() for violation in error.verdict.violations]},
+    )
 
 
 app = create_app()
