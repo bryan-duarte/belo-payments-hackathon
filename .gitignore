@@ -1,18 +1,45 @@
+# Local git worktrees
 .worktrees/
 
-node_modules/
-.turbo/
-.next/
-next-env.d.ts
-
-.venv/
-__pycache__/
-*.pyc
-.ruff_cache/
-.pytest_cache/
-
+# Secrets and local config
 .env
 .env.*
 !.env.example
+*.pem
+.claude/settings.local.json
 
+# Node / pnpm / turbo
+node_modules/
+.pnpm-store/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+
+# Build output
+dist/
+build/
+
+# Logs and editors
+*.log
+.idea/
+.vscode/
+*.swp
 .DS_Store
+Thumbs.db
