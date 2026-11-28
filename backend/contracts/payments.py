@@ -44,6 +44,7 @@ class OperationStatus(StrEnum):
     PROPOSED = "proposed"
     PENDING_APPROVAL = "pending_approval"
     APPROVING = "approving"
+    EXECUTING = "executing"
     EXECUTED = "executed"
     BLOCKED = "blocked"
     REJECTED = "rejected"

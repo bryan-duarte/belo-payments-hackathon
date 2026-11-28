@@ -23,9 +23,11 @@ function decisionErrorMessage(error: unknown): string {
 function PendingOperation({
   operation,
   onDecided,
+  onFailed,
 }: {
   operation: OperationRecord;
   onDecided: (outcome: OperationRecord) => void;
+  onFailed: () => void;
 }) {
   const [note, setNote] = useState("");
   const [pendingDecision, setPendingDecision] = useState<Decision | null>(null);
@@ -45,6 +47,7 @@ function PendingOperation({
     } catch (decisionError) {
       setError(decisionErrorMessage(decisionError));
       setPendingDecision(null);
+      onFailed();
     }
   }
 
@@ -148,6 +151,7 @@ export default function ApprovalsPage() {
             key={operation.id}
             operation={operation}
             onDecided={handleDecided}
+            onFailed={refresh}
           />
         ))}
       </div>

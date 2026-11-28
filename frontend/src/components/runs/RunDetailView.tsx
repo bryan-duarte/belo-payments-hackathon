@@ -24,13 +24,15 @@ export function RunDetailView() {
       .catch(() => setLoadError("Could not load this run."));
   }, [runId]);
 
+  const streamStopped = isDone || streamError !== null;
+
   useEffect(() => {
-    if (!isDone) return;
+    if (!streamStopped) return;
     api
       .run(runId)
       .then(setRun)
       .catch(() => setLoadError("Could not load this run."));
-  }, [runId, isDone]);
+  }, [runId, streamStopped]);
 
   if (loadError) {
     return (

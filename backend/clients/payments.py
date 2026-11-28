@@ -27,5 +27,8 @@ class PaymentsClient:
     ) -> list[OperationRecord]:
         return await self._service.list_operations(owner_id, status)
 
+    async def reconcile_unfinished(self) -> int:
+        return await self._service.reconcile_unfinished()
+
     async def get_operation(self, owner_id: UUID, operation_id: UUID) -> OperationRecord:
         return await self._service.get_operation(owner_id, operation_id)

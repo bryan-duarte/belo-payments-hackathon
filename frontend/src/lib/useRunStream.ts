@@ -7,6 +7,8 @@ import type { RunEvent } from "@/lib/types";
 const TERMINAL_EVENT = "run_finished";
 const FRAME_SEPARATOR = "\n\n";
 const DATA_PREFIX = "data: ";
+const STREAM_ENDED_EARLY =
+  "Live updates stopped. Reload the page to see the latest state.";
 
 type RunStream = { events: RunEvent[]; isDone: boolean; error: string | null };
 
@@ -28,22 +30,24 @@ async function readStream(
   runId: string,
   signal: AbortSignal,
   onEvent: (event: RunEvent) => void,
-): Promise<void> {
+): Promise<boolean> {
   const response = await authorizedFetch(`/agent/runs/${runId}/events`, {
     signal,
   });
-  if (!response.body) return;
+  if (!response.body) return false;
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
     const { value, done } = await reader.read();
-    if (done) return;
+    if (done) return false;
     buffer += value;
     const frames = buffer.split(FRAME_SEPARATOR);
     buffer = frames.pop() ?? "";
     for (const frame of frames) {
       const event = parseFrame(frame);
-      if (event) onEvent(event);
+      if (!event) continue;
+      onEvent(event);
+      if (event.type === TERMINAL_EVENT) return true;
     }
   }
 }
@@ -58,17 +62,24 @@ export function useRunStream(runId: string): RunStream {
     setEvents([]);
     setIsDone(false);
     setError(null);
-    readStream(runId, controller.signal, (event) => {
-      setEvents((current) => mergeEvent(current, event));
-      if (event.type === TERMINAL_EVENT) setIsDone(true);
-    }).catch((streamError: unknown) => {
-      if (controller.signal.aborted) return;
-      setError(
-        streamError instanceof Error
-          ? streamError.message
-          : "The live stream stopped.",
-      );
-    });
+    readStream(runId, controller.signal, (event) =>
+      setEvents((current) => mergeEvent(current, event)),
+    )
+      .then((sawTerminalEvent) => {
+        if (sawTerminalEvent) {
+          setIsDone(true);
+          return;
+        }
+        if (!controller.signal.aborted) setError(STREAM_ENDED_EARLY);
+      })
+      .catch((streamError: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(
+          streamError instanceof Error
+            ? streamError.message
+            : "The live stream stopped.",
+        );
+      });
     return () => controller.abort();
   }, [runId]);
 

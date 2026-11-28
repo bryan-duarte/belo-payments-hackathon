@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from contracts.belo import BeloAccount, BeloCard, TransferOrder, TransferResult
+from contracts.belo import BeloAccount, BeloCard, TransferOrder, TransferReceipt, TransferResult
 
 if TYPE_CHECKING:
     from modules.belo_gateway.service import BeloGatewayService
@@ -22,6 +22,9 @@ class BeloGatewayClient:
 
     async def transfer(self, owner_id: UUID, order: TransferOrder) -> TransferResult:
         return await self._service.transfer(owner_id, order)
+
+    async def find_transfer(self, owner_id: UUID, reference: str) -> TransferReceipt | None:
+        return await self._service.find_transfer(owner_id, reference)
 
     async def list_cards(self, owner_id: UUID) -> list[BeloCard]:
         return await self._service.list_cards(owner_id)

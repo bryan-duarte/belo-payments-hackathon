@@ -98,3 +98,11 @@ def test_human_approval_waives_review_but_never_block() -> None:
     review_waived = frozenset({RuleEffect.REVIEW})
     assert decide(_input("60", waived=review_waived)).verdict is Verdict.EXECUTE
     assert decide(_input("500", waived=review_waived)).verdict is Verdict.BLOCK
+
+
+def test_human_approval_never_waives_a_crashed_safety_rule() -> None:
+    decision_input = _input("60", waived=frozenset({RuleEffect.REVIEW}))
+    crashing_policy = decision_input.policy.model_copy(update={"limits": {Currency.USD: None}})
+    crashing_input = decision_input.model_copy(update={"policy": crashing_policy})
+    evaluation = decide(crashing_input)
+    assert evaluation.verdict is Verdict.REVIEW

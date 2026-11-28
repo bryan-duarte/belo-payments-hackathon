@@ -8,6 +8,7 @@ from core.config import JwtSettings
 from modules.auth.errors import InvalidTokenError
 
 BCRYPT_COST = 12
+REQUIRED_CLAIMS = ["sub", "exp"]
 
 
 def hash_password(password: str) -> str:
@@ -15,7 +16,10 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(password.encode(), password_hash.encode())
+    try:
+        return bcrypt.checkpw(password.encode(), password_hash.encode())
+    except ValueError:
+        return False
 
 
 def encode_token(user_id: UUID, jwt_settings: JwtSettings) -> str:
@@ -29,8 +33,11 @@ def encode_token(user_id: UUID, jwt_settings: JwtSettings) -> str:
 def decode_token(token: str, jwt_settings: JwtSettings) -> UUID:
     try:
         payload = jwt.decode(
-            token, jwt_settings.secret.get_secret_value(), algorithms=[jwt_settings.algorithm]
+            token,
+            jwt_settings.secret.get_secret_value(),
+            algorithms=[jwt_settings.algorithm],
+            options={"require": REQUIRED_CLAIMS},
         )
-    except jwt.PyJWTError as error:
+        return UUID(payload["sub"])
+    except (jwt.PyJWTError, ValueError) as error:
         raise InvalidTokenError from error
-    return UUID(payload["sub"])

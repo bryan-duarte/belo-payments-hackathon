@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy import Select, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from contracts.belo import BeloAccount, BeloCard, TransferOrder, TransferReceipt
@@ -39,6 +40,28 @@ class SimulatedBeloBackend:
         return _to_account(row)
 
     async def transfer(self, owner_id: UUID, order: TransferOrder) -> TransferReceipt:
+        try:
+            return await self._debit_once(owner_id, order)
+        except IntegrityError:
+            concurrent_receipt = await self.find_transfer(owner_id, order.reference)
+            if concurrent_receipt is None:
+                raise
+            return concurrent_receipt
+
+    async def find_transfer(self, owner_id: UUID, reference: str) -> TransferReceipt | None:
+        statement = (
+            select(SimTransferRow, SimAccountRow.account_id)
+            .join(SimAccountRow, SimAccountRow.id == SimTransferRow.sim_account_id)
+            .where(SimTransferRow.owner_id == owner_id, SimTransferRow.reference == reference)
+        )
+        async with self._sessionmaker() as session:
+            match = (await session.execute(statement)).first()
+        if match is None:
+            return None
+        transfer, account_id = match
+        return _to_receipt(transfer, account_id)
+
+    async def _debit_once(self, owner_id: UUID, order: TransferOrder) -> TransferReceipt:
         async with self._sessionmaker() as session, session.begin():
             already_executed = await session.scalar(
                 select(SimTransferRow).where(SimTransferRow.reference == order.reference)

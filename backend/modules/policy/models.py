@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Index, UniqueConstraint, func, text
+from sqlalchemy import DateTime, Index, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,4 +27,4 @@ class AgentPolicyRow(ProductBase):
     allowed_operations: Mapped[list[str]] = mapped_column(JSONB)
     limits: Mapped[dict[str, dict[str, str]]] = mapped_column(JSONB)
     blocked_counterparties: Mapped[list[str]] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

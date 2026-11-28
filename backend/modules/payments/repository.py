@@ -1,8 +1,10 @@
 from collections import defaultdict
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import Select, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from contracts.money import Currency, Money
@@ -18,6 +20,14 @@ from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.payments.models import OperationDecisionRow, OperationRow
 
 NOTHING_SPENT = Decimal("0")
+SPENDING_STATUSES = (OperationStatus.EXECUTING.value, OperationStatus.EXECUTED.value)
+UNFINISHED_STATUSES = (
+    OperationStatus.PROPOSED.value,
+    OperationStatus.APPROVING.value,
+    OperationStatus.EXECUTING.value,
+)
+ACQUIRE_OWNER_LOCK = text("SELECT pg_advisory_lock(hashtextextended(:owner_key, 0))")
+RELEASE_OWNER_LOCK = text("SELECT pg_advisory_unlock(hashtextextended(:owner_key, 0))")
 MONTH_PRECISION = "month"
 
 
@@ -57,6 +67,15 @@ class PaymentsRepository:
             statement = statement.where(OperationRow.status == status.value)
         return await self._load(statement)
 
+    async def transition(
+        self, operation: OperationRecord, target: OperationStatus
+    ) -> OperationRecord:
+        async with self._sessionmaker() as session, session.begin():
+            moved = await _compare_and_set(session, operation.id, operation.status, target)
+        if not moved:
+            raise OperationStateError(str(operation.id))
+        return operation.model_copy(update={"status": target})
+
     async def claim(
         self,
         owner_id: UUID,
@@ -94,11 +113,26 @@ class PaymentsRepository:
         statement = select(func.coalesce(func.sum(OperationRow.amount), NOTHING_SPENT)).where(
             OperationRow.owner_id == owner_id,
             OperationRow.currency == currency.value,
-            OperationRow.status == OperationStatus.EXECUTED.value,
+            OperationRow.status.in_(SPENDING_STATUSES),
             OperationRow.created_at >= func.date_trunc(MONTH_PRECISION, func.now()),
         )
         async with self._sessionmaker() as session:
             return await session.scalar(statement)
+
+    @asynccontextmanager
+    async def owner_lock(self, owner_id: UUID) -> AsyncIterator[None]:
+        lock_params = {"owner_key": f"payments:{owner_id}"}
+        async with self._sessionmaker() as session:
+            await session.execute(ACQUIRE_OWNER_LOCK, lock_params)
+            try:
+                yield
+            finally:
+                await session.execute(RELEASE_OWNER_LOCK, lock_params)
+
+    async def list_unfinished(self) -> list[OperationRecord]:
+        return await self._load(
+            select(OperationRow).where(OperationRow.status.in_(UNFINISHED_STATUSES))
+        )
 
     async def _load(self, statement: Select[tuple[OperationRow]]) -> list[OperationRecord]:
         async with self._sessionmaker() as session:

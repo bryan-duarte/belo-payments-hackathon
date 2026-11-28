@@ -1,6 +1,13 @@
 from uuid import UUID
 
-from contracts.belo import BeloAccount, BeloCard, TransferFailure, TransferOrder, TransferResult
+from contracts.belo import (
+    BeloAccount,
+    BeloCard,
+    TransferFailure,
+    TransferOrder,
+    TransferReceipt,
+    TransferResult,
+)
 from modules.belo_gateway.errors import (
     AccountCurrencyMismatchError,
     AccountNotFoundError,
@@ -35,6 +42,9 @@ class BeloGatewayService:
         except AccountCurrencyMismatchError:
             return _failed(TransferFailure.CURRENCY_MISMATCH)
         return TransferResult(receipt=receipt, failure=None)
+
+    async def find_transfer(self, owner_id: UUID, reference: str) -> TransferReceipt | None:
+        return await self._backend.find_transfer(owner_id, reference)
 
     async def list_cards(self, owner_id: UUID) -> list[BeloCard]:
         return await self._backend.list_cards(owner_id)

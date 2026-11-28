@@ -3,7 +3,7 @@ from uuid import UUID
 
 from clients.guardrails import GuardrailsClient
 from clients.realtime import RealtimeSubscription
-from contracts.agent import RunDetail, RunEvent, RunEventType, RunStatus, RunView
+from contracts.agent import RunDetail, RunEvent, RunEventType, RunView
 from contracts.guardrails import GuardrailCheckRequest
 from core.background import ExecutionRegistry
 from core.logging_config import get_logger
@@ -15,7 +15,6 @@ logger = get_logger(__name__)
 
 RESTART_SUMMARY = "The server restarted during this run."
 RUN_LIST_LIMIT = 50
-FINISHED_RUN_STATUSES = frozenset({RunStatus.COMPLETED, RunStatus.FAILED})
 
 
 class AgentService:
@@ -59,29 +58,31 @@ class AgentService:
     async def open_event_stream(self, owner_id: UUID, run_id: UUID) -> AsyncIterator[RunEvent]:
         await self._repository.get_run(owner_id, run_id)
         subscription = self._deps.realtime.subscribe(run_channel(run_id))
-        stored_events = await self._repository.list_events(run_id)
-        run = await self._repository.get_run(owner_id, run_id)
-        return _replay_then_follow(stored_events, subscription, run.status in FINISHED_RUN_STATUSES)
+        try:
+            stored_events = await self._repository.list_events(run_id)
+        except Exception:
+            await subscription.aclose()
+            raise
+        return _replay_then_follow(stored_events, subscription)
 
     async def sweep_orphans(self) -> int:
-        swept_count = await self._repository.fail_unfinished_runs(RESTART_SUMMARY)
-        if swept_count:
-            logger.warning("agent_runs_swept", count=swept_count)
-        return swept_count
+        swept_run_ids = await self._repository.fail_unfinished_runs(RESTART_SUMMARY)
+        if swept_run_ids:
+            logger.warning("agent_runs_swept", count=len(swept_run_ids))
+        return len(swept_run_ids)
 
 
 async def _replay_then_follow(
     stored_events: list[RunEvent],
     subscription: RealtimeSubscription,
-    run_already_finished: bool,
 ) -> AsyncIterator[RunEvent]:
     last_seq = 0
     try:
         for stored_event in stored_events:
             yield stored_event
             last_seq = stored_event.seq
-        if run_already_finished:
-            return
+            if stored_event.type is RunEventType.RUN_FINISHED:
+                return
         async for realtime_event in subscription:
             live_event = RunEvent.model_validate(realtime_event.payload)
             if live_event.seq <= last_seq:

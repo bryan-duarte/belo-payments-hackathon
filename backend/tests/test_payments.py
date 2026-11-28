@@ -115,3 +115,45 @@ async def test_reject_records_a_human_block(payments: PaymentsService, owner_id:
     assert rejected.decisions[-1].explanation == "You rejected paying 80.00 USD to Netflix. Not now"
     with pytest.raises(OperationStateError):
         await payments.approve(owner_id, pending.id, note=None)
+
+
+async def test_concurrent_payments_cannot_overrun_the_monthly_budget(
+    payments: PaymentsService, owner_id: UUID
+) -> None:
+    await payments.request_payment(_request(owner_id, "50"))
+    await payments.request_payment(_request(owner_id, "50"))
+    outcomes = await asyncio.gather(
+        payments.request_payment(_request(owner_id, "40")),
+        payments.request_payment(_request(owner_id, "40")),
+    )
+    assert sorted(outcome.status for outcome in outcomes) == [
+        OperationStatus.EXECUTED,
+        OperationStatus.PENDING_APPROVAL,
+    ]
+
+
+async def test_reconcile_settles_paid_and_releases_claimed_operations(
+    pools: Pools, payments: PaymentsService, gateway: BeloGatewayClient, owner_id: UUID
+) -> None:
+    repository = PaymentsRepository(pools.product.sessionmaker)
+    paid_but_unsettled = await repository.create(_request(owner_id, "10"))
+    paid_but_unsettled = await repository.transition(paid_but_unsettled, OperationStatus.EXECUTING)
+    await gateway.transfer(
+        owner_id,
+        TransferOrder(
+            account_id=USD_ACCOUNT,
+            counterparty="Netflix",
+            amount=Money(amount=Decimal("10"), currency=Currency.USD),
+            reference=str(paid_but_unsettled.id),
+        ),
+    )
+    claimed = await payments.request_payment(_request(owner_id, "80"))
+    await repository.claim(
+        owner_id, claimed.id, OperationStatus.PENDING_APPROVAL, OperationStatus.APPROVING
+    )
+    await payments.reconcile_unfinished()
+    settled = await payments.get_operation(owner_id, paid_but_unsettled.id)
+    released = await payments.get_operation(owner_id, claimed.id)
+    assert settled.status is OperationStatus.EXECUTED
+    assert settled.transfer_id is not None
+    assert released.status is OperationStatus.PENDING_APPROVAL

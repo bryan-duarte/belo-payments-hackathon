@@ -3,6 +3,8 @@ from contracts.policy import RuleEffect, RuleResult, Verdict
 from core.money_format import format_money
 
 INSUFFICIENT_FUNDS_REASON = "The account balance was too low when the payment ran."
+UNFINISHED_OPERATION_REASON = "The server stopped before this payment was decided."
+RECOVERED_EXECUTION_REASON = "The bank confirmed it after a server restart."
 
 
 def explain(
@@ -24,6 +26,11 @@ def explain_rejection(request: PaymentRequest, note: str | None) -> str:
 
 def explain_execution_failure(request: PaymentRequest, reason: str) -> str:
     return f"Blocked paying {format_money(request.amount)} to {request.counterparty}: {reason}"
+
+
+def explain_recovered_execution(request: PaymentRequest) -> str:
+    payment = f"{format_money(request.amount)} to {request.counterparty}"
+    return f"Paid {payment}. {RECOVERED_EXECUTION_REASON}"
 
 
 def _executed(payment: str, results: list[RuleResult], actor: DecisionActor) -> str:

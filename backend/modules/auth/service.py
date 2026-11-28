@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 
 from contracts.auth import CurrentUser, LoginRequest, TokenResponse
@@ -22,8 +23,8 @@ class AuthService:
 
     async def login(self, request: LoginRequest) -> TokenResponse:
         user = await self._repository.get_by_email(request.email.lower())
-        is_valid_login = user is not None and security.verify_password(
-            request.password, user.password_hash
+        is_valid_login = user is not None and await asyncio.to_thread(
+            security.verify_password, request.password, user.password_hash
         )
         if not is_valid_login:
             raise InvalidCredentialsError

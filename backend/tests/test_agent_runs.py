@@ -30,3 +30,4 @@ async def test_sweep_fails_runs_left_running(pools: Pools) -> None:
     swept = await repository.get_run(owner_id, run.id)
     assert swept.status is RunStatus.FAILED
     assert swept.summary == RESTART_SUMMARY
+    assert (await repository.list_events(run.id))[-1].type is RunEventType.RUN_FINISHED

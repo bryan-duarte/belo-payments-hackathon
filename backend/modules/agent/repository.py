@@ -82,7 +82,7 @@ class AgentRepository:
             rows = (await session.scalars(statement)).all()
         return [_to_event(row) for row in rows]
 
-    async def fail_unfinished_runs(self, summary: str) -> int:
+    async def fail_unfinished_runs(self, summary: str) -> list[UUID]:
         statement = (
             update(AgentRunRow)
             .where(AgentRunRow.status.in_(UNFINISHED_STATUSES))
@@ -90,8 +90,16 @@ class AgentRepository:
             .returning(AgentRunRow.id)
         )
         async with self._sessionmaker() as session, session.begin():
-            swept_ids = (await session.scalars(statement)).all()
-        return len(swept_ids)
+            swept_ids = list((await session.scalars(statement)).all())
+            session.add_all(
+                AgentRunEventRow(
+                    run_id=swept_id,
+                    type=RunEventType.RUN_FINISHED.value,
+                    payload={"status": RunStatus.FAILED.value, "summary": summary},
+                )
+                for swept_id in swept_ids
+            )
+        return swept_ids
 
     async def _update_run(self, run_id: UUID, **values: object) -> None:
         statement = (

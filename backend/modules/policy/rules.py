@@ -22,8 +22,8 @@ def operation_allowed(ctx: DecisionInput) -> RuleResult:
         "operation_allowed",
         passed=allowed,
         failing_effect=RuleEffect.BLOCK,
-        pass_reason=f"{ctx.request.kind} is allowed for the agent.",
-        fail_reason=f"{ctx.request.kind} is not allowed for the agent.",
+        pass_reason=f"The agent may make a {ctx.request.kind}.",
+        fail_reason=f"The agent may not make a {ctx.request.kind}.",
     )
 
 
@@ -119,6 +119,7 @@ RULES: tuple[Rule, ...] = (
 RULES_NEEDING_CURRENCY_LIMITS: frozenset[Rule] = frozenset(
     {hard_cap, auto_approve_limit, monthly_budget}
 )
+WAIVABLE_RULE_IDS = frozenset({"P06", "P07"})
 RULE_IDS: dict[Rule, tuple[str, str]] = {
     operation_allowed: ("P01", "operation_allowed"),
     currency_configured: ("P02", "currency_configured"),
@@ -132,12 +133,16 @@ RULE_IDS: dict[Rule, tuple[str, str]] = {
 
 def decide(ctx: DecisionInput) -> RuleEvaluation:
     results = [_safe(rule, ctx) for rule in _applicable(ctx)]
-    effective = [result for result in results if result.effect not in ctx.waived_effects]
+    effective = [result for result in results if not _is_waived(result, ctx)]
     if any(result.effect is RuleEffect.BLOCK for result in effective):
         return RuleEvaluation(verdict=Verdict.BLOCK, results=results)
     if any(result.effect is RuleEffect.REVIEW for result in effective):
         return RuleEvaluation(verdict=Verdict.REVIEW, results=results)
     return RuleEvaluation(verdict=Verdict.EXECUTE, results=results)
+
+
+def _is_waived(result: RuleResult, ctx: DecisionInput) -> bool:
+    return result.effect in ctx.waived_effects and result.rule_id in WAIVABLE_RULE_IDS
 
 
 def _applicable(ctx: DecisionInput) -> tuple[Rule, ...]:

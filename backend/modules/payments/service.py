@@ -1,3 +1,5 @@
+import asyncio
+from collections.abc import Coroutine
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -19,8 +21,10 @@ from contracts.realtime import RealtimeEvent
 from core.logging_config import get_logger
 from modules.payments.explain import (
     INSUFFICIENT_FUNDS_REASON,
+    UNFINISHED_OPERATION_REASON,
     explain,
     explain_execution_failure,
+    explain_recovered_execution,
     explain_rejection,
 )
 from modules.payments.repository import PaymentsRepository
@@ -60,10 +64,13 @@ class PaymentsService:
         self._accounts = accounts
         self._gateway = gateway
         self._realtime = realtime
+        self._in_flight: set[asyncio.Task[OperationRecord]] = set()
 
     async def request_payment(self, request: PaymentRequest) -> OperationRecord:
         operation = await self._repository.create(request)
-        return await self._evaluate_and_act(operation, DecisionActor.AGENT, NO_WAIVED_EFFECTS)
+        return await self._run_to_completion(
+            self._decide_for_owner(operation, DecisionActor.AGENT, NO_WAIVED_EFFECTS)
+        )
 
     async def approve(
         self, owner_id: UUID, operation_id: UUID, note: str | None
@@ -74,9 +81,7 @@ class PaymentsService:
             expected=OperationStatus.PENDING_APPROVAL,
             target=OperationStatus.APPROVING,
         )
-        return await self._evaluate_and_act(
-            operation, DecisionActor.HUMAN, REVIEW_WAIVED_EFFECTS, note
-        )
+        return await self._run_to_completion(self._approve_claimed(operation, note))
 
     async def reject(self, owner_id: UUID, operation_id: UUID, note: str | None) -> OperationRecord:
         operation = await self._repository.get(owner_id, operation_id)
@@ -102,6 +107,70 @@ class PaymentsService:
 
     async def get_operation(self, owner_id: UUID, operation_id: UUID) -> OperationRecord:
         return await self._repository.get(owner_id, operation_id)
+
+    async def reconcile_unfinished(self) -> int:
+        unfinished_operations = await self._repository.list_unfinished()
+        for operation in unfinished_operations:
+            await self._reconcile(operation)
+        if unfinished_operations:
+            logger.warning("payments_reconciled", count=len(unfinished_operations))
+        return len(unfinished_operations)
+
+    async def _run_to_completion(
+        self, decision: Coroutine[object, object, OperationRecord]
+    ) -> OperationRecord:
+        decision_task = asyncio.ensure_future(decision)
+        self._in_flight.add(decision_task)
+        decision_task.add_done_callback(self._in_flight.discard)
+        return await asyncio.shield(decision_task)
+
+    async def _approve_claimed(
+        self, operation: OperationRecord, note: str | None
+    ) -> OperationRecord:
+        try:
+            return await self._decide_for_owner(
+                operation, DecisionActor.HUMAN, REVIEW_WAIVED_EFFECTS, note
+            )
+        except Exception:
+            logger.exception("payment_approval_failed", operation_id=str(operation.id))
+            await self._repository.transition(operation, OperationStatus.PENDING_APPROVAL)
+            raise
+
+    async def _decide_for_owner(
+        self,
+        operation: OperationRecord,
+        actor: DecisionActor,
+        waived: frozenset[RuleEffect],
+        note: str | None = None,
+    ) -> OperationRecord:
+        async with self._repository.owner_lock(operation.owner_id):
+            return await self._evaluate_and_act(operation, actor, waived, note)
+
+    async def _reconcile(self, operation: OperationRecord) -> None:
+        policy = await self._policy.active(operation.owner_id)
+        if operation.status is OperationStatus.APPROVING:
+            await self._repository.transition(operation, OperationStatus.PENDING_APPROVAL)
+            return
+        receipt = await self._gateway.find_transfer(operation.owner_id, str(operation.id))
+        if receipt is None:
+            await self._block_by_system(operation, policy, UNFINISHED_OPERATION_REASON)
+            return
+        recovered = DecisionDraft(
+            actor=DecisionActor.SYSTEM,
+            verdict=Verdict.EXECUTE,
+            rule_results=[],
+            explanation=explain_recovered_execution(operation.request),
+            policy_id=policy.id,
+            policy_version=policy.version,
+            note=None,
+        )
+        await self._repository.settle(
+            operation,
+            operation.status,
+            OperationStatus.EXECUTED,
+            recovered,
+            transfer_id=receipt.transfer_id,
+        )
 
     async def _evaluate_and_act(
         self,
@@ -149,6 +218,7 @@ class PaymentsService:
             amount=operation.request.amount,
             reference=str(operation.id),
         )
+        operation = await self._repository.transition(operation, OperationStatus.EXECUTING)
         transfer = await self._gateway.transfer(operation.owner_id, order)
         if transfer.receipt is None:
             failure_reason = TRANSFER_FAILURE_REASONS[transfer.failure]

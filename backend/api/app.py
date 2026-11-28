@@ -43,6 +43,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         app.state.settings = settings
         clients = await build_clients(settings, pools, checkpointers, registry)
+        await clients.payments.reconcile_unfinished()
         await clients.agent.sweep_orphans()
         app.state.clients = clients
         logger.info("backend_started")

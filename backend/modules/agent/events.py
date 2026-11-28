@@ -1,3 +1,4 @@
+import asyncio
 from time import monotonic
 from uuid import UUID
 
@@ -21,6 +22,7 @@ class RunEventRecorder:
         self._run_id = run_id
         self._repository = repository
         self._realtime = realtime
+        self._ordering_lock = asyncio.Lock()
 
     async def run_started(self, instruction: str) -> None:
         await self._record(RunEventType.RUN_STARTED, {"instruction": instruction})
@@ -74,6 +76,12 @@ class RunEventRecorder:
         await self._record(RunEventType.RUN_FINISHED, {"status": status.value, "summary": summary})
 
     async def _record(self, event_type: RunEventType, payload: dict[str, object]) -> RunEvent:
+        async with self._ordering_lock:
+            return await self._store_and_publish(event_type, payload)
+
+    async def _store_and_publish(
+        self, event_type: RunEventType, payload: dict[str, object]
+    ) -> RunEvent:
         stored_event = await self._repository.insert_event(self._run_id, event_type, payload)
         await self._realtime.publish(
             RealtimeEvent(

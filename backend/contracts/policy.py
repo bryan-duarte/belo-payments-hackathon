@@ -4,10 +4,12 @@ from enum import StrEnum
 from typing import Self
 from uuid import UUID
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 
 from contracts._base import ApiModel, StrictModel
 from contracts.money import Currency
+
+MONEY_QUANTUM = Decimal("0.000001")
 
 
 class OperationKind(StrEnum):
@@ -30,6 +32,13 @@ class CurrencyLimits(ApiModel):
     per_operation_max: Decimal
     auto_approve_max: Decimal
     monthly_budget: Decimal
+
+    @field_validator("per_operation_max", "auto_approve_max", "monthly_budget")
+    @classmethod
+    def _to_money_scale(cls, limit: Decimal) -> Decimal:
+        if not limit.is_finite():
+            raise ValueError("limits must be finite numbers")
+        return limit.quantize(MONEY_QUANTUM)
 
     @model_validator(mode="after")
     def _limits_are_consistent(self) -> Self:

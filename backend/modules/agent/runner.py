@@ -14,7 +14,7 @@ from modules.agent.tools import BeloAgentTools
 
 logger = get_logger(__name__)
 
-FAILED_SUMMARY = "The agent could not finish this request. No money moved."
+FAILED_SUMMARY = "The agent could not finish this request."
 NO_REPLY_SUMMARY = "The agent finished without a summary."
 
 
@@ -23,12 +23,18 @@ async def run_execution(
 ) -> None:
     state = RunState(owner_id=owner_id, run_id=run_id, instruction=instruction)
     events = RunEventRecorder(run_id, deps.repository, deps.realtime)
-    await deps.repository.mark_running(run_id)
-    await events.run_started(instruction)
     run_deadline = asyncio.timeout(deps.limits.run_timeout_s)
     try:
+        await deps.repository.mark_running(run_id)
+        await events.run_started(instruction)
         async with run_deadline:
             summary = await _run_agent(state, events, deps)
+    except asyncio.CancelledError:
+        cancelled_summary = _failure_summary(state, None)
+        await asyncio.shield(
+            _finalize(state, events, deps, RunStatus.FAILED, cancelled_summary, None)
+        )
+        raise
     except Exception as agent_error:
         limit_hit = limit_hit_for(agent_error, run_deadline, deps.limits)
         if limit_hit is None:

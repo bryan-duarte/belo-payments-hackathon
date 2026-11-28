@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from pydantic import EmailStr
+from pydantic import EmailStr, Field
 
 from contracts._base import ApiModel, StrictModel
 
@@ -11,9 +11,12 @@ class UserCredentials(StrictModel):
     password_hash: str
 
 
+BCRYPT_MAX_PASSWORD_BYTES = 72
+
+
 class LoginRequest(ApiModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=BCRYPT_MAX_PASSWORD_BYTES)
 
 
 class TokenResponse(ApiModel):
