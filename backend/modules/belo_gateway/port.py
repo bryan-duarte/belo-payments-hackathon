@@ -1,7 +1,8 @@
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from contracts.belo import BeloAccount, BeloCard, TransferOrder, TransferReceipt
+from contracts.belo import BeloAccount, BeloCard, BeloTransaction, TransferOrder, TransferReceipt
 
 
 class BeloBackend(Protocol):
@@ -16,3 +17,5 @@ class BeloBackend(Protocol):
     async def list_cards(self, owner_id: UUID) -> list[BeloCard]: ...
 
     async def set_card_frozen(self, owner_id: UUID, card_id: str, frozen: bool) -> BeloCard: ...
+
+    async def list_transactions(self, owner_id: UUID, since: datetime) -> list[BeloTransaction]: ...

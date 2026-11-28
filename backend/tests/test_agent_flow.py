@@ -1,3 +1,4 @@
+import dataclasses
 import json
 from collections.abc import AsyncIterator
 from uuid import UUID
@@ -11,6 +12,7 @@ from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from contracts.agent import RunEventType, RunStatus
+from contracts.events import DomainEventType
 from contracts.money import Currency
 from contracts.payments import OperationStatus
 from core.config import DbSettings
@@ -25,6 +27,7 @@ from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
 from modules.realtime import InMemorySseBackend, RealtimeService
+from tests.event_recorder import EventRecorder
 from tests.scripted_model import ScriptedChatModel, ScriptedLlmGateway, payment_script
 
 TEST_LIMITS = AgentRunLimits(run_timeout_s=30, max_tool_calls=15, max_model_calls=15)
@@ -44,14 +47,18 @@ def _dependencies(
     sessionmaker = pools.product.sessionmaker
     gateway = BeloGatewayClient(BeloGatewayService(SimulatedBeloBackend(sessionmaker)))
     realtime = RealtimeClient(RealtimeService(InMemorySseBackend()))
+    events = EventRecorder(realtime).client
     accounts = AccountsClient(AccountsService(gateway))
-    policy = PolicyClient(PolicyService(PolicyRepository(sessionmaker)))
+    policy = PolicyClient(PolicyService(PolicyRepository(sessionmaker), events))
     payments = PaymentsClient(
-        PaymentsService(PaymentsRepository(sessionmaker), policy, accounts, gateway, realtime)
+        PaymentsService(
+            PaymentsRepository(sessionmaker), policy, accounts, gateway, realtime, events
+        )
     )
     return AgentRunDependencies(
         repository=AgentRepository(sessionmaker),
         realtime=realtime,
+        events=events,
         llm=ScriptedLlmGateway(model),
         prompts=PromptsClient(PromptsService(PROMPTS)),
         payments=payments,
@@ -128,3 +135,16 @@ async def test_malformed_amount_is_rejected_without_raising(
     )
     assert outcome["error"] == "invalid_payment"
     assert state.operation is None
+
+
+async def test_agent_run_publishes_start_and_finish(
+    pools: Pools,
+    checkpointers: Checkpointers,
+    owner_id: UUID,
+) -> None:
+    recorder = EventRecorder()
+    deps = _dependencies(pools, checkpointers, payment_script("40.00", "I paid Netflix."))
+    deps = dataclasses.replace(deps, events=recorder.client)
+    await _run(deps, owner_id, "Pay 40 USD to Netflix")
+    run_types = [t for t in recorder.types() if t.value.startswith("run.")]
+    assert run_types == [DomainEventType.RUN_STARTED, DomainEventType.RUN_COMPLETED]

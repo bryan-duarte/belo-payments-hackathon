@@ -1,10 +1,18 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from contracts.belo import BeloAccount, BeloCard, TransferOrder, TransferReceipt
+from contracts.belo import (
+    BeloAccount,
+    BeloCard,
+    BeloTransaction,
+    TransactionDirection,
+    TransferOrder,
+    TransferReceipt,
+)
 from contracts.money import Currency, Money
 from core.logging_config import get_logger
 from modules.belo_gateway.errors import (
@@ -88,6 +96,17 @@ class SimulatedBeloBackend:
         logger.info("sim_transfer_executed", transfer_id=str(transfer.id), owner_id=str(owner_id))
         return _to_receipt(transfer, order.account_id)
 
+    async def list_transactions(self, owner_id: UUID, since: datetime) -> list[BeloTransaction]:
+        statement = (
+            select(SimTransferRow, SimAccountRow.account_id)
+            .join(SimAccountRow, SimAccountRow.id == SimTransferRow.sim_account_id)
+            .where(SimTransferRow.owner_id == owner_id, SimTransferRow.created_at >= since)
+            .order_by(SimTransferRow.created_at.desc())
+        )
+        async with self._sessionmaker() as session:
+            matches = (await session.execute(statement)).all()
+        return [_to_transaction(transfer, account_id) for transfer, account_id in matches]
+
     async def list_cards(self, owner_id: UUID) -> list[BeloCard]:
         statement = (
             select(SimCardRow).where(SimCardRow.owner_id == owner_id).order_by(SimCardRow.card_id)
@@ -139,6 +158,19 @@ def _to_receipt(row: SimTransferRow, account_id: str) -> TransferReceipt:
         account_id=account_id,
         counterparty=row.counterparty,
         amount=Money(amount=row.amount, currency=Currency(row.currency)),
+        balance_after=row.balance_after,
+        executed_at=row.created_at,
+    )
+
+
+def _to_transaction(row: SimTransferRow, account_id: str) -> BeloTransaction:
+    return BeloTransaction(
+        transaction_id=str(row.id),
+        account_id=account_id,
+        counterparty=row.counterparty,
+        direction=TransactionDirection(row.direction),
+        amount=Money(amount=row.amount, currency=Currency(row.currency)),
+        category=row.category,
         balance_after=row.balance_after,
         executed_at=row.created_at,
     )

@@ -1,7 +1,15 @@
+from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from contracts.belo import BeloAccount, BeloCard, TransferOrder, TransferReceipt, TransferResult
+from contracts.belo import (
+    BeloAccount,
+    BeloCard,
+    BeloTransaction,
+    TransferOrder,
+    TransferReceipt,
+    TransferResult,
+)
 
 if TYPE_CHECKING:
     from modules.belo_gateway.service import BeloGatewayService
@@ -25,6 +33,9 @@ class BeloGatewayClient:
 
     async def find_transfer(self, owner_id: UUID, reference: str) -> TransferReceipt | None:
         return await self._service.find_transfer(owner_id, reference)
+
+    async def list_transactions(self, owner_id: UUID, since: datetime) -> list[BeloTransaction]:
+        return await self._service.list_transactions(owner_id, since)
 
     async def list_cards(self, owner_id: UUID) -> list[BeloCard]:
         return await self._service.list_cards(owner_id)

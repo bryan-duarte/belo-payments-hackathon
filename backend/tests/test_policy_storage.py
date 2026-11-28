@@ -4,10 +4,11 @@ from uuid import uuid4
 from contracts.policy import DEFAULT_POLICY
 from core.db import Pools
 from modules.policy import PolicyRepository, PolicyService
+from tests.event_recorder import EventRecorder
 
 
 async def test_updates_create_new_versions(pools: Pools) -> None:
-    policy = PolicyService(PolicyRepository(pools.product.sessionmaker))
+    policy = PolicyService(PolicyRepository(pools.product.sessionmaker), EventRecorder().client)
     owner_id = uuid4()
     default = await policy.active(owner_id)
     raised_limits = DEFAULT_POLICY.model_copy(
