@@ -20,6 +20,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.payments.models",
     "modules.agent.models",
     "modules.audit.models",
+    "modules.realtime.models",
 )
 AUDIT_MODEL_MODULES = ("modules.audit.ledger_models",)
 
