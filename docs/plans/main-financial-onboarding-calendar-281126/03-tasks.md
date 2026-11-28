@@ -114,20 +114,20 @@
 - [x] **Commit.** `feat(agent): prepare belo payment orders for due bills` ← after steps 10-12
 
 ### [Bill intake: Gmail and WhatsApp webhooks](04-implementation/08-bill-intake/spec.md)
-- [ ] Add the table
-- [ ] Add the webhook router
-- [ ] **Commit.** `feat(bill-intake): store inbound messages from signed webhooks` ← after steps 1-2
-- [ ] Check the content
-- [ ] Classify
-- [ ] Route the statements
-- [ ] **Commit.** `feat(bill-intake): classify and route each message` ← after steps 3-5
-- [ ] Extract the bill
-- [ ] Hold the suspicious bills
-- [ ] Create the item
-- [ ] Route WhatsApp documents
-- [ ] **Commit.** `feat(bill-intake): turn bills into calendar items` ← after steps 6-9
-- [ ] Add the notice kind
-- [ ] **Commit.** `feat(inbox): show intake notices in the inbox` ← after step 10
+- [x] Add the table
+- [x] Add the webhook router
+- [x] **Commit.** `feat(bill-intake): store inbound messages from signed webhooks` ← after steps 1-2
+- [x] Check the content
+- [x] Classify
+- [x] Route the statements
+- [x] **Commit.** `feat(bill-intake): classify and route each message` ← after steps 3-5
+- [x] Extract the bill
+- [x] Hold the suspicious bills
+- [x] Create the item
+- [x] Route WhatsApp documents
+- [x] **Commit.** `feat(bill-intake): turn bills into calendar items` ← after steps 6-9
+- [x] Add the notice kind
+- [x] **Commit.** `feat(inbox): show intake notices in the inbox` ← after step 10
 
 ### [Onboarding wizard (backend)](04-implementation/09-onboarding/spec.md)
 - [x] Add the tables

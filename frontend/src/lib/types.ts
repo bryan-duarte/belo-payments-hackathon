@@ -226,7 +226,7 @@ export type CurrentUser = {
 
 export type AuthConfig = { open_signup: boolean };
 
-export type InboxItemKind = "run" | "approval" | "suggestion";
+export type InboxItemKind = "run" | "approval" | "suggestion" | "notice";
 
 export type InboxItem = {
   kind: InboxItemKind;
@@ -237,6 +237,7 @@ export type InboxItem = {
   status: string;
   needs_you: boolean;
   amount: Money | null;
+  link: string | null;
   at: string;
 };
 

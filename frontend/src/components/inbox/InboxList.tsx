@@ -5,6 +5,7 @@ const KIND_LABELS: Record<InboxItem["kind"], string> = {
   run: "Agent run",
   approval: "Needs your approval",
   suggestion: "Suggestion",
+  notice: "Notice",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -14,6 +15,8 @@ const STATUS_LABELS: Record<string, string> = {
   failed: "Failed",
   stopped: "Stopped",
   pending_approval: "Waiting for you",
+  flagged: "Held for review",
+  needs_password: "Needs a password",
   high: "Act soon",
   warning: "Worth a look",
   info: "For you",

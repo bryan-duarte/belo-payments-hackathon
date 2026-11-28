@@ -10,6 +10,7 @@ class InboxItemKind(StrEnum):
     RUN = "run"
     APPROVAL = "approval"
     SUGGESTION = "suggestion"
+    NOTICE = "notice"
 
 
 class InboxItem(ApiModel):
@@ -21,6 +22,7 @@ class InboxItem(ApiModel):
     status: str
     needs_you: bool
     amount: Money | None = None
+    link: str | None = None
     at: datetime
 
 

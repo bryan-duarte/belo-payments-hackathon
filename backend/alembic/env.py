@@ -28,6 +28,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.whatsapp_gateway.models",
     "modules.calendar.models",
     "modules.onboarding.models",
+    "modules.bill_intake.models",
 )
 AUDIT_MODEL_MODULES = ("modules.audit.ledger_models",)
 AGENT_MODEL_MODULES = ("modules.memory.models", "modules.financial_memory.models")

@@ -13,6 +13,7 @@ from clients.audit import AuditClient
 from clients.auth import AuthClient
 from clients.belo_connection import BeloConnectionClient
 from clients.belo_gateway import BeloGatewayClient
+from clients.bill_intake import BillIntakeClient
 from clients.calendar import CalendarClient
 from clients.cards import CardsClient
 from clients.decisions import DecisionsClient
@@ -60,6 +61,12 @@ from modules.belo_gateway import (
     BeloOAuth,
     SimulatedBeloBackend,
     TokenCipher,
+)
+from modules.bill_intake import (
+    BillIntakeDependencies,
+    BillIntakeService,
+    InboundMessagesRepository,
+    MessageDocuments,
 )
 from modules.calendar import CalendarDependencies, CalendarRepository, CalendarService
 from modules.cards import CardsService
@@ -143,6 +150,7 @@ class Clients:
     financial_memory: FinancialMemoryClient
     calendar: CalendarClient
     onboarding: OnboardingClient
+    bill_intake: BillIntakeClient
 
 
 async def build_clients(
@@ -185,6 +193,7 @@ async def build_clients(
             settings.onboarding.max_pdf_bytes,
         )
     )
+    pdf_parser = PdfMarkdownParser(settings.firecrawl)
     statements = StatementsClient(
         StatementsService(
             StatementsDependencies(
@@ -196,7 +205,7 @@ async def build_clients(
                 llm=llm,
                 prompts=prompts,
                 events=events,
-                parser=PdfMarkdownParser(settings.firecrawl),
+                parser=pdf_parser,
                 registry=registry,
                 max_pdf_bytes=settings.onboarding.max_pdf_bytes,
             )
@@ -284,7 +293,6 @@ async def build_clients(
         )
     )
     events.subscribe(AUDIT_SUBSCRIBER, audit.capture)
-    inbox = InboxClient(InboxService(agent, payments, events, advisor))
     webhooks = WebhooksClient(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
@@ -315,6 +323,33 @@ async def build_clients(
             )
         )
     )
+    whatsapp = WhatsAppClient(
+        WhatsAppGatewayService(
+            WhatsAppPhonesRepository(pools.product.sessionmaker),
+            settings.kapso,
+            settings.onboarding.max_pdf_bytes,
+        )
+    )
+    bill_intake = BillIntakeClient(
+        BillIntakeService(
+            BillIntakeDependencies(
+                repository=InboundMessagesRepository(pools.product.sessionmaker),
+                gmail=gmail,
+                whatsapp=whatsapp,
+                documents=MessageDocuments(gmail, whatsapp, pdf_parser),
+                guardrails=guardrails,
+                decisions=decisions,
+                statements=statements,
+                financial_memory=financial_memory,
+                calendar=calendar,
+                llm=llm,
+                prompts=prompts,
+                events=events,
+                registry=registry,
+            )
+        )
+    )
+    inbox = InboxClient(InboxService(agent, payments, events, advisor, bill_intake))
     return Clients(
         auth=auth,
         demo_access=demo_access,
@@ -344,6 +379,7 @@ async def build_clients(
         financial_memory=financial_memory,
         calendar=calendar,
         onboarding=onboarding,
+        bill_intake=bill_intake,
     )
 
 

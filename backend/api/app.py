@@ -41,7 +41,11 @@ from modules.statements.errors import (
     WrongPdfPasswordError,
 )
 from modules.webhooks.errors import InvalidWebhookUrlError, WebhookNotFoundError
-from modules.whatsapp_gateway.errors import WhatsAppPhoneInvalidError, WhatsAppPhoneTakenError
+from modules.whatsapp_gateway.errors import (
+    WhatsAppPhoneInvalidError,
+    WhatsAppPhoneTakenError,
+    WhatsAppSignatureError,
+)
 
 logger = get_logger(__name__)
 
@@ -67,6 +71,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
         "phone must be in international format, like +56912345678",
     ),
     WhatsAppPhoneTakenError: (status.HTTP_409_CONFLICT, "phone is registered to another user"),
+    WhatsAppSignatureError: (status.HTTP_401_UNAUTHORIZED, "invalid webhook signature"),
     GmailNotConnectedError: (status.HTTP_404_NOT_FOUND, "gmail connection not found"),
     GmailAlreadyConnectedError: (status.HTTP_409_CONFLICT, "gmail is already connected"),
     GmailProviderError: (status.HTTP_502_BAD_GATEWAY, "gmail is unavailable, try again"),

@@ -1,0 +1,267 @@
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from clients.calendar import CalendarClient
+from clients.decisions import DecisionsClient
+from clients.events import EventsClient
+from clients.financial_memory import FinancialMemoryClient
+from clients.gmail import GmailClient
+from clients.guardrails import GuardrailsClient
+from clients.llm import LlmGatewayClient
+from clients.prompts import PromptsClient
+from clients.statements import StatementsClient
+from clients.whatsapp import WhatsAppClient
+from contracts.bill_intake import (
+    InboundMessage,
+    InboundNotice,
+    MessageKind,
+    MessageSource,
+    MessageStatus,
+)
+from contracts.calendar import CalendarItem
+from contracts.events import DomainEvent, DomainEventType
+from contracts.financial_memory import GenerationMode
+from contracts.gmail import MailAttachment, MailTriggerEvent
+from contracts.statements import StatementSource, StatementStatus
+from contracts.whatsapp import WhatsAppDocument
+from core.background import ExecutionRegistry
+from core.logging_config import get_logger
+from core.money_format import format_money
+from modules.bill_intake import bill_extraction
+from modules.bill_intake.classify import classify
+from modules.bill_intake.documents import MessageDocuments
+from modules.bill_intake.errors import BillExtractionError
+from modules.bill_intake.repository import InboundMessagesRepository
+
+logger = get_logger(__name__)
+
+PROCESSING_FAILED_ERROR = "processing failed"
+CONTENT_BLOCKED_REASON = "content check blocked the message"
+NO_PDF_ERROR = "no pdf attached"
+NO_BANK_ERROR = "the sender is not one of your banks"
+PASSWORDS_LINK = "/onboarding?step=passwords"
+ATTACHMENT_BLOCKED_REASON = "content check blocked the attachment"
+EMBEDDED_INSTRUCTIONS_REASON = "the bill holds instructions for an AI"
+
+
+@dataclass(frozen=True)
+class BillIntakeDependencies:
+    repository: InboundMessagesRepository
+    gmail: GmailClient
+    whatsapp: WhatsAppClient
+    documents: MessageDocuments
+    guardrails: GuardrailsClient
+    decisions: DecisionsClient
+    statements: StatementsClient
+    financial_memory: FinancialMemoryClient
+    calendar: CalendarClient
+    llm: LlmGatewayClient
+    prompts: PromptsClient
+    events: EventsClient
+    registry: ExecutionRegistry
+
+
+class BillIntakeService:
+    """Stores each inbound message once and routes it in the background.
+
+    Code never trusts a message: the content check runs before any model reads it.
+    """
+
+    def __init__(self, dependencies: BillIntakeDependencies) -> None:
+        self._deps = dependencies
+        self._repository = dependencies.repository
+
+    async def receive_mail(self, body: bytes, headers: Mapping[str, str]) -> None:
+        trigger_event = await self._deps.gmail.parse_webhook(body, headers)
+        if trigger_event is not None:
+            await self._accept(_mail_message(trigger_event))
+
+    async def receive_whatsapp(self, body: bytes, headers: Mapping[str, str]) -> None:
+        for owner_id, document in await self._deps.whatsapp.parse_webhook(body, headers):
+            await self._accept(_whatsapp_message(owner_id, document))
+
+    async def process(self, message: InboundMessage) -> None:
+        try:
+            await self._route(message)
+        except Exception:
+            logger.exception("bill_intake_failed", message_id=str(message.id))
+            await self._repository.mark(
+                message.id, MessageStatus.FAILED, error=PROCESSING_FAILED_ERROR
+            )
+
+    async def notices(self, owner_id: UUID) -> list[InboundNotice]:
+        flagged = await self._repository.list_for(owner_id, MessageStatus.FLAGGED)
+        statements = await self._deps.statements.list_statements(owner_id)
+        bank_names = {
+            bank.slug: bank.display_name for bank in await self._deps.statements.banks(owner_id)
+        }
+        now = datetime.now(UTC)
+        return [
+            *(
+                InboundNotice(
+                    id=message.id,
+                    title=f"Held for review: {message.subject or message.sender}",
+                    subtitle=_held_subtitle(message.error, message.sender),
+                    status=MessageStatus.FLAGGED.value,
+                    at=message.received_at,
+                    link=f"/inbox?item={message.id}",
+                )
+                for message in flagged
+            ),
+            *(
+                InboundNotice(
+                    id=statement.id,
+                    title=(
+                        f"Your {bank_names.get(statement.bank_slug, statement.bank_slug)} "
+                        "statement needs its password"
+                    ),
+                    subtitle=f"Add the PDF password to read {statement.filename}.",
+                    status=statement.status.value,
+                    at=now,
+                    link=PASSWORDS_LINK,
+                )
+                for statement in statements
+                if statement.status is StatementStatus.NEEDS_PASSWORD
+            ),
+        ]
+
+    async def _accept(self, message: InboundMessage) -> None:
+        if not await self._repository.insert_once(message):
+            logger.info("inbound_message_replayed", source=message.source)
+            return
+        logger.info("inbound_message_stored", message_id=str(message.id), source=message.source)
+        self._deps.registry.spawn(uuid4(), self.process(message), owner_id=message.owner_id)
+
+    async def _route(self, message: InboundMessage) -> None:
+        verdict = await self._deps.guardrails.check_content(message.screening_text)
+        if not verdict.allowed:
+            await self._flag(message, CONTENT_BLOCKED_REASON)
+            return
+        banks = await self._deps.statements.banks(message.owner_id)
+        classification = await classify(self._deps.decisions, banks, message)
+        await self._repository.set_kind(message.id, classification.kind, classification.confidence)
+        logger.info(
+            "inbound_message_classified",
+            message_id=str(message.id),
+            kind=classification.kind,
+            bank=classification.bank_slug,
+        )
+        match classification.kind:
+            case MessageKind.BANK_STATEMENT if classification.bank_slug is not None:
+                await self._ingest_statement(message, classification.bank_slug)
+            case MessageKind.BANK_STATEMENT:
+                await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_BANK_ERROR)
+            case MessageKind.BILL:
+                await self._register_bill(message)
+            case _:
+                await self._repository.mark(message.id, MessageStatus.IGNORED)
+
+    async def _ingest_statement(self, message: InboundMessage, bank_slug: str) -> None:
+        pdf = await self._deps.documents.first_pdf(message)
+        if pdf is None:
+            await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_PDF_ERROR)
+            return
+        statement = await self._deps.statements.ingest_bytes(
+            message.owner_id,
+            bank_slug,
+            pdf.content,
+            pdf.filename,
+            StatementSource(message.source.value),
+            message.external_id,
+        )
+        await self._repository.mark(message.id, MessageStatus.ROUTED, result_ref=str(statement.id))
+        if statement.status is StatementStatus.EXTRACTED:
+            await self._deps.financial_memory.generate(message.owner_id, GenerationMode.DAILY)
+            await self._deps.calendar.plan(message.owner_id)
+
+    async def _register_bill(self, message: InboundMessage) -> None:
+        attachment_text = await self._deps.documents.attachment_markdown(message)
+        if attachment_text:
+            verdict = await self._deps.guardrails.check_content(attachment_text)
+            if not verdict.allowed:
+                await self._flag(message, ATTACHMENT_BLOCKED_REASON)
+                return
+        bill = await bill_extraction.extract_bill(
+            self._deps.llm, self._deps.prompts, message, attachment_text
+        )
+        if bill.embedded_instructions:
+            await self._flag(message, EMBEDDED_INSTRUCTIONS_REASON)
+            return
+        try:
+            draft = bill_extraction.bill_draft(message, bill)
+        except BillExtractionError as error:
+            await self._repository.mark(message.id, MessageStatus.FAILED, error=str(error))
+            return
+        profile = await self._deps.financial_memory.profile(message.owner_id)
+        item = await self._deps.calendar.upsert_bill(message.owner_id, draft, profile.salary_day)
+        await self._repository.mark(message.id, MessageStatus.ROUTED, result_ref=str(item.id))
+        await self._deps.events.publish(_bill_detected_event(message, item))
+
+    async def _flag(self, message: InboundMessage, reason: str) -> None:
+        await self._repository.mark(message.id, MessageStatus.FLAGGED, error=reason)
+        logger.warning("inbound_message_flagged", message_id=str(message.id), reason=reason)
+        await self._deps.events.publish(
+            DomainEvent(
+                type=DomainEventType.MESSAGE_FLAGGED,
+                owner_id=message.owner_id,
+                subject_id=message.id,
+                summary=f"A message from {message.sender} was held for review",
+                payload={"source": message.source.value, "reason": reason},
+            )
+        )
+
+
+def _held_subtitle(error: str | None, sender: str) -> str:
+    reason = error or CONTENT_BLOCKED_REASON
+    return f"{reason[:1].upper()}{reason[1:]}. From {sender}."
+
+
+def _bill_detected_event(message: InboundMessage, item: CalendarItem) -> DomainEvent:
+    amount = format_money(item.amount) if item.amount is not None else "a bill"
+    return DomainEvent(
+        type=DomainEventType.BILL_DETECTED,
+        owner_id=message.owner_id,
+        subject_id=item.id,
+        summary=f"{amount} to {item.payee}, due {item.due_date}",
+        payload={
+            "calendar_item_id": str(item.id),
+            "message_id": str(message.id),
+            "planned_date": item.planned_date.isoformat() if item.planned_date else None,
+        },
+    )
+
+
+def _mail_message(trigger_event: MailTriggerEvent) -> InboundMessage:
+    mail = trigger_event.message
+    return InboundMessage(
+        id=uuid4(),
+        owner_id=trigger_event.owner_id,
+        source=MessageSource.GMAIL,
+        external_id=mail.message_id,
+        sender=mail.sender,
+        subject=mail.subject,
+        body_text=mail.body_text,
+        received_at=mail.received_at,
+        attachments=mail.attachments,
+    )
+
+
+def _whatsapp_message(owner_id: UUID, document: WhatsAppDocument) -> InboundMessage:
+    return InboundMessage(
+        id=uuid4(),
+        owner_id=owner_id,
+        source=MessageSource.WHATSAPP,
+        external_id=document.message_id,
+        sender=document.sender_phone,
+        subject=document.filename,
+        body_text=document.caption,
+        received_at=document.received_at or datetime.now(UTC),
+        attachments=(
+            MailAttachment(
+                attachment_id=document.media_id or "", filename=document.filename, mime_type=None
+            ),
+        ),
+        whatsapp_document=document,
+    )

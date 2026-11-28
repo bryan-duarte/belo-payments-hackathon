@@ -12,6 +12,7 @@ from api.routers.cards import cards_router
 from api.routers.financial_profile import financial_profile_router
 from api.routers.gmail import gmail_router
 from api.routers.inbox import inbox_router
+from api.routers.intake_webhooks import intake_webhooks_router
 from api.routers.memories import memories_router
 from api.routers.onboarding import onboarding_router
 from api.routers.operations import operations_router
@@ -50,5 +51,6 @@ async def health() -> dict[str, str]:
 
 api_router.include_router(auth_router)
 api_router.include_router(belo_callback_router)
+api_router.include_router(intake_webhooks_router)
 for protected_router in PROTECTED_ROUTERS:
     api_router.include_router(protected_router, dependencies=[Depends(get_current_user)])

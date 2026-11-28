@@ -12,7 +12,7 @@ from core.config import GuardrailsSettings
 from core.db import Checkpointers, Pools
 from modules.agent import AgentRunDependencies, AgentService
 from modules.guardrails import GuardrailsService, PassThroughBackend
-from modules.inbox import InboxService, NoSuggestions
+from modules.inbox import InboxService, NoNotices, NoSuggestions
 from tests.scripted_model import payment_script
 from tests.test_agent_flow import _dependencies, _run, checkpointers  # noqa: F401
 
@@ -26,7 +26,7 @@ def _inbox(deps: AgentRunDependencies) -> InboxService:
         )
     )
     agent = AgentClient(AgentService(deps, guardrails, ExecutionRegistry()))
-    return InboxService(agent, deps.payments, deps.events, NoSuggestions())
+    return InboxService(agent, deps.payments, deps.events, NoSuggestions(), NoNotices())
 
 
 async def test_pending_payment_shows_as_approval_before_its_run(
