@@ -8,3 +8,4 @@ class PromptId(StrEnum):
     PASSWORD_HINT = "password_hint"
     FINANCIAL_SEMANTIC = "financial_semantic"
     FINANCIAL_EPISODIC = "financial_episodic"
+    RESEARCH_AGENT = "research_agent"

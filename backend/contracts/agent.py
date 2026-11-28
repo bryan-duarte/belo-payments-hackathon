@@ -53,6 +53,7 @@ class RunEventType(StrEnum):
     STEER_REQUESTED = "steer_requested"
     STEER_APPLIED = "steer_applied"
     RUN_STOPPED = "run_stopped"
+    FINDINGS_RECORDED = "findings_recorded"
     RUN_FINISHED = TERMINAL_RUN_EVENT
 
 

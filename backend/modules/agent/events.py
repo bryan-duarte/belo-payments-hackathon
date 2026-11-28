@@ -4,6 +4,7 @@ from uuid import UUID
 
 from clients.realtime import RealtimeClient
 from contracts.agent import RunEvent, RunEventType, RunStatus
+from contracts.calendar import Offer
 from contracts.memory import MemoryRecord
 from contracts.payments import OperationRecord
 from contracts.realtime import RealtimeEvent
@@ -86,6 +87,15 @@ class RunEventRecorder:
 
     async def operation(self, operation: OperationRecord) -> None:
         await self._record(RunEventType.OPERATION, {"operation": operation.model_dump(mode="json")})
+
+    async def findings_recorded(self, summary: str, offers: list[Offer]) -> None:
+        await self._record(
+            RunEventType.FINDINGS_RECORDED,
+            {
+                "summary": summary[:AGENT_SUMMARY_MAX_CHARS],
+                "offers": [offer.model_dump(mode="json") for offer in offers],
+            },
+        )
 
     async def agent_summary(self, text: str) -> None:
         await self._record(RunEventType.AGENT_SUMMARY, {"text": text[:AGENT_SUMMARY_MAX_CHARS]})

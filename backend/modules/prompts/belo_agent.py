@@ -30,14 +30,14 @@ Do not promise an outcome before the verdict.
 
 Finish with one or two plain sentences for the user: what happened, why, and how much money.
 Use the explanation from the tool result. Do not add numbers that no tool returned.
-{_memories_section(memories)}"""
+{memories_section(memories)}"""
 
 
 NO_MEMORIES = """
 You have no memories about this user yet."""
 
 
-def _memories_section(memories: Sequence[MemoryRecord]) -> str:
+def memories_section(memories: Sequence[MemoryRecord]) -> str:
     if not memories:
         return NO_MEMORIES
     lines = "\n".join(_memory_line(memory) for memory in memories)

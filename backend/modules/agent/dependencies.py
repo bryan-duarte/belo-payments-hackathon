@@ -3,15 +3,19 @@ from dataclasses import dataclass
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from clients.accounts import AccountsClient
+from clients.calendar import CalendarClient
 from clients.events import EventsClient
 from clients.financial_memory import FinancialMemoryClient
+from clients.gmail import GmailClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
+from core.config import TavilySettings
 from modules.agent.limits import AgentRunLimits
+from modules.agent.mcp_tools import McpClientFactory, http_mcp_client
 from modules.agent.repository import AgentRepository
 
 
@@ -27,5 +31,9 @@ class AgentRunDependencies:
     policy: PolicyClient
     memory: MemoryClient
     financial_memory: FinancialMemoryClient
+    calendar: CalendarClient
+    gmail: GmailClient
     checkpointer: BaseCheckpointSaver | None
     limits: AgentRunLimits
+    tavily: TavilySettings
+    mcp_client: McpClientFactory = http_mcp_client

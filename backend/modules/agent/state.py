@@ -24,4 +24,5 @@ class RunState:
     steering: SteeringMailbox = field(default_factory=SteeringMailbox)
     payment_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     stop_request: StopRequest | None = None
+    seen_urls: set[str] = field(default_factory=set)
     is_finishing: bool = False

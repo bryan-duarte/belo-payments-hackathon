@@ -33,6 +33,7 @@ FINISHED_EVENT_TYPES = {
 }
 PROMPT_BY_PURPOSE = {
     RunPurpose.CHAT: PromptId.BELO_AGENT,
+    RunPurpose.RESEARCH: PromptId.RESEARCH_AGENT,
 }
 
 

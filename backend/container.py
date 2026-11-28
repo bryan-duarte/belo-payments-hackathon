@@ -240,12 +240,15 @@ async def build_clients(
         policy=policy,
         memory=memory,
         financial_memory=financial_memory,
+        calendar=calendar,
+        gmail=gmail,
         checkpointer=checkpointers.agent,
         limits=AgentRunLimits(
             run_timeout_s=settings.agent.run_timeout_s,
             max_tool_calls=settings.agent.max_tool_calls,
             max_model_calls=settings.agent.max_model_calls,
         ),
+        tavily=settings.tavily,
     )
     agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
     cards = CardsClient(CardsService(belo_gateway))

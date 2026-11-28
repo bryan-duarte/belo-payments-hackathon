@@ -4,6 +4,7 @@ from modules.prompts.financial_episodic import FinancialEpisodicPrompt
 from modules.prompts.financial_semantic import FinancialSemanticPrompt
 from modules.prompts.memory_extractor import MemoryExtractorPrompt
 from modules.prompts.password_hint import PasswordHintPrompt
+from modules.prompts.research_agent import ResearchAgentPrompt
 from modules.prompts.statement_extraction import StatementExtractionPrompt
 
 PROMPTS: tuple[Prompt, ...] = (
@@ -13,4 +14,5 @@ PROMPTS: tuple[Prompt, ...] = (
     PasswordHintPrompt(),
     FinancialSemanticPrompt(),
     FinancialEpisodicPrompt(),
+    ResearchAgentPrompt(),
 )
