@@ -23,6 +23,7 @@ class RunStatus(StrEnum):
 
 class RunEventType(StrEnum):
     RUN_STARTED = "run_started"
+    MEMORIES_RECALLED = "memories_recalled"
     TODOS = "todos"
     THINKING = "thinking"
     TOOL_STARTED = "tool_started"

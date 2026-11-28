@@ -6,13 +6,16 @@ import pytest
 
 from clients.accounts import AccountsClient
 from clients.belo_gateway import BeloGatewayClient
+from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from contracts.agent import RunEventType, RunStatus
+from contracts.memory import MemoryCreate, MemoryKind
 from contracts.money import Currency
 from contracts.payments import OperationStatus
+from core.background import ExecutionRegistry
 from core.config import DbSettings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
@@ -21,6 +24,7 @@ from modules.agent.runner import run_execution
 from modules.agent.state import RunState
 from modules.agent.tools import BeloAgentTools
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
+from modules.memory import MemoryRepository, MemoryService, OffJudge
 from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
@@ -49,14 +53,26 @@ def _dependencies(
     payments = PaymentsClient(
         PaymentsService(PaymentsRepository(sessionmaker), policy, accounts, gateway, realtime)
     )
+    prompts = PromptsClient(PromptsService(PROMPTS))
+    memory = MemoryClient(
+        MemoryService(
+            MemoryRepository(pools.agent.sessionmaker),
+            OffJudge(),
+            ScriptedLlmGateway(model),
+            prompts,
+            ExecutionRegistry(),
+            recall_limit=8,
+        )
+    )
     return AgentRunDependencies(
         repository=AgentRepository(sessionmaker),
         realtime=realtime,
         llm=ScriptedLlmGateway(model),
-        prompts=PromptsClient(PromptsService(PROMPTS)),
+        prompts=prompts,
         payments=payments,
         accounts=accounts,
         policy=policy,
+        memory=memory,
         checkpointer=checkpointers.agent,
         limits=TEST_LIMITS,
     )
@@ -128,3 +144,22 @@ async def test_malformed_amount_is_rejected_without_raising(
     )
     assert outcome["error"] == "invalid_payment"
     assert state.operation is None
+
+
+async def test_run_recalls_the_owners_memories(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    deps = _dependencies(pools, checkpointers, payment_script("40.00", "Paid."))
+    remembered = await deps.memory.create_memory(
+        owner_id,
+        MemoryCreate(
+            kind=MemoryKind.PREFERENCE,
+            text="Is fine paying Netflix monthly.",
+            counterparty="Netflix",
+        ),
+    )
+    run = await deps.repository.create_run(owner_id, "Pay 40 USD to Netflix")
+    await run_execution(run.id, owner_id, run.instruction, deps)
+    events = await deps.repository.list_events(run.id)
+    recalled = next(event for event in events if event.type is RunEventType.MEMORIES_RECALLED)
+    assert recalled.payload["memories"][0]["id"] == str(remembered.id)

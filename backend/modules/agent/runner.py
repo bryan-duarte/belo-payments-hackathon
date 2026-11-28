@@ -3,6 +3,7 @@ from datetime import date
 from uuid import UUID
 
 from contracts.agent import RunStatus
+from contracts.memory import MemoryRecord, RunMemoryInput
 from contracts.prompts import PromptId
 from core.logging_config import get_logger
 from modules.agent.agent import build_belo_agent, stream_agent
@@ -46,17 +47,50 @@ async def run_execution(
         return
     completed_summary = summary or _operation_summary(state)
     await _finalize(state, events, deps, RunStatus.COMPLETED, completed_summary, None)
+    _remember_run(state, deps, completed_summary)
 
 
 async def _run_agent(state: RunState, events: RunEventRecorder, deps: AgentRunDependencies) -> str:
+    memories = await _recall(state, deps)
+    if memories:
+        await events.memories_recalled(memories)
     agent = build_belo_agent(
         model=deps.llm.model("agent"),
         tools=BeloAgentTools(state, deps, events).as_tools(),
-        system_prompt=deps.prompts.get_text_prompt(PromptId.BELO_AGENT, today=date.today()),
+        system_prompt=deps.prompts.get_text_prompt(
+            PromptId.BELO_AGENT, today=date.today(), memories=memories
+        ),
         checkpointer=deps.checkpointer,
         limits=deps.limits,
     )
     return await stream_agent(agent, state, events, deps.limits)
+
+
+async def _recall(state: RunState, deps: AgentRunDependencies) -> list[MemoryRecord]:
+    try:
+        return await deps.memory.recall(state.owner_id, None, state.instruction)
+    except Exception:
+        logger.exception("memory_recall_failed", run_id=str(state.run_id))
+        return []
+
+
+def _remember_run(state: RunState, deps: AgentRunDependencies, summary: str) -> None:
+    operation = state.operation
+    outcome = summary
+    if operation is not None:
+        outcome = f"{operation.decisions[-1].explanation}\nAssistant summary: {summary}"
+    try:
+        deps.memory.remember_run_later(
+            RunMemoryInput(
+                owner_id=state.owner_id,
+                run_id=state.run_id,
+                instruction=state.instruction,
+                outcome=outcome,
+                counterparty=operation.request.counterparty if operation else None,
+            )
+        )
+    except Exception:
+        logger.exception("memory_remember_failed", run_id=str(state.run_id))
 
 
 async def _finalize(

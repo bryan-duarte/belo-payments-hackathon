@@ -16,6 +16,7 @@ from modules.agent.errors import RunNotFoundError
 from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import CardNotFoundError
 from modules.guardrails.errors import GuardrailRejectionError
+from modules.memory.errors import MemoryNotFoundError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
 
@@ -28,6 +29,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     OperationStateError: (status.HTTP_409_CONFLICT, "operation is not awaiting approval"),
     CardNotFoundError: (status.HTTP_404_NOT_FOUND, "card not found"),
     PolicyVersionConflictError: (status.HTTP_409_CONFLICT, "policy changed, reload and retry"),
+    MemoryNotFoundError: (status.HTTP_404_NOT_FOUND, "memory not found"),
 }
 
 

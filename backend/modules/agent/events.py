@@ -4,6 +4,7 @@ from uuid import UUID
 
 from clients.realtime import RealtimeClient
 from contracts.agent import RunEvent, RunEventType, RunStatus
+from contracts.memory import MemoryRecord
 from contracts.payments import OperationRecord
 from contracts.realtime import RealtimeEvent
 from modules.agent.repository import AgentRepository
@@ -26,6 +27,22 @@ class RunEventRecorder:
 
     async def run_started(self, instruction: str) -> None:
         await self._record(RunEventType.RUN_STARTED, {"instruction": instruction})
+
+    async def memories_recalled(self, memories: list[MemoryRecord]) -> None:
+        await self._record(
+            RunEventType.MEMORIES_RECALLED,
+            {
+                "memories": [
+                    {
+                        "id": str(memory.id),
+                        "kind": memory.kind.value,
+                        "text": memory.text,
+                        "counterparty": memory.counterparty,
+                    }
+                    for memory in memories
+                ]
+            },
+        )
 
     async def todos(self, todos: list[dict[str, object]]) -> None:
         await self._record(RunEventType.TODOS, {"todos": todos})
