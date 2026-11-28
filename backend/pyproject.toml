@@ -23,6 +23,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "import-linter>=2.17",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
@@ -45,3 +46,40 @@ known-first-party = ["api", "clients", "contracts", "core", "modules", "containe
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
+
+[tool.importlinter]
+root_packages = ["api", "clients", "contracts", "core", "modules"]
+exclude_type_checking_imports = true
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "No FastAPI below the API layer"
+type = "forbidden"
+source_modules = ["modules", "clients", "contracts", "core"]
+forbidden_modules = ["fastapi", "starlette"]
+
+[[tool.importlinter.contracts]]
+name = "Contracts are leaf DTOs"
+type = "forbidden"
+source_modules = ["contracts"]
+forbidden_modules = ["api", "clients", "core", "modules"]
+
+[[tool.importlinter.contracts]]
+name = "Core is shared infrastructure"
+type = "forbidden"
+source_modules = ["core"]
+forbidden_modules = ["api", "clients", "modules"]
+
+[[tool.importlinter.contracts]]
+name = "Modules talk only through clients"
+type = "independence"
+modules = ["modules.*"]
+
+[[tool.importlinter.contracts]]
+name = "API never touches module internals"
+type = "forbidden"
+source_modules = ["api"]
+forbidden_modules = ["modules"]
+allow_indirect_imports = true
+ignore_imports = ["api.app -> modules.*.errors", "api.deps -> modules.*.errors"]
+unmatched_ignore_imports_alerting = "warn"
