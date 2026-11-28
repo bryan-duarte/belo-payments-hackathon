@@ -1,0 +1,25 @@
+from dataclasses import dataclass
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+
+from clients.accounts import AccountsClient
+from clients.llm import LlmGatewayClient
+from clients.payments import PaymentsClient
+from clients.policy import PolicyClient
+from clients.prompts import PromptsClient
+from clients.realtime import RealtimeClient
+from modules.agent.limits import AgentRunLimits
+from modules.agent.repository import AgentRepository
+
+
+@dataclass(frozen=True)
+class AgentRunDependencies:
+    repository: AgentRepository
+    realtime: RealtimeClient
+    llm: LlmGatewayClient
+    prompts: PromptsClient
+    payments: PaymentsClient
+    accounts: AccountsClient
+    policy: PolicyClient
+    checkpointer: BaseCheckpointSaver | None
+    limits: AgentRunLimits

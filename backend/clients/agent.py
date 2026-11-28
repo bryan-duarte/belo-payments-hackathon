@@ -11,6 +11,9 @@ class AgentClient:
     def __init__(self, service: "AgentService") -> None:
         self._service = service
 
+    async def start_run(self, owner_id: UUID, instruction: str) -> RunView:
+        return await self._service.start_run(owner_id, instruction)
+
     async def get_run(self, owner_id: UUID, run_id: UUID) -> RunDetail:
         return await self._service.get_run(owner_id, run_id)
 

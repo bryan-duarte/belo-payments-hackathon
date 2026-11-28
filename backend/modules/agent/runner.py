@@ -1,0 +1,85 @@
+import asyncio
+from datetime import date
+from uuid import UUID
+
+from contracts.agent import RunStatus
+from contracts.prompts import PromptId
+from core.logging_config import get_logger
+from modules.agent.agent import build_belo_agent, stream_agent
+from modules.agent.dependencies import AgentRunDependencies
+from modules.agent.events import RunEventRecorder
+from modules.agent.limits import AgentLimitHit, limit_explanation, limit_hit_for
+from modules.agent.state import RunState
+from modules.agent.tools import BeloAgentTools
+
+logger = get_logger(__name__)
+
+FAILED_SUMMARY = "The agent could not finish this request. No money moved."
+NO_REPLY_SUMMARY = "The agent finished without a summary."
+
+
+async def run_execution(
+    run_id: UUID, owner_id: UUID, instruction: str, deps: AgentRunDependencies
+) -> None:
+    state = RunState(owner_id=owner_id, run_id=run_id, instruction=instruction)
+    events = RunEventRecorder(run_id, deps.repository, deps.realtime)
+    await deps.repository.mark_running(run_id)
+    await events.run_started(instruction)
+    run_deadline = asyncio.timeout(deps.limits.run_timeout_s)
+    try:
+        async with run_deadline:
+            summary = await _run_agent(state, events, deps)
+    except Exception as agent_error:
+        limit_hit = limit_hit_for(agent_error, run_deadline, deps.limits)
+        if limit_hit is None:
+            logger.exception("agent_run_failed", run_id=str(run_id))
+        else:
+            await events.limit_exceeded(limit_hit.limit.value, limit_hit.threshold)
+        failure_summary = _failure_summary(state, limit_hit)
+        await _finalize(state, events, deps, RunStatus.FAILED, failure_summary, limit_hit)
+        return
+    completed_summary = summary or _operation_summary(state)
+    await _finalize(state, events, deps, RunStatus.COMPLETED, completed_summary, None)
+
+
+async def _run_agent(state: RunState, events: RunEventRecorder, deps: AgentRunDependencies) -> str:
+    agent = build_belo_agent(
+        model=deps.llm.model("agent"),
+        tools=BeloAgentTools(state, deps, events).as_tools(),
+        system_prompt=deps.prompts.get_text_prompt(PromptId.BELO_AGENT, today=date.today()),
+        checkpointer=deps.checkpointer,
+        limits=deps.limits,
+    )
+    return await stream_agent(agent, state, events, deps.limits)
+
+
+async def _finalize(
+    state: RunState,
+    events: RunEventRecorder,
+    deps: AgentRunDependencies,
+    status: RunStatus,
+    summary: str,
+    limit_hit: AgentLimitHit | None,
+) -> None:
+    await deps.repository.finish_run(
+        state.run_id,
+        status,
+        summary,
+        limit_hit.limit.value if limit_hit else None,
+        state.operation.id if state.operation else None,
+    )
+    await events.run_finished(status, summary)
+
+
+def _failure_summary(state: RunState, limit_hit: AgentLimitHit | None) -> str:
+    if limit_hit is not None:
+        return limit_explanation(limit_hit)
+    if state.operation is not None:
+        return _operation_summary(state)
+    return FAILED_SUMMARY
+
+
+def _operation_summary(state: RunState) -> str:
+    if state.operation is None:
+        return NO_REPLY_SUMMARY
+    return state.operation.decisions[-1].explanation

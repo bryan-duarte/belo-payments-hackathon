@@ -1,9 +1,12 @@
 from uuid import UUID
 
-from clients.payments import PaymentsClient
+from clients.guardrails import GuardrailsClient
 from contracts.agent import RunDetail, RunView
+from contracts.guardrails import GuardrailCheckRequest
+from core.background import ExecutionRegistry
 from core.logging_config import get_logger
-from modules.agent.repository import AgentRepository
+from modules.agent.dependencies import AgentRunDependencies
+from modules.agent.runner import run_execution
 
 logger = get_logger(__name__)
 
@@ -12,9 +15,26 @@ RUN_LIST_LIMIT = 50
 
 
 class AgentService:
-    def __init__(self, repository: AgentRepository, payments: PaymentsClient) -> None:
-        self._repository = repository
-        self._payments = payments
+    def __init__(
+        self,
+        deps: AgentRunDependencies,
+        guardrails: GuardrailsClient,
+        registry: ExecutionRegistry,
+    ) -> None:
+        self._deps = deps
+        self._repository = deps.repository
+        self._payments = deps.payments
+        self._guardrails = guardrails
+        self._registry = registry
+
+    async def start_run(self, owner_id: UUID, instruction: str) -> RunView:
+        await self._guardrails.require_allowed(GuardrailCheckRequest(context=instruction))
+        run = await self._repository.create_run(owner_id, instruction)
+        self._registry.spawn(
+            run.id, run_execution(run.id, owner_id, instruction, self._deps), owner_id=owner_id
+        )
+        logger.info("agent_run_started", run_id=str(run.id), owner_id=str(owner_id))
+        return run
 
     async def get_run(self, owner_id: UUID, run_id: UUID) -> RunDetail:
         run = await self._repository.get_run(owner_id, run_id)

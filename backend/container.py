@@ -16,7 +16,7 @@ from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
-from modules.agent import AgentRepository, AgentService
+from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.cards import CardsService
@@ -58,20 +58,38 @@ async def build_clients(
         BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
     )
     realtime = RealtimeClient(RealtimeService(InMemorySseBackend()))
+    llm = LlmGatewayClient(LlmGatewayService(settings.llm))
+    prompts = PromptsClient(PromptsService(PROMPTS))
+    guardrails = GuardrailsClient(
+        GuardrailsService(settings.guardrails, _guardrail_backend(settings.guardrails))
+    )
     accounts = AccountsClient(AccountsService(belo_gateway))
     policy = PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker)))
     payments_service = PaymentsService(
         PaymentsRepository(pools.product.sessionmaker), policy, accounts, belo_gateway, realtime
     )
     payments = PaymentsClient(payments_service)
-    agent_service = AgentService(AgentRepository(pools.product.sessionmaker), payments)
+    agent_dependencies = AgentRunDependencies(
+        repository=AgentRepository(pools.product.sessionmaker),
+        realtime=realtime,
+        llm=llm,
+        prompts=prompts,
+        payments=payments,
+        accounts=accounts,
+        policy=policy,
+        checkpointer=checkpointers.agent,
+        limits=AgentRunLimits(
+            run_timeout_s=settings.agent.run_timeout_s,
+            max_tool_calls=settings.agent.max_tool_calls,
+            max_model_calls=settings.agent.max_model_calls,
+        ),
+    )
+    agent_service = AgentService(agent_dependencies, guardrails, registry)
     return Clients(
         auth=AuthClient(auth_service),
-        llm=LlmGatewayClient(LlmGatewayService(settings.llm)),
-        prompts=PromptsClient(PromptsService(PROMPTS)),
-        guardrails=GuardrailsClient(
-            GuardrailsService(settings.guardrails, _guardrail_backend(settings.guardrails))
-        ),
+        llm=llm,
+        prompts=prompts,
+        guardrails=guardrails,
         realtime=realtime,
         memory=MemoryClient(MemoryService()),
         belo_gateway=belo_gateway,
