@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.routers import api_router
-from container import build_clients
+from container import Clients, build_clients
 from core.background import ExecutionRegistry
 from core.config import CorsSettings, Settings
 from core.db import Checkpointers, build_pools
@@ -40,16 +40,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await checkpointers.open()
     logger.info("db_pools_ready", databases=["product", "agent"])
     registry = ExecutionRegistry()
+    clients: Clients | None = None
     try:
         app.state.settings = settings
         clients = await build_clients(settings, pools, checkpointers, registry)
+        await clients.realtime.start()
         await clients.payments.reconcile_unfinished()
         await clients.agent.sweep_orphans()
         app.state.clients = clients
-        logger.info("backend_started")
+        logger.info("backend_started", realtime_backend=settings.realtime.backend)
         yield
     finally:
         await registry.shutdown()
+        if clients is not None:
+            await clients.realtime.stop()
         await checkpointers.close()
         await pools.dispose()
         logger.info("backend_stopped")

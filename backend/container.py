@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import timedelta
 
 from clients.accounts import AccountsClient
 from clients.agent import AgentClient
@@ -15,7 +16,7 @@ from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings, Settings
-from core.db import Checkpointers, Pools
+from core.db import Checkpointers, Pools, to_sync_dsn
 from modules.accounts import AccountsService
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
 from modules.auth import AuthService, UsersRepository
@@ -33,7 +34,12 @@ from modules.memory import MemoryService
 from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
-from modules.realtime import InMemorySseBackend, RealtimeService
+from modules.realtime import (
+    InMemorySseBackend,
+    PostgresNotifyBackend,
+    RealtimeBackend,
+    RealtimeService,
+)
 
 
 @dataclass(frozen=True)
@@ -60,7 +66,7 @@ async def build_clients(
     belo_gateway = BeloGatewayClient(
         BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
     )
-    realtime = RealtimeClient(RealtimeService(InMemorySseBackend()))
+    realtime = RealtimeClient(RealtimeService(_realtime_backend(settings, pools)))
     events = EventsClient(EventBusService(realtime))
     llm = LlmGatewayClient(LlmGatewayService(settings.llm))
     prompts = PromptsClient(PromptsService(PROMPTS))
@@ -116,3 +122,13 @@ def _guardrail_backend(settings: GuardrailsSettings) -> GuardrailBackend:
     if settings.backend == "pass_through":
         return PassThroughBackend()
     return OpenAIDecisionsBackend.from_settings(settings)
+
+
+def _realtime_backend(settings: Settings, pools: Pools) -> RealtimeBackend:
+    if settings.realtime.backend == "memory":
+        return InMemorySseBackend()
+    return PostgresNotifyBackend(
+        pools.product.sessionmaker,
+        listen_dsn=to_sync_dsn(settings.db.product_url),
+        retention=timedelta(hours=settings.realtime.retention_hours),
+    )
