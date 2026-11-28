@@ -9,6 +9,7 @@ from clients.belo_gateway import BeloGatewayClient
 from clients.policy import PolicyClient
 from clients.realtime import RealtimeClient
 from contracts.belo import TransferOrder
+from contracts.memory import DecisionMemoryInput
 from contracts.money import Currency, Money
 from contracts.payments import DecisionActor, OperationStatus, PaymentRequest
 from contracts.policy import DEFAULT_POLICY, RiskSettings, RuleEffect, Verdict
@@ -161,6 +162,38 @@ async def test_reconcile_settles_paid_and_releases_claimed_operations(
     assert settled.status is OperationStatus.EXECUTED
     assert settled.transfer_id is not None
     assert released.status is OperationStatus.PENDING_APPROVAL
+
+
+class RecordingMemory:
+    def __init__(self) -> None:
+        self.decisions: list[DecisionMemoryInput] = []
+
+    def remember_decision_later(self, memory_input: DecisionMemoryInput) -> None:
+        self.decisions.append(memory_input)
+
+
+async def test_human_decisions_feed_memory(
+    pools: Pools, gateway: BeloGatewayClient, owner_id: UUID
+) -> None:
+    memory = RecordingMemory()
+    payments = PaymentsService(
+        PaymentsRepository(pools.product.sessionmaker),
+        PolicyClient(
+            PolicyService(PolicyRepository(pools.product.sessionmaker), EventRecorder().client)
+        ),
+        AccountsClient(AccountsService(gateway)),
+        gateway,
+        RealtimeClient(RealtimeService(InMemorySseBackend())),
+        EventRecorder().client,
+        memory,
+    )
+    approved = await payments.request_payment(_request(owner_id, "80"))
+    rejected = await payments.request_payment(_request(owner_id, "70"))
+    await payments.approve(owner_id, approved.id, note="Netflix is always fine")
+    await payments.reject(owner_id, rejected.id, note=None)
+    assert [decision.human_action for decision in memory.decisions] == ["approved", "rejected"]
+    assert memory.decisions[0].note == "Netflix is always fine"
+    assert "Why it needed review: Waiting for your approval" in memory.decisions[0].context
 
 
 async def test_low_agent_confidence_waits_and_is_stored(

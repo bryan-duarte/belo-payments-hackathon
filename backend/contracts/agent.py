@@ -35,6 +35,7 @@ LIVE_RUN_STATUSES = frozenset({RunStatus.QUEUED, RunStatus.RUNNING})
 
 class RunEventType(StrEnum):
     RUN_STARTED = "run_started"
+    MEMORIES_RECALLED = "memories_recalled"
     TODOS = "todos"
     THINKING = "thinking"
     TOOL_STARTED = "tool_started"

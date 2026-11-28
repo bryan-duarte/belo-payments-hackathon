@@ -123,6 +123,7 @@ export const LIVE_RUN_STATUSES: ReadonlySet<RunStatus> = new Set([
 
 export type RunEventType =
   | "run_started"
+  | "memories_recalled"
   | "todos"
   | "thinking"
   | "tool_started"
@@ -171,6 +172,28 @@ export type GuardrailViolation = {
   probability: number;
 };
 
+export type MemoryKind = "preference" | "fact" | "feedback";
+export type MemorySource = "run" | "approval" | "rejection" | "manual";
+
+export type MemoryRecord = {
+  id: string;
+  kind: MemoryKind;
+  text: string;
+  counterparty: string | null;
+  source: MemorySource;
+  source_id: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MemoryCreate = {
+  kind: MemoryKind;
+  text: string;
+  counterparty: string | null;
+};
+
+export type MemoryUpdate = Partial<MemoryCreate & { active: boolean }>;
 export type CurrentUser = {
   user_id: string;
   email: string;
