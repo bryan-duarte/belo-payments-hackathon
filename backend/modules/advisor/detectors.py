@@ -112,7 +112,7 @@ def detect_upcoming_bills(context: ScanContext) -> list[SuggestionDraft]:
     return [
         _upcoming_bill_draft(context, charge)
         for charge in recurring_charges(context)
-        if context.now < charge.next_due <= horizon
+        if context.now < charge.next_due <= horizon and charge.category != SUBSCRIPTIONS_CATEGORY
     ]
 
 

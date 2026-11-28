@@ -61,8 +61,8 @@ UBER_AMOUNTS_ARS = ("6850", "8420", "7190", "9030", "6400", "7760")
 DEMO_HISTORY: tuple[PlannedTransaction, ...] = (
     *_monthly((58, 28), Currency.ARS, "Estudio Contable Sur SRL", CREDIT, "950000", "income"),
     *_monthly((57, 27), Currency.ARS, "Inmobiliaria Palermo", DEBIT, "650000", "rent"),
-    *_monthly((55, 25), Currency.ARS, "Megatlon", DEBIT, "32000", "subscriptions"),
-    *_monthly((50, 20), Currency.ARS, "Edesur", DEBIT, "21500", "utilities"),
+    *_monthly((50, 20), Currency.ARS, "Megatlon", DEBIT, "32000", "subscriptions"),
+    *_monthly((55, 25), Currency.ARS, "Edesur", DEBIT, "21500", "utilities"),
     *_monthly((48, 18), Currency.ARS, "Personal Flow", DEBIT, "18900", "utilities"),
     *(
         PlannedTransaction(day, Currency.ARS, "Carrefour", DEBIT, Decimal(amount), "groceries")

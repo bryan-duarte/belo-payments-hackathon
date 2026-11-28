@@ -115,9 +115,10 @@ async def test_scan_raises_the_seeded_findings(pools: Pools, owner_id: UUID) -> 
     assert rent.severity is SuggestionSeverity.HIGH
     assert rent.action.kind is SuggestionActionKind.ACKNOWLEDGE
     assert "400,000.00 ARS short" in rent.insight
-    gym = next(s for title, s in bills.items() if "Megatlon" in title)
-    assert gym.action.kind is SuggestionActionKind.AGENT_RUN
-    assert "Pay 32,000.00 ARS to Megatlon" in (gym.action.instruction or "")
+    assert not any("Megatlon" in title for title in bills)
+    utility = next(s for title, s in bills.items() if "Edesur" in title)
+    assert utility.action.kind is SuggestionActionKind.AGENT_RUN
+    assert "Pay 21,500.00 ARS to Edesur" in (utility.action.instruction or "")
 
     [subscriptions] = by_kind[SuggestionKind.SUBSCRIPTIONS_REVIEW]
     assert subscriptions.title.startswith("3 subscriptions cost you 30.97 USD")
