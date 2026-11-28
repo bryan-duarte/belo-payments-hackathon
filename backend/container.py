@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from clients.accounts import AccountsClient
 from clients.agent import AgentClient
+from clients.audit import AuditClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
@@ -18,6 +19,13 @@ from core.config import GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
+from modules.audit import (
+    AUDIT_SUBSCRIBER,
+    AuditEvidence,
+    AuditLedger,
+    AuditOutboxRepository,
+    AuditService,
+)
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.cards import CardsService
@@ -51,6 +59,7 @@ class Clients:
     policy: PolicyClient
     payments: PaymentsClient
     agent: AgentClient
+    audit: AuditClient
 
 
 async def build_clients(
@@ -94,7 +103,16 @@ async def build_clients(
             max_model_calls=settings.agent.max_model_calls,
         ),
     )
-    agent_service = AgentService(agent_dependencies, guardrails, registry)
+    agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
+    audit = AuditClient(
+        AuditService(
+            AuditOutboxRepository(pools.product.sessionmaker),
+            AuditLedger(pools.audit.sessionmaker),
+            AuditEvidence(payments, agent, policy),
+            settings.audit,
+        )
+    )
+    events.subscribe(AUDIT_SUBSCRIBER, audit.capture)
     return Clients(
         auth=AuthClient(auth_service),
         llm=llm,
@@ -108,7 +126,8 @@ async def build_clients(
         cards=CardsClient(CardsService(belo_gateway)),
         policy=policy,
         payments=payments,
-        agent=AgentClient(agent_service),
+        agent=agent,
+        audit=audit,
     )
 
 

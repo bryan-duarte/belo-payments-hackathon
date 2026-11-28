@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import partial
+from uuid import uuid4
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,13 +39,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     pools = build_pools(settings.db)
     checkpointers = Checkpointers(settings.db)
     await checkpointers.open()
-    logger.info("db_pools_ready", databases=["product", "agent"])
+    logger.info("db_pools_ready", databases=["product", "agent", "audit"])
     registry = ExecutionRegistry()
     try:
         app.state.settings = settings
         clients = await build_clients(settings, pools, checkpointers, registry)
         await clients.payments.reconcile_unfinished()
         await clients.agent.sweep_orphans()
+        registry.spawn(uuid4(), clients.audit.run_relay())
         app.state.clients = clients
         logger.info("backend_started")
         yield
