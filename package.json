@@ -1,0 +1,23 @@
+{
+  "name": "belo-agent",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.23.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.23.0",
+  "devDependencies": {
+    "turbo": "^2.11.13"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "format": "turbo run format",
+    "check": "turbo run check",
+    "check:ci": "turbo run check:ci"
+  },
+  "private": true
+}

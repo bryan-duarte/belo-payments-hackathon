@@ -1,0 +1,23 @@
+from fastapi import APIRouter, Depends
+
+from api.deps import get_current_user
+from api.routers.accounts import accounts_router
+from api.routers.agent import agent_router
+from api.routers.auth import auth_router
+from api.routers.cards import cards_router
+from api.routers.operations import operations_router
+from api.routers.policy import policy_router
+
+PROTECTED_ROUTERS = (agent_router, operations_router, policy_router, accounts_router, cards_router)
+
+api_router = APIRouter()
+
+
+@api_router.get("/health", tags=["health"])
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+api_router.include_router(auth_router)
+for protected_router in PROTECTED_ROUTERS:
+    api_router.include_router(protected_router, dependencies=[Depends(get_current_user)])

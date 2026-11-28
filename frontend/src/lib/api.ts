@@ -1,0 +1,135 @@
+import { API_URL } from "@/lib/config";
+import type {
+  AccountBalance,
+  AgentPolicy,
+  AgentPolicyUpdate,
+  GuardrailViolation,
+  OperationRecord,
+  OperationStatus,
+  RunDetail,
+  RunView,
+  TokenResponse,
+} from "@/lib/types";
+
+const TOKEN_KEY = "belo_agent_token";
+const LOGIN_PATH = "/login";
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_UNPROCESSABLE = 422;
+
+export const tokenStore = {
+  get: (): string | null =>
+    typeof window === "undefined" ? null : sessionStorage.getItem(TOKEN_KEY),
+  set: (token: string) => sessionStorage.setItem(TOKEN_KEY, token),
+  clear: () => sessionStorage.removeItem(TOKEN_KEY),
+};
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export class GuardrailBlockedError extends ApiError {
+  constructor(readonly violations: GuardrailViolation[]) {
+    super(HTTP_UNPROCESSABLE, "The safety check blocked this instruction.");
+  }
+}
+
+export function authHeaders(): Record<string, string> {
+  const token = tokenStore.get();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function signOut(): void {
+  tokenStore.clear();
+  window.location.assign(LOGIN_PATH);
+}
+
+function violationsFrom(body: unknown): GuardrailViolation[] | null {
+  const hasViolations =
+    body !== null &&
+    typeof body === "object" &&
+    "violations" in body &&
+    Array.isArray(body.violations);
+  return hasViolations ? (body.violations as GuardrailViolation[]) : null;
+}
+
+function detailFrom(body: unknown, fallback: string): string {
+  const detail =
+    body !== null && typeof body === "object" && "detail" in body
+      ? body.detail
+      : null;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && typeof detail[0]?.msg === "string") {
+    return detail[0].msg;
+  }
+  return fallback;
+}
+
+async function failure(response: Response): Promise<ApiError> {
+  const body: unknown = await response.json().catch(() => null);
+  const violations = violationsFrom(body);
+  if (violations) return new GuardrailBlockedError(violations);
+  return new ApiError(response.status, detailFrom(body, response.statusText));
+}
+
+export async function authorizedFetch(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const hadToken = tokenStore.get() !== null;
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { ...authHeaders(), ...init.headers },
+  });
+  const sessionExpired = response.status === HTTP_UNAUTHORIZED && hadToken;
+  if (sessionExpired) {
+    signOut();
+  }
+  if (!response.ok) throw await failure(response);
+  return response;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await authorizedFetch(path, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init.headers },
+  });
+  return (await response.json()) as T;
+}
+
+function send<T>(
+  method: "POST" | "PUT",
+  path: string,
+  payload: object,
+): Promise<T> {
+  return request<T>(path, { method, body: JSON.stringify(payload) });
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    send<TokenResponse>("POST", "/auth/login", { email, password }),
+  startRun: (instruction: string) =>
+    send<RunView>("POST", "/agent/runs", { instruction }),
+  runs: () => request<RunView[]>("/agent/runs"),
+  run: (runId: string) => request<RunDetail>(`/agent/runs/${runId}`),
+  operations: (status?: OperationStatus) =>
+    request<OperationRecord[]>(
+      status ? `/operations?status=${status}` : "/operations",
+    ),
+  approve: (operationId: string, note: string | null) =>
+    send<OperationRecord>("POST", `/operations/${operationId}/approve`, {
+      note,
+    }),
+  reject: (operationId: string, note: string | null) =>
+    send<OperationRecord>("POST", `/operations/${operationId}/reject`, {
+      note,
+    }),
+  policy: () => request<AgentPolicy>("/policy"),
+  updatePolicy: (update: AgentPolicyUpdate) =>
+    send<AgentPolicy>("PUT", "/policy", update),
+  accounts: () => request<AccountBalance[]>("/accounts"),
+};

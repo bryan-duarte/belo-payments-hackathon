@@ -1,0 +1,293 @@
+import asyncio
+from collections.abc import Coroutine
+from datetime import UTC, datetime
+from uuid import UUID
+
+from clients.accounts import AccountsClient
+from clients.belo_gateway import BeloGatewayClient
+from clients.policy import PolicyClient
+from clients.realtime import RealtimeClient
+from contracts.belo import TransferFailure, TransferOrder
+from contracts.payments import (
+    DecisionActor,
+    DecisionDraft,
+    DecisionInput,
+    OperationRecord,
+    OperationStatus,
+    PaymentRequest,
+)
+from contracts.policy import AgentPolicy, RuleEffect, RuleEvaluation, Verdict
+from contracts.realtime import RealtimeEvent
+from core.logging_config import get_logger
+from modules.payments.explain import (
+    INSUFFICIENT_FUNDS_REASON,
+    UNFINISHED_OPERATION_REASON,
+    explain,
+    explain_execution_failure,
+    explain_recovered_execution,
+    explain_rejection,
+)
+from modules.payments.repository import PaymentsRepository
+
+logger = get_logger(__name__)
+
+REVIEW_WAIVED_EFFECTS = frozenset({RuleEffect.REVIEW})
+NO_WAIVED_EFFECTS: frozenset[RuleEffect] = frozenset()
+UNKNOWN_ACCOUNT_REASON = "The account does not exist or holds another currency."
+TRANSFER_FAILURE_REASONS = {
+    TransferFailure.INSUFFICIENT_FUNDS: INSUFFICIENT_FUNDS_REASON,
+    TransferFailure.ACCOUNT_NOT_FOUND: UNKNOWN_ACCOUNT_REASON,
+    TransferFailure.CURRENCY_MISMATCH: UNKNOWN_ACCOUNT_REASON,
+}
+APPROVALS_EVENT_TYPE = "operation_updated"
+VERDICT_STATUSES = {
+    Verdict.REVIEW: OperationStatus.PENDING_APPROVAL,
+    Verdict.BLOCK: OperationStatus.BLOCKED,
+}
+
+
+def approvals_channel(owner_id: UUID) -> str:
+    return f"approvals:{owner_id}"
+
+
+class PaymentsService:
+    def __init__(
+        self,
+        repository: PaymentsRepository,
+        policy: PolicyClient,
+        accounts: AccountsClient,
+        gateway: BeloGatewayClient,
+        realtime: RealtimeClient,
+    ) -> None:
+        self._repository = repository
+        self._policy = policy
+        self._accounts = accounts
+        self._gateway = gateway
+        self._realtime = realtime
+        self._in_flight: set[asyncio.Task[OperationRecord]] = set()
+
+    async def request_payment(self, request: PaymentRequest) -> OperationRecord:
+        operation = await self._repository.create(request)
+        return await self._run_to_completion(
+            self._decide_for_owner(operation, DecisionActor.AGENT, NO_WAIVED_EFFECTS)
+        )
+
+    async def approve(
+        self, owner_id: UUID, operation_id: UUID, note: str | None
+    ) -> OperationRecord:
+        operation = await self._repository.claim(
+            owner_id,
+            operation_id,
+            expected=OperationStatus.PENDING_APPROVAL,
+            target=OperationStatus.APPROVING,
+        )
+        return await self._run_to_completion(self._approve_claimed(operation, note))
+
+    async def reject(self, owner_id: UUID, operation_id: UUID, note: str | None) -> OperationRecord:
+        operation = await self._repository.get(owner_id, operation_id)
+        rejection = DecisionDraft(
+            actor=DecisionActor.HUMAN,
+            verdict=Verdict.BLOCK,
+            rule_results=[],
+            explanation=explain_rejection(operation.request, note),
+            policy_id=None,
+            policy_version=None,
+            note=note,
+        )
+        rejected = await self._repository.settle(
+            operation, OperationStatus.PENDING_APPROVAL, OperationStatus.REJECTED, rejection
+        )
+        await self._announce(rejected)
+        return rejected
+
+    async def list_operations(
+        self, owner_id: UUID, status: OperationStatus | None
+    ) -> list[OperationRecord]:
+        return await self._repository.list_for_owner(owner_id, status)
+
+    async def get_operation(self, owner_id: UUID, operation_id: UUID) -> OperationRecord:
+        return await self._repository.get(owner_id, operation_id)
+
+    async def reconcile_unfinished(self) -> int:
+        unfinished_operations = await self._repository.list_unfinished()
+        for operation in unfinished_operations:
+            await self._reconcile(operation)
+        if unfinished_operations:
+            logger.warning("payments_reconciled", count=len(unfinished_operations))
+        return len(unfinished_operations)
+
+    async def _run_to_completion(
+        self, decision: Coroutine[object, object, OperationRecord]
+    ) -> OperationRecord:
+        decision_task = asyncio.ensure_future(decision)
+        self._in_flight.add(decision_task)
+        decision_task.add_done_callback(self._in_flight.discard)
+        return await asyncio.shield(decision_task)
+
+    async def _approve_claimed(
+        self, operation: OperationRecord, note: str | None
+    ) -> OperationRecord:
+        try:
+            return await self._decide_for_owner(
+                operation, DecisionActor.HUMAN, REVIEW_WAIVED_EFFECTS, note
+            )
+        except Exception:
+            logger.exception("payment_approval_failed", operation_id=str(operation.id))
+            await self._repository.transition(operation, OperationStatus.PENDING_APPROVAL)
+            raise
+
+    async def _decide_for_owner(
+        self,
+        operation: OperationRecord,
+        actor: DecisionActor,
+        waived: frozenset[RuleEffect],
+        note: str | None = None,
+    ) -> OperationRecord:
+        async with self._repository.owner_lock(operation.owner_id):
+            return await self._evaluate_and_act(operation, actor, waived, note)
+
+    async def _reconcile(self, operation: OperationRecord) -> None:
+        policy = await self._policy.active(operation.owner_id)
+        if operation.status is OperationStatus.APPROVING:
+            await self._repository.transition(operation, OperationStatus.PENDING_APPROVAL)
+            return
+        receipt = await self._gateway.find_transfer(operation.owner_id, str(operation.id))
+        if receipt is None:
+            await self._block_by_system(operation, policy, UNFINISHED_OPERATION_REASON)
+            return
+        recovered = DecisionDraft(
+            actor=DecisionActor.SYSTEM,
+            verdict=Verdict.EXECUTE,
+            rule_results=[],
+            explanation=explain_recovered_execution(operation.request),
+            policy_id=policy.id,
+            policy_version=policy.version,
+            note=None,
+        )
+        await self._repository.settle(
+            operation,
+            operation.status,
+            OperationStatus.EXECUTED,
+            recovered,
+            transfer_id=receipt.transfer_id,
+        )
+
+    async def _evaluate_and_act(
+        self,
+        operation: OperationRecord,
+        actor: DecisionActor,
+        waived: frozenset[RuleEffect],
+        note: str | None = None,
+    ) -> OperationRecord:
+        policy = await self._policy.active(operation.owner_id)
+        balance = await self._accounts.find_balance(
+            operation.owner_id, operation.request.account_id
+        )
+        if balance is None:
+            return await self._block_by_system(operation, policy, UNKNOWN_ACCOUNT_REASON)
+        decision_input = DecisionInput(
+            request=operation.request,
+            policy=policy,
+            balance=balance,
+            month_spent=await self._repository.month_spent(
+                operation.owner_id, operation.request.amount.currency
+            ),
+            waived_effects=waived,
+        )
+        evaluation = await self._policy.evaluate(decision_input)
+        if evaluation.verdict is Verdict.EXECUTE:
+            return await self._execute(operation, evaluation, policy, actor, note)
+        return await self._hold_or_block(operation, evaluation, policy, actor, note)
+
+    async def _hold_or_block(
+        self,
+        operation: OperationRecord,
+        evaluation: RuleEvaluation,
+        policy: AgentPolicy,
+        actor: DecisionActor,
+        note: str | None,
+    ) -> OperationRecord:
+        draft = self._draft(operation, evaluation, policy, actor, note)
+        settled = await self._repository.settle(
+            operation, operation.status, VERDICT_STATUSES[evaluation.verdict], draft
+        )
+        await self._announce(settled)
+        return settled
+
+    async def _execute(
+        self,
+        operation: OperationRecord,
+        evaluation: RuleEvaluation,
+        policy: AgentPolicy,
+        actor: DecisionActor,
+        note: str | None,
+    ) -> OperationRecord:
+        order = TransferOrder(
+            account_id=operation.request.account_id,
+            counterparty=operation.request.counterparty,
+            amount=operation.request.amount,
+            reference=str(operation.id),
+        )
+        operation = await self._repository.transition(operation, OperationStatus.EXECUTING)
+        transfer = await self._gateway.transfer(operation.owner_id, order)
+        if transfer.receipt is None:
+            failure_reason = TRANSFER_FAILURE_REASONS[transfer.failure]
+            return await self._block_by_system(operation, policy, failure_reason)
+        draft = self._draft(operation, evaluation, policy, actor, note)
+        executed = await self._repository.settle(
+            operation,
+            operation.status,
+            OperationStatus.EXECUTED,
+            draft,
+            transfer_id=transfer.receipt.transfer_id,
+        )
+        logger.info("payment_executed", operation_id=str(operation.id), actor=actor.value)
+        await self._announce(executed)
+        return executed
+
+    async def _block_by_system(
+        self, operation: OperationRecord, policy: AgentPolicy, reason: str
+    ) -> OperationRecord:
+        draft = DecisionDraft(
+            actor=DecisionActor.SYSTEM,
+            verdict=Verdict.BLOCK,
+            rule_results=[],
+            explanation=explain_execution_failure(operation.request, reason),
+            policy_id=policy.id,
+            policy_version=policy.version,
+            note=None,
+        )
+        blocked = await self._repository.settle(
+            operation, operation.status, OperationStatus.BLOCKED, draft
+        )
+        logger.warning("payment_blocked_by_system", operation_id=str(operation.id), reason=reason)
+        await self._announce(blocked)
+        return blocked
+
+    def _draft(
+        self,
+        operation: OperationRecord,
+        evaluation: RuleEvaluation,
+        policy: AgentPolicy,
+        actor: DecisionActor,
+        note: str | None,
+    ) -> DecisionDraft:
+        return DecisionDraft(
+            actor=actor,
+            verdict=evaluation.verdict,
+            rule_results=evaluation.results,
+            explanation=explain(evaluation.verdict, evaluation.results, operation.request, actor),
+            policy_id=policy.id,
+            policy_version=policy.version,
+            note=note,
+        )
+
+    async def _announce(self, operation: OperationRecord) -> None:
+        await self._realtime.publish(
+            RealtimeEvent(
+                channel=approvals_channel(operation.owner_id),
+                type=APPROVALS_EVENT_TYPE,
+                payload={"operation_id": str(operation.id), "status": operation.status.value},
+                at=datetime.now(UTC),
+            )
+        )

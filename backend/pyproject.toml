@@ -1,0 +1,86 @@
+[project]
+name = "belo-agent-backend"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "bcrypt>=5.0.0",
+    "deepagents>=0.7.42",
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "langchain-anthropic>=1.7.13",
+    "langgraph>=1.2.24",
+    "langgraph-checkpoint-postgres>=3.2.1",
+    "openai>=3.60.0",
+    "psycopg[binary,pool]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "pydantic[email]>=2.14.4",
+    "pyjwt>=2.15.1",
+    "sqlalchemy[asyncio]>=2.1.9",
+    "structlog>=26.1.0",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.17",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["api", "clients", "contracts", "core", "modules", "container"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.importlinter]
+root_packages = ["api", "clients", "contracts", "core", "modules"]
+exclude_type_checking_imports = true
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "No FastAPI below the API layer"
+type = "forbidden"
+source_modules = ["modules", "clients", "contracts", "core"]
+forbidden_modules = ["fastapi", "starlette"]
+
+[[tool.importlinter.contracts]]
+name = "Contracts are leaf DTOs"
+type = "forbidden"
+source_modules = ["contracts"]
+forbidden_modules = ["api", "clients", "core", "modules"]
+
+[[tool.importlinter.contracts]]
+name = "Core is shared infrastructure"
+type = "forbidden"
+source_modules = ["core"]
+forbidden_modules = ["api", "clients", "modules"]
+
+[[tool.importlinter.contracts]]
+name = "Modules talk only through clients"
+type = "independence"
+modules = ["modules.*"]
+
+[[tool.importlinter.contracts]]
+name = "API never touches module internals"
+type = "forbidden"
+source_modules = ["api"]
+forbidden_modules = ["modules"]
+allow_indirect_imports = true
+ignore_imports = ["api.app -> modules.*.errors", "api.deps -> modules.*.errors"]
+unmatched_ignore_imports_alerting = "warn"
