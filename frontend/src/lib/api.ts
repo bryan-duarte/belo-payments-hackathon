@@ -3,7 +3,10 @@ import type {
   AccountBalance,
   AgentPolicy,
   AgentPolicyUpdate,
+  AuthConfig,
+  CurrentUser,
   GuardrailViolation,
+  InboxView,
   MemoryCreate,
   MemoryRecord,
   MemoryUpdate,
@@ -115,6 +118,17 @@ function send<T>(
 export const api = {
   login: (email: string, password: string) =>
     send<TokenResponse>("POST", "/auth/login", { email, password }),
+  authConfig: () => request<AuthConfig>("/auth/config"),
+  nicknameLogin: (nickname: string) =>
+    send<TokenResponse>("POST", "/auth/nickname", { nickname }),
+  me: () => request<CurrentUser>("/auth/me"),
+  inbox: () => request<InboxView>("/inbox"),
+  stopRun: (runId: string, reason: string | null) =>
+    send<RunView>("POST", `/agent/runs/${runId}/stop`, { reason }),
+  steerRun: (runId: string, message: string) =>
+    send<RunView>("POST", `/agent/runs/${runId}/steer`, { message }),
+  operation: (operationId: string) =>
+    request<OperationRecord>(`/operations/${operationId}`),
   startRun: (instruction: string) =>
     send<RunView>("POST", "/agent/runs", { instruction }),
   runs: () => request<RunView[]>("/agent/runs"),

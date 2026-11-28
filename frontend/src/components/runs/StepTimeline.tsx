@@ -95,6 +95,20 @@ function toStep(
         label: "Stopped at a safety limit",
         detail: textOf(event, "limit"),
       };
+    case "steer_requested":
+      return {
+        key,
+        label: `${textOf(event, "actor")} steered the agent`,
+        detail: textOf(event, "message"),
+      };
+    case "steer_applied":
+      return { key, label: "The agent read the steer" };
+    case "run_stopped":
+      return {
+        key,
+        label: `Stopped by ${textOf(event, "actor")}`,
+        detail: textOf(event, "reason"),
+      };
     case "run_finished":
       return { key, label: "Run finished", detail: textOf(event, "summary") };
     default:

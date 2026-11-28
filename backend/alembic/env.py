@@ -18,6 +18,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.policy.models",
     "modules.payments.models",
     "modules.agent.models",
+    "modules.realtime.models",
 )
 AGENT_MODEL_MODULES = ("modules.memory.models",)
 

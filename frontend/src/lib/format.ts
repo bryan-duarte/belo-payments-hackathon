@@ -26,3 +26,32 @@ const timeFormatter = new Intl.DateTimeFormat("en-US", {
 export function formatTimestamp(isoTimestamp: string): string {
   return timeFormatter.format(new Date(isoTimestamp));
 }
+
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["second", 60],
+  ["minute", 60],
+  ["hour", 24],
+  ["day", 7],
+  ["week", 4.35],
+  ["month", 12],
+  ["year", Number.POSITIVE_INFINITY],
+];
+
+const relativeFormatter = new Intl.RelativeTimeFormat("en-US", {
+  numeric: "auto",
+  style: "short",
+});
+
+export function formatRelative(
+  isoTimestamp: string,
+  now: number = Date.now(),
+): string {
+  let elapsed = (new Date(isoTimestamp).getTime() - now) / 1000;
+  for (const [unit, unitsInNext] of RELATIVE_STEPS) {
+    if (Math.abs(elapsed) < unitsInNext) {
+      return relativeFormatter.format(Math.round(elapsed), unit);
+    }
+    elapsed /= unitsInNext;
+  }
+  return formatTimestamp(isoTimestamp);
+}

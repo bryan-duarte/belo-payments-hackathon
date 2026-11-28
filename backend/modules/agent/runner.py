@@ -8,10 +8,12 @@ from contracts.memory import MemoryRecord, RunMemoryInput
 from contracts.prompts import PromptId
 from core.logging_config import get_logger
 from modules.agent.agent import build_belo_agent, stream_agent
+from modules.agent.control import follow_run_controls
 from modules.agent.dependencies import AgentRunDependencies
-from modules.agent.events import RunEventRecorder
+from modules.agent.events import RunEventRecorder, control_channel
 from modules.agent.limits import AgentLimitHit, limit_explanation, limit_hit_for
-from modules.agent.state import RunState
+from modules.agent.state import RunState, StopRequest
+from modules.agent.steering import SteeringMiddleware
 from modules.agent.tools import BeloAgentTools
 
 logger = get_logger(__name__)
@@ -21,6 +23,7 @@ NO_REPLY_SUMMARY = "The agent finished without a summary."
 FINISHED_EVENT_TYPES = {
     RunStatus.COMPLETED: DomainEventType.RUN_COMPLETED,
     RunStatus.FAILED: DomainEventType.RUN_FAILED,
+    RunStatus.STOPPED: DomainEventType.RUN_STOPPED,
 }
 
 
@@ -29,6 +32,24 @@ async def run_execution(
 ) -> None:
     state = RunState(owner_id=owner_id, run_id=run_id, instruction=instruction)
     events = RunEventRecorder(run_id, deps.repository, deps.realtime)
+    controls = deps.realtime.subscribe(control_channel(run_id))
+    run_task = asyncio.current_task()
+    control_task = asyncio.create_task(follow_run_controls(controls, state, run_task))
+    try:
+        await _execute(state, events, deps)
+    except asyncio.CancelledError:
+        if state.stop_request is None:
+            raise
+        run_task.uncancel()
+        await _finalize_stopped(state, events, deps, state.stop_request)
+    finally:
+        control_task.cancel()
+        await asyncio.gather(control_task, return_exceptions=True)
+        await controls.aclose()
+
+
+async def _execute(state: RunState, events: RunEventRecorder, deps: AgentRunDependencies) -> None:
+    run_id, instruction = state.run_id, state.instruction
     run_deadline = asyncio.timeout(deps.limits.run_timeout_s)
     try:
         await deps.repository.mark_running(run_id)
@@ -41,6 +62,8 @@ async def run_execution(
         async with run_deadline:
             summary = await _run_agent(state, events, deps)
     except asyncio.CancelledError:
+        if state.stop_request is not None:
+            raise
         cancelled_summary = _failure_summary(state, None)
         await asyncio.shield(
             _finalize(state, events, deps, RunStatus.FAILED, cancelled_summary, None)
@@ -72,6 +95,7 @@ async def _run_agent(state: RunState, events: RunEventRecorder, deps: AgentRunDe
         ),
         checkpointer=deps.checkpointer,
         limits=deps.limits,
+        steering=SteeringMiddleware(state.steering, on_applied=events.steer_applied),
     )
     return await stream_agent(agent, state, events, deps.limits)
 
@@ -111,6 +135,7 @@ async def _finalize(
     summary: str,
     limit_hit: AgentLimitHit | None,
 ) -> None:
+    state.is_finishing = True
     await deps.repository.finish_run(
         state.run_id,
         status,
@@ -125,6 +150,21 @@ async def _finalize(
         await deps.events.publish(
             _run_event(state, event_type, summary, {"operation_id": operation_id})
         )
+
+
+async def _finalize_stopped(
+    state: RunState, events: RunEventRecorder, deps: AgentRunDependencies, stop: StopRequest
+) -> None:
+    await events.run_stopped(stop.actor, stop.reason)
+    await _finalize(state, events, deps, RunStatus.STOPPED, _stopped_summary(state, stop), None)
+
+
+def _stopped_summary(state: RunState, stop: StopRequest) -> str:
+    summary = f"Stopped by {stop.actor}"
+    summary += f": {stop.reason}" if stop.reason else "."
+    if state.operation is not None:
+        summary += f" Before the stop: {_operation_summary(state)}"
+    return summary
 
 
 def _run_event(

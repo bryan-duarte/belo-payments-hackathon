@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from contracts.auth import CurrentUser, LoginRequest, TokenResponse
+from contracts.auth import CurrentUser, LoginRequest, NicknameAccount, TokenResponse
 
 if TYPE_CHECKING:
     from modules.auth.service import AuthService
@@ -22,3 +22,9 @@ class AuthClient:
 
     async def ensure_user_with_password(self, email: str, password: str) -> CurrentUser:
         return await self._service.ensure_user_with_password(email, password)
+
+    async def ensure_nickname_user(self, nickname: str) -> NicknameAccount:
+        return await self._service.ensure_nickname_user(nickname)
+
+    def issue_token(self, user_id: UUID) -> TokenResponse:
+        return self._service.issue_token(user_id)

@@ -18,6 +18,10 @@ def run_channel(run_id: UUID) -> str:
     return f"run:{run_id}"
 
 
+def control_channel(run_id: UUID) -> str:
+    return f"control:run:{run_id}"
+
+
 class RunEventRecorder:
     def __init__(self, run_id: UUID, repository: AgentRepository, realtime: RealtimeClient) -> None:
         self._run_id = run_id
@@ -88,6 +92,15 @@ class RunEventRecorder:
 
     async def limit_exceeded(self, limit: str, threshold: float) -> None:
         await self._record(RunEventType.LIMIT_EXCEEDED, {"limit": limit, "threshold": threshold})
+
+    async def steer_requested(self, message: str, actor: str) -> None:
+        await self._record(RunEventType.STEER_REQUESTED, {"message": message, "actor": actor})
+
+    async def steer_applied(self, message: str) -> None:
+        await self._record(RunEventType.STEER_APPLIED, {"message": message})
+
+    async def run_stopped(self, actor: str, reason: str | None) -> None:
+        await self._record(RunEventType.RUN_STOPPED, {"actor": actor, "reason": reason})
 
     async def run_finished(self, status: RunStatus, summary: str) -> None:
         await self._record(RunEventType.RUN_FINISHED, {"status": status.value, "summary": summary})

@@ -14,11 +14,23 @@ class StartRunRequest(ApiModel):
     instruction: str = Field(min_length=3, max_length=2000)
 
 
+class StopRunRequest(ApiModel):
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class SteerRunRequest(ApiModel):
+    message: str = Field(min_length=2, max_length=1000)
+
+
 class RunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    STOPPED = "stopped"
+
+
+LIVE_RUN_STATUSES = frozenset({RunStatus.QUEUED, RunStatus.RUNNING})
 
 
 class RunEventType(StrEnum):
@@ -32,6 +44,9 @@ class RunEventType(StrEnum):
     OPERATION = "operation"
     AGENT_SUMMARY = "agent_summary"
     LIMIT_EXCEEDED = "limit_exceeded"
+    STEER_REQUESTED = "steer_requested"
+    STEER_APPLIED = "steer_applied"
+    RUN_STOPPED = "run_stopped"
     RUN_FINISHED = TERMINAL_RUN_EVENT
 
 
@@ -56,3 +71,14 @@ class RunView(ApiModel):
 class RunDetail(RunView):
     events: list[RunEvent]
     operation: OperationRecord | None
+
+
+class RunControlAction(StrEnum):
+    STOP = "stop"
+    STEER = "steer"
+
+
+class RunControlCommand(ApiModel):
+    action: RunControlAction
+    actor: str
+    message: str | None = None
