@@ -1,9 +1,25 @@
+import hashlib
+import hmac
 import re
+from datetime import UTC, datetime
+from pathlib import PurePath
+from typing import Any
+from urllib.parse import urlsplit
 
-from modules.whatsapp_gateway.errors import WhatsAppPhoneInvalidError
+import httpx
+
+from contracts.whatsapp import WhatsAppDocument
+from modules.whatsapp_gateway.errors import KapsoMediaError, WhatsAppPhoneInvalidError
 
 E164_PHONE = re.compile(r"^\+[1-9]\d{7,14}$")
 PHONE_FORMATTING_CHARACTERS = re.compile(r"[\s\-().]")
+SHA256_HEX_SIGNATURE = re.compile(r"^[a-f0-9]{64}$", re.IGNORECASE)
+DOCUMENT_MESSAGE_TYPE = "document"
+INBOUND_DIRECTION = "inbound"
+PDF_EXTENSION = ".pdf"
+PDF_MAGIC = b"%PDF-"
+SECURE_SCHEME = "https"
+KAPSO_HOST = "kapso.ai"
 
 
 def normalize_phone(raw_phone: str) -> str:
@@ -19,3 +35,100 @@ def normalize_user_phone(raw_phone: str) -> str:
     if not has_country_code:
         raise WhatsAppPhoneInvalidError(raw_phone)
     return normalize_phone(raw_phone)
+
+
+def signature_is_valid(secret: str, body: bytes, signature: str | None) -> bool:
+    is_well_formed = bool(secret) and bool(signature) and SHA256_HEX_SIGNATURE.fullmatch(signature)
+    if not is_well_formed:
+        return False
+    expected_signature = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected_signature, signature.lower())
+
+
+def message_payloads(webhook_body: object) -> list[dict[str, Any]]:
+    if not isinstance(webhook_body, dict):
+        return []
+    batched_payloads = webhook_body.get("data")
+    if isinstance(batched_payloads, list):
+        return [payload for payload in batched_payloads if isinstance(payload, dict)]
+    return [webhook_body]
+
+
+def message_type(payload: dict[str, Any]) -> str | None:
+    return _mapping(payload, "message").get("type")
+
+
+def document_event(payload: dict[str, Any]) -> WhatsAppDocument | None:
+    message = _mapping(payload, "message")
+    message_metadata = _mapping(message, "kapso")
+    conversation = _mapping(payload, "conversation")
+    document = _mapping(message, "document")
+    media_data = _mapping(message_metadata, "media_data")
+    is_inbound_document = (
+        message.get("type") == DOCUMENT_MESSAGE_TYPE
+        and message_metadata.get("direction") == INBOUND_DIRECTION
+    )
+    if not is_inbound_document:
+        return None
+    filename = str(document.get("filename") or media_data.get("filename") or "")
+    phone_number_id = payload.get("phone_number_id") or conversation.get("phone_number_id")
+    is_pdf = PurePath(filename).suffix.lower() == PDF_EXTENSION
+    has_routing_keys = bool(message.get("id")) and bool(phone_number_id)
+    if not (is_pdf and has_routing_keys):
+        return None
+    try:
+        sender_phone = normalize_phone(str(conversation.get("phone_number") or ""))
+    except WhatsAppPhoneInvalidError:
+        return None
+    return WhatsAppDocument(
+        message_id=str(message["id"]),
+        phone_number_id=str(phone_number_id),
+        sender_phone=sender_phone,
+        filename=filename,
+        caption=_caption(document, message_metadata),
+        media_url=message_metadata.get("media_url") or media_data.get("url"),
+        media_id=document.get("id"),
+        received_at=_received_at(message.get("timestamp")),
+    )
+
+
+def is_kapso_url(url: str) -> bool:
+    host = urlsplit(url).hostname or ""
+    return host == KAPSO_HOST or host.endswith(f".{KAPSO_HOST}")
+
+
+async def download_media(
+    http_client: httpx.AsyncClient, url: str, headers: dict[str, str], max_bytes: int
+) -> bytes:
+    if urlsplit(url).scheme != SECURE_SCHEME:
+        raise KapsoMediaError("media url is not https")
+    content = bytearray()
+    try:
+        async with http_client.stream("GET", url, headers=headers) as response:
+            response.raise_for_status()
+            async for chunk in response.aiter_bytes():
+                content.extend(chunk)
+                if len(content) > max_bytes:
+                    raise KapsoMediaError("media is larger than the limit")
+    except httpx.HTTPError as error:
+        raise KapsoMediaError("media download failed") from error
+    if not content.startswith(PDF_MAGIC):
+        raise KapsoMediaError("media is not a pdf")
+    return bytes(content)
+
+
+def _caption(document: dict[str, Any], message_metadata: dict[str, Any]) -> str:
+    type_data = _mapping(message_metadata, "message_type_data")
+    return str(document.get("caption") or type_data.get("caption") or "")
+
+
+def _received_at(unix_timestamp: object) -> datetime | None:
+    try:
+        return datetime.fromtimestamp(int(str(unix_timestamp)), tz=UTC)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _mapping(container: dict[str, Any], key: str) -> dict[str, Any]:
+    nested_value = container.get(key)
+    return nested_value if isinstance(nested_value, dict) else {}

@@ -18,6 +18,7 @@ def _service(pools: Pools) -> WhatsAppGatewayService:
     return WhatsAppGatewayService(
         WhatsAppPhonesRepository(pools.product.sessionmaker),
         KapsoSettings(sandbox_display_number=SANDBOX_DISPLAY_NUMBER),
+        max_document_bytes=1024,
     )
 
 

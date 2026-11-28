@@ -231,7 +231,9 @@ async def build_clients(
         webhooks=webhooks,
         whatsapp=WhatsAppClient(
             WhatsAppGatewayService(
-                WhatsAppPhonesRepository(pools.product.sessionmaker), settings.kapso
+                WhatsAppPhonesRepository(pools.product.sessionmaker),
+                settings.kapso,
+                settings.onboarding.max_pdf_bytes,
             )
         ),
     )

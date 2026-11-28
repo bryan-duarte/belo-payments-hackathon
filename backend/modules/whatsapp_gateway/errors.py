@@ -8,3 +8,11 @@ class WhatsAppPhoneInvalidError(WhatsAppError):
 
 class WhatsAppPhoneTakenError(WhatsAppError):
     pass
+
+
+class WhatsAppSignatureError(WhatsAppError):
+    pass
+
+
+class KapsoMediaError(WhatsAppError):
+    pass
