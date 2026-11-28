@@ -1,11 +1,13 @@
 from dataclasses import dataclass
 from datetime import timedelta
+from functools import partial
 
 from clients.accounts import AccountsClient
 from clients.agent import AgentClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
+from clients.demo_access import DemoAccessClient
 from clients.events import EventsClient
 from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
@@ -22,6 +24,7 @@ from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits,
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.cards import CardsService
+from modules.demo_access import DemoAccessService
 from modules.events import EventBusService
 from modules.guardrails import (
     GuardrailBackend,
@@ -40,11 +43,13 @@ from modules.realtime import (
     RealtimeBackend,
     RealtimeService,
 )
+from scripts.seed_demo_bank import seed_bank_for
 
 
 @dataclass(frozen=True)
 class Clients:
     auth: AuthClient
+    demo_access: DemoAccessClient
     llm: LlmGatewayClient
     prompts: PromptsClient
     guardrails: GuardrailsClient
@@ -62,7 +67,14 @@ class Clients:
 async def build_clients(
     settings: Settings, pools: Pools, checkpointers: Checkpointers, registry: ExecutionRegistry
 ) -> Clients:
-    auth_service = AuthService(UsersRepository(pools.product.sessionmaker), settings.jwt)
+    auth = AuthClient(AuthService(UsersRepository(pools.product.sessionmaker), settings.jwt))
+    demo_access = DemoAccessClient(
+        DemoAccessService(
+            settings.demo.open_signup,
+            auth,
+            seed_bank=partial(seed_bank_for, sessionmaker=pools.product.sessionmaker),
+        )
+    )
     belo_gateway = BeloGatewayClient(
         BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
     )
@@ -102,7 +114,8 @@ async def build_clients(
     )
     agent_service = AgentService(agent_dependencies, guardrails, registry)
     return Clients(
-        auth=AuthClient(auth_service),
+        auth=auth,
+        demo_access=demo_access,
         llm=llm,
         prompts=prompts,
         guardrails=guardrails,

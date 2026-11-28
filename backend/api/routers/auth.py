@@ -1,7 +1,13 @@
 from fastapi import APIRouter
 
 from api.deps import ClientsDep, CurrentUserDep
-from contracts.auth import CurrentUser, LoginRequest, TokenResponse
+from contracts.auth import (
+    AuthConfig,
+    CurrentUser,
+    LoginRequest,
+    NicknameLoginRequest,
+    TokenResponse,
+)
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -14,3 +20,13 @@ async def login(request: LoginRequest, clients: ClientsDep) -> TokenResponse:
 @auth_router.get("/me")
 async def me(user: CurrentUserDep) -> CurrentUser:
     return user
+
+
+@auth_router.get("/config")
+async def auth_config(clients: ClientsDep) -> AuthConfig:
+    return clients.demo_access.config()
+
+
+@auth_router.post("/nickname")
+async def nickname_login(request: NicknameLoginRequest, clients: ClientsDep) -> TokenResponse:
+    return await clients.demo_access.enter(request.nickname)
