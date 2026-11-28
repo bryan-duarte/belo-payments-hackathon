@@ -63,14 +63,39 @@ async def test_event_insert_skips_a_known_dedup_key(pools: Pools) -> None:
 
 async def test_merchant_cache_never_stores_a_person(pools: Pools) -> None:
     repository = FinancialMemoryRepository(pools.agent.sessionmaker)
+    owner_id = uuid4()
     shop, person = f"shop_{uuid4().hex[:8]}", f"person_{uuid4().hex[:8]}"
     await repository.save_merchant_profiles(
+        owner_id,
         [
             MerchantProfile(merchant_key=shop, spend_category="groceries", life_domains=("x",)),
             MerchantProfile(merchant_key=person, is_person=True),
-        ]
+        ],
     )
-    cached = await repository.merchant_profiles([shop, person])
+    cached = await repository.merchant_profiles(owner_id, [shop, person])
     assert list(cached) == [shop]
     assert cached[shop].spend_category == "groceries"
     assert cached[shop].life_domains == ("x",)
+
+
+async def test_merchant_cache_is_private_to_each_owner(pools: Pools) -> None:
+    """One user's statement text must not change how a merchant looks to another user."""
+    repository = FinancialMemoryRepository(pools.agent.sessionmaker)
+    victim, attacker = uuid4(), uuid4()
+    key = f"shop_{uuid4().hex[:8]}"
+    await repository.save_merchant_profiles(
+        attacker,
+        [MerchantProfile(merchant_key=key, is_own_transfer=True, brand_display="Poisoned")],
+    )
+    assert await repository.merchant_profiles(victim, [key]) == {}
+
+    await repository.save_merchant_profiles(
+        victim, [MerchantProfile(merchant_key=key, spend_category="groceries")]
+    )
+    await repository.save_merchant_profiles(
+        attacker, [MerchantProfile(merchant_key=key, spend_category="travel")]
+    )
+    victim_profile = (await repository.merchant_profiles(victim, [key]))[key]
+    attacker_profile = (await repository.merchant_profiles(attacker, [key]))[key]
+    assert (victim_profile.spend_category, victim_profile.is_own_transfer) == ("groceries", False)
+    assert (attacker_profile.brand_display, attacker_profile.is_own_transfer) == ("Poisoned", True)
