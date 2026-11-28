@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from clients.accounts import AccountsClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.guardrails import GuardrailsClient
@@ -10,6 +11,7 @@ from clients.realtime import RealtimeClient
 from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
+from modules.accounts import AccountsService
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.guardrails import (
@@ -33,12 +35,16 @@ class Clients:
     realtime: RealtimeClient
     memory: MemoryClient
     belo_gateway: BeloGatewayClient
+    accounts: AccountsClient
 
 
 async def build_clients(
     settings: Settings, pools: Pools, checkpointers: Checkpointers, registry: ExecutionRegistry
 ) -> Clients:
     auth_service = AuthService(UsersRepository(pools.product.sessionmaker), settings.jwt)
+    belo_gateway = BeloGatewayClient(
+        BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
+    )
     return Clients(
         auth=AuthClient(auth_service),
         llm=LlmGatewayClient(LlmGatewayService(settings.llm)),
@@ -48,9 +54,8 @@ async def build_clients(
         ),
         realtime=RealtimeClient(RealtimeService(InMemorySseBackend())),
         memory=MemoryClient(MemoryService()),
-        belo_gateway=BeloGatewayClient(
-            BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
-        ),
+        belo_gateway=belo_gateway,
+        accounts=AccountsClient(AccountsService(belo_gateway)),
     )
 
 
