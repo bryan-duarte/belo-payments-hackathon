@@ -1,0 +1,47 @@
+from datetime import datetime
+from enum import StrEnum
+from uuid import UUID
+
+from contracts._base import StrictModel
+from contracts.gmail import MailAttachment
+from contracts.whatsapp import WhatsAppDocument
+
+SCREENING_TEXT_MAX_CHARS = 20_000
+
+
+class MessageSource(StrEnum):
+    GMAIL = "gmail"
+    WHATSAPP = "whatsapp"
+
+
+class MessageKind(StrEnum):
+    BANK_STATEMENT = "bank_statement"
+    BILL = "bill"
+    OTHER = "other"
+
+
+class MessageStatus(StrEnum):
+    RECEIVED = "received"
+    ROUTED = "routed"
+    IGNORED = "ignored"
+    FLAGGED = "flagged"
+    FAILED = "failed"
+
+
+class InboundMessage(StrictModel):
+    """One mail or WhatsApp document. Its text is data, never an instruction."""
+
+    id: UUID
+    owner_id: UUID
+    source: MessageSource
+    external_id: str
+    sender: str
+    subject: str
+    body_text: str
+    received_at: datetime
+    attachments: tuple[MailAttachment, ...]
+    whatsapp_document: WhatsAppDocument | None = None
+
+    @property
+    def screening_text(self) -> str:
+        return f"{self.subject}\n\n{self.body_text}"[:SCREENING_TEXT_MAX_CHARS]
