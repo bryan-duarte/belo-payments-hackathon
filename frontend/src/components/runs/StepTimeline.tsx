@@ -29,30 +29,39 @@ function todoSummary(event: RunEvent): string {
     .join(" · ");
 }
 
-function finishedCallIds(events: RunEvent[]): Map<string, boolean> {
-  const outcomes = new Map<string, boolean>();
+function toolSuccessByCallId(events: RunEvent[]): Map<string, boolean> {
+  const toolSuccessByCall = new Map<string, boolean>();
   for (const event of events) {
     if (event.type === "tool_finished") {
-      outcomes.set(textOf(event, "call_id"), event.payload.ok === true);
+      toolSuccessByCall.set(
+        textOf(event, "call_id"),
+        event.payload.ok === true,
+      );
     }
   }
-  return outcomes;
+  return toolSuccessByCall;
 }
 
-function toolStep(event: RunEvent, outcomes: Map<string, boolean>): Step {
+function toolStep(
+  event: RunEvent,
+  toolSuccessByCall: Map<string, boolean>,
+): Step {
   const tool = textOf(event, "tool");
-  const outcome = outcomes.get(textOf(event, "call_id"));
-  const status =
-    outcome === undefined ? "working" : outcome ? "done" : "returned an error";
+  const toolSucceeded = toolSuccessByCall.get(textOf(event, "call_id"));
+  const isPending = toolSucceeded === undefined;
+  const status = toolSucceeded ? "done" : "returned an error";
   return {
     key: String(event.seq),
     label: TOOL_LABELS[tool] ?? tool,
-    detail: status,
-    isPending: outcome === undefined,
+    detail: isPending ? "working" : status,
+    isPending,
   };
 }
 
-function toStep(event: RunEvent, outcomes: Map<string, boolean>): Step | null {
+function toStep(
+  event: RunEvent,
+  toolSuccessByCall: Map<string, boolean>,
+): Step | null {
   const key = String(event.seq);
   switch (event.type) {
     case "run_started":
@@ -60,7 +69,7 @@ function toStep(event: RunEvent, outcomes: Map<string, boolean>): Step | null {
     case "todos":
       return { key, label: "Planned the steps", detail: todoSummary(event) };
     case "tool_started":
-      return toolStep(event, outcomes);
+      return toolStep(event, toolSuccessByCall);
     case "operation":
       return { key, label: "The rules engine decided" };
     case "agent_summary":
@@ -79,10 +88,10 @@ function toStep(event: RunEvent, outcomes: Map<string, boolean>): Step | null {
 }
 
 export function StepTimeline({ events }: { events: RunEvent[] }) {
-  const outcomes = finishedCallIds(events);
+  const toolSuccessByCall = toolSuccessByCallId(events);
   const steps = events
     .filter((event) => !HIDDEN_EVENTS.has(event.type))
-    .map((event) => toStep(event, outcomes))
+    .map((event) => toStep(event, toolSuccessByCall))
     .filter((step): step is Step => step !== null);
   return (
     <ol aria-live="polite" className="flex flex-col gap-3">

@@ -35,7 +35,6 @@ MILLISECONDS_PER_SECOND = 1000
 UNKNOWN_MODEL_NAME = "unknown"
 TOOL_ERROR_EVENT = "on_tool_error"
 TOOL_END_EVENTS = frozenset({"on_tool_end", TOOL_ERROR_EVENT})
-TOOL_ERROR_STATUS = "error"
 TOOL_ERROR_MARKER = '"error"'
 INSTRUCTION_CLOSING_TAG = "</instruction>"
 FILESYSTEM_TOOL_NAMES = frozenset(

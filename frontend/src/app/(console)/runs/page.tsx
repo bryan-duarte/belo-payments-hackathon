@@ -16,6 +16,7 @@ import { formatTimestamp } from "@/lib/format";
 import type { GuardrailViolation, RunView } from "@/lib/types";
 
 const MIN_INSTRUCTION_LENGTH = 3;
+const MAX_INSTRUCTION_LENGTH = 2000;
 const SKELETON_ROWS = [0, 1, 2];
 
 type StartFailure = { message: string; violations: GuardrailViolation[] };
@@ -117,7 +118,7 @@ export default function RunsPage() {
         <textarea
           id="instruction"
           rows={3}
-          maxLength={2000}
+          maxLength={MAX_INSTRUCTION_LENGTH}
           value={instruction}
           onChange={(event) => setInstruction(event.target.value)}
           placeholder="Pay 40 USD to Netflix"

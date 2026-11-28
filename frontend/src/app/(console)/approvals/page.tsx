@@ -13,6 +13,8 @@ import { OperationCard } from "@/components/runs/OperationCard";
 import { ApiError, api } from "@/lib/api";
 import type { AccountBalance, OperationRecord } from "@/lib/types";
 
+const MAX_NOTE_LENGTH = 500;
+
 type Decision = "approve" | "reject";
 
 function decisionErrorMessage(error: unknown): string {
@@ -61,7 +63,7 @@ function PendingOperation({
         </label>
         <input
           id={noteFieldId}
-          maxLength={500}
+          maxLength={MAX_NOTE_LENGTH}
           value={note}
           disabled={isBusy}
           onChange={(event) => setNote(event.target.value)}

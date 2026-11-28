@@ -9,9 +9,8 @@ from contracts.money import Currency
 from core.config import Settings
 from core.db import build_pools
 from core.logging_config import configure_logging, get_logger
-from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway.models import SimAccountRow, SimCardRow
-from scripts.seed_demo_user import DemoPasswordMissingError
+from scripts.seed_demo_user import ensure_demo_user
 
 logger = get_logger(__name__)
 
@@ -45,14 +44,9 @@ async def seed_bank_for(owner_id: UUID, sessionmaker: async_sessionmaker[AsyncSe
 
 
 async def seed_demo_bank(settings: Settings) -> None:
-    if settings.demo.user_password is None:
-        raise DemoPasswordMissingError("set BELO_DEMO__USER_PASSWORD to seed the demo bank")
     pools = build_pools(settings.db)
     try:
-        auth_service = AuthService(UsersRepository(pools.product.sessionmaker), settings.jwt)
-        demo_user = await auth_service.ensure_user_with_password(
-            settings.demo.user_email, settings.demo.user_password.get_secret_value()
-        )
+        demo_user = await ensure_demo_user(settings, pools.product.sessionmaker)
         await seed_bank_for(demo_user.user_id, pools.product.sessionmaker)
         logger.info("demo_bank_ready", user_id=str(demo_user.user_id))
     finally:

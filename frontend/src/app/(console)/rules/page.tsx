@@ -10,7 +10,12 @@ import {
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import { ApiError, api } from "@/lib/api";
-import type { AgentPolicy, Currency, CurrencyLimits } from "@/lib/types";
+import type {
+  AgentPolicy,
+  Currency,
+  CurrencyLimits,
+  OperationKind,
+} from "@/lib/types";
 
 const CURRENCIES: Currency[] = [
   "ARS",
@@ -21,6 +26,7 @@ const CURRENCIES: Currency[] = [
   "COP",
   "CLP",
 ];
+const PAYMENT_OPERATION: OperationKind = "payment";
 const DECIMAL_AMOUNT = /^\d+(\.\d{1,6})?$/;
 const EMPTY_LIMITS: CurrencyLimits = {
   per_operation_max: "0",
@@ -65,7 +71,9 @@ export default function RulesPage() {
       .then((activePolicy) => {
         setPolicy(activePolicy);
         setLimits(activePolicy.limits);
-        setPaymentsAllowed(activePolicy.allowed_operations.includes("payment"));
+        setPaymentsAllowed(
+          activePolicy.allowed_operations.includes(PAYMENT_OPERATION),
+        );
         setBlockedText(activePolicy.blocked_counterparties.join("\n"));
       })
       .catch(() => setError("Could not load your rules."));
@@ -80,6 +88,10 @@ export default function RulesPage() {
       ...current,
       [currency]: { ...(current[currency] ?? EMPTY_LIMITS), [field]: amount },
     }));
+  }
+
+  function addCurrency(currency: Currency) {
+    setLimits((current) => ({ ...current, [currency]: EMPTY_LIMITS }));
   }
 
   function removeCurrency(currency: Currency) {
@@ -99,7 +111,7 @@ export default function RulesPage() {
     setError(null);
     try {
       const updated = await api.updatePolicy({
-        allowed_operations: paymentsAllowed ? ["payment"] : [],
+        allowed_operations: paymentsAllowed ? [PAYMENT_OPERATION] : [],
         limits,
         blocked_counterparties: blockedList(blockedText),
       });
@@ -204,7 +216,7 @@ export default function RulesPage() {
               <button
                 key={currency}
                 type="button"
-                onClick={() => updateLimit(currency, "monthly_budget", "0")}
+                onClick={() => addCurrency(currency)}
                 className={GHOST_BUTTON_CLASS}
               >
                 Add {currency}

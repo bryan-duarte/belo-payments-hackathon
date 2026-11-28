@@ -1,0 +1,2 @@
+class DemoPasswordMissingError(Exception):
+    pass

@@ -197,6 +197,16 @@ class PaymentsService:
         evaluation = await self._policy.evaluate(decision_input)
         if evaluation.verdict is Verdict.EXECUTE:
             return await self._execute(operation, evaluation, policy, actor, note)
+        return await self._hold_or_block(operation, evaluation, policy, actor, note)
+
+    async def _hold_or_block(
+        self,
+        operation: OperationRecord,
+        evaluation: RuleEvaluation,
+        policy: AgentPolicy,
+        actor: DecisionActor,
+        note: str | None,
+    ) -> OperationRecord:
         draft = self._draft(operation, evaluation, policy, actor, note)
         settled = await self._repository.settle(
             operation, operation.status, VERDICT_STATUSES[evaluation.verdict], draft

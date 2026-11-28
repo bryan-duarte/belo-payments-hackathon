@@ -11,27 +11,22 @@ import { api } from "@/lib/api";
 import type { RunDetail } from "@/lib/types";
 import { useRunStream } from "@/lib/useRunStream";
 
+const RUN_LOAD_ERROR = "Could not load this run.";
+
 export function RunDetailView() {
   const { id: runId } = useParams<{ id: string }>();
   const { events, isDone, error: streamError } = useRunStream(runId);
   const [run, setRun] = useState<RunDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    api
-      .run(runId)
-      .then(setRun)
-      .catch(() => setLoadError("Could not load this run."));
-  }, [runId]);
-
   const streamStopped = isDone || streamError !== null;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: streamStopped triggers a re-fetch of the final run once the live stream ends
   useEffect(() => {
-    if (!streamStopped) return;
     api
       .run(runId)
       .then(setRun)
-      .catch(() => setLoadError("Could not load this run."));
+      .catch(() => setLoadError(RUN_LOAD_ERROR));
   }, [runId, streamStopped]);
 
   if (loadError) {
