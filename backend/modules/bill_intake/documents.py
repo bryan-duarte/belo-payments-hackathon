@@ -6,6 +6,9 @@ from clients.gmail import GmailClient
 from clients.whatsapp import WhatsAppClient
 from contracts.bill_intake import InboundMessage
 from contracts.gmail import MailAttachment
+from core.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 PDF_EXTENSION = ".pdf"
 PDF_MIME_TYPE = "application/pdf"
@@ -60,3 +63,14 @@ class MessageDocuments:
         if not content.startswith(PDF_MAGIC):
             return None
         return PdfDocument(content=content, filename=filename)
+
+    async def attachment_markdown(self, message: InboundMessage) -> str:
+        """The first PDF as markdown. Empty when there is none or it cannot be read."""
+        pdf = await self.first_pdf(message)
+        if pdf is None:
+            return ""
+        try:
+            return await self._parser.markdown(pdf.content, pdf.filename)
+        except Exception:
+            logger.warning("bill_attachment_unreadable", message_id=str(message.id), exc_info=True)
+            return ""

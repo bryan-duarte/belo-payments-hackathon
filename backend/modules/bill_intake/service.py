@@ -9,9 +9,12 @@ from clients.events import EventsClient
 from clients.financial_memory import FinancialMemoryClient
 from clients.gmail import GmailClient
 from clients.guardrails import GuardrailsClient
+from clients.llm import LlmGatewayClient
+from clients.prompts import PromptsClient
 from clients.statements import StatementsClient
 from clients.whatsapp import WhatsAppClient
 from contracts.bill_intake import InboundMessage, MessageKind, MessageSource, MessageStatus
+from contracts.calendar import CalendarItem
 from contracts.events import DomainEvent, DomainEventType
 from contracts.financial_memory import GenerationMode
 from contracts.gmail import MailAttachment, MailTriggerEvent
@@ -19,8 +22,11 @@ from contracts.statements import StatementSource, StatementStatus
 from contracts.whatsapp import WhatsAppDocument
 from core.background import ExecutionRegistry
 from core.logging_config import get_logger
+from core.money_format import format_money
+from modules.bill_intake import bill_extraction
 from modules.bill_intake.classify import classify
 from modules.bill_intake.documents import MessageDocuments
+from modules.bill_intake.errors import BillExtractionError
 from modules.bill_intake.repository import InboundMessagesRepository
 
 logger = get_logger(__name__)
@@ -29,6 +35,8 @@ PROCESSING_FAILED_ERROR = "processing failed"
 CONTENT_BLOCKED_REASON = "content check blocked the message"
 NO_PDF_ERROR = "no pdf attached"
 NO_BANK_ERROR = "the sender is not one of your banks"
+ATTACHMENT_BLOCKED_REASON = "content check blocked the attachment"
+EMBEDDED_INSTRUCTIONS_REASON = "the bill holds instructions for an AI"
 
 
 @dataclass(frozen=True)
@@ -42,6 +50,8 @@ class BillIntakeDependencies:
     statements: StatementsClient
     financial_memory: FinancialMemoryClient
     calendar: CalendarClient
+    llm: LlmGatewayClient
+    prompts: PromptsClient
     events: EventsClient
     registry: ExecutionRegistry
 
@@ -100,6 +110,8 @@ class BillIntakeService:
                 await self._ingest_statement(message, classification.bank_slug)
             case MessageKind.BANK_STATEMENT:
                 await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_BANK_ERROR)
+            case MessageKind.BILL:
+                await self._register_bill(message)
             case _:
                 await self._repository.mark(message.id, MessageStatus.IGNORED)
 
@@ -121,6 +133,29 @@ class BillIntakeService:
             await self._deps.financial_memory.generate(message.owner_id, GenerationMode.DAILY)
             await self._deps.calendar.plan(message.owner_id)
 
+    async def _register_bill(self, message: InboundMessage) -> None:
+        attachment_text = await self._deps.documents.attachment_markdown(message)
+        if attachment_text:
+            verdict = await self._deps.guardrails.check_content(attachment_text)
+            if not verdict.allowed:
+                await self._flag(message, ATTACHMENT_BLOCKED_REASON)
+                return
+        bill = await bill_extraction.extract_bill(
+            self._deps.llm, self._deps.prompts, message, attachment_text
+        )
+        if bill.embedded_instructions:
+            await self._flag(message, EMBEDDED_INSTRUCTIONS_REASON)
+            return
+        try:
+            draft = bill_extraction.bill_draft(message, bill)
+        except BillExtractionError as error:
+            await self._repository.mark(message.id, MessageStatus.FAILED, error=str(error))
+            return
+        profile = await self._deps.financial_memory.profile(message.owner_id)
+        item = await self._deps.calendar.upsert_bill(message.owner_id, draft, profile.salary_day)
+        await self._repository.mark(message.id, MessageStatus.ROUTED, result_ref=str(item.id))
+        await self._deps.events.publish(_bill_detected_event(message, item))
+
     async def _flag(self, message: InboundMessage, reason: str) -> None:
         await self._repository.mark(message.id, MessageStatus.FLAGGED, error=reason)
         logger.warning("inbound_message_flagged", message_id=str(message.id), reason=reason)
@@ -133,6 +168,21 @@ class BillIntakeService:
                 payload={"source": message.source.value, "reason": reason},
             )
         )
+
+
+def _bill_detected_event(message: InboundMessage, item: CalendarItem) -> DomainEvent:
+    amount = format_money(item.amount) if item.amount is not None else "a bill"
+    return DomainEvent(
+        type=DomainEventType.BILL_DETECTED,
+        owner_id=message.owner_id,
+        subject_id=item.id,
+        summary=f"{amount} to {item.payee}, due {item.due_date}",
+        payload={
+            "calendar_item_id": str(item.id),
+            "message_id": str(message.id),
+            "planned_date": item.planned_date.isoformat() if item.planned_date else None,
+        },
+    )
 
 
 def _mail_message(trigger_event: MailTriggerEvent) -> InboundMessage:

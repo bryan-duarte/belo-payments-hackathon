@@ -1,7 +1,6 @@
 from uuid import uuid4
 
 from contracts.bill_intake import MessageKind, MessageStatus
-from contracts.calendar import CalendarItemKind
 from contracts.events import DomainEventType
 from contracts.financial_memory import GenerationMode
 from contracts.statements import StatementSource
@@ -41,8 +40,7 @@ async def test_a_falabella_statement_mail_is_ingested_and_replanned(pools: Pools
     assert stored.result_ref is not None
     assert harness.statements.ingested == [("falabella", "cmr.pdf", StatementSource.GMAIL)]
     assert harness.memory.generated == [GenerationMode.DAILY]
-    planned = await harness.calendar.plan(owner_id)
-    assert CalendarItemKind.SUBSCRIPTION in {item.kind for item in planned}
+    assert harness.calendar.plans == 1
 
 
 async def test_a_statement_from_an_unknown_sender_is_ignored(pools: Pools) -> None:

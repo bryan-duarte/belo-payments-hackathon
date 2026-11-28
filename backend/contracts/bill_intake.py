@@ -1,9 +1,13 @@
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
 
+from pydantic import Field
+
 from contracts._base import StrictModel
 from contracts.gmail import MailAttachment
+from contracts.statements import LlmExtraction
 from contracts.whatsapp import WhatsAppDocument
 
 SCREENING_TEXT_MAX_CHARS = 20_000
@@ -45,3 +49,23 @@ class InboundMessage(StrictModel):
     @property
     def screening_text(self) -> str:
         return f"{self.subject}\n\n{self.body_text}"[:SCREENING_TEXT_MAX_CHARS]
+
+
+class FieldEvidence(LlmExtraction):
+    field: str
+    quote: str
+    confidence: float = 0.0
+
+
+class BillExtraction(LlmExtraction):
+    """A subset of the Blinka PaymentCandidateBase. Lax: it is the model's own answer."""
+
+    payee_name: str | None = None
+    amount: Decimal | None = None
+    currency: str | None = None
+    due_date: date | None = None
+    invoice_number: str | None = None
+    service_account_id: str | None = None
+    description: str | None = None
+    embedded_instructions: list[str] = Field(default_factory=list)
+    evidence: list[FieldEvidence] = Field(default_factory=list)

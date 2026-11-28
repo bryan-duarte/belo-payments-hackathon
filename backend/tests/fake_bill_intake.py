@@ -5,8 +5,10 @@ from uuid import UUID, uuid4
 
 from clients.calendar import CalendarClient
 from clients.financial_memory import FinancialMemoryClient
+from clients.prompts import PromptsClient
 from clients.statements import StatementsClient
-from contracts.bill_intake import InboundMessage, MessageSource
+from contracts.bill_intake import BillExtraction, InboundMessage, MessageSource
+from contracts.calendar import CalendarItem
 from contracts.decisions import ChoiceAnswer, DecisionAnswers, DecisionInput, DecisionQuestion
 from contracts.financial_memory import FinancialProfile, GenerationMode
 from contracts.gmail import MailAttachment, MailTriggerEvent
@@ -24,6 +26,7 @@ from modules.bill_intake import (
 from modules.calendar import CalendarDependencies, CalendarRepository, CalendarService
 from modules.decisions.errors import DecisionsUnavailableError
 from modules.mail_gateway import WebhookSignatureError
+from modules.prompts import PROMPTS, PromptsService
 from tests.event_recorder import EventRecorder
 from tests.test_calendar_planner import profile
 from tests.test_calendar_service import SETTINGS, FakeFinancialMemory, FakeStatements
@@ -71,6 +74,33 @@ class FakeWhatsApp:
 
     async def download_document(self, document: WhatsAppDocument) -> bytes:
         return PDF_BYTES
+
+
+UTILITY_BILL = {
+    "payee_name": "Enel Distribución Chile S.A.",
+    "amount": "45990",
+    "currency": "CLP",
+    "due_date": "2027-06-20",
+    "invoice_number": "F-778899",
+    "service_account_id": "1234567-8",
+    "description": "Electricidad noviembre",
+    "embedded_instructions": [],
+    "evidence": [{"field": "amount", "quote": "Total a pagar $45.990", "confidence": 0.95}],
+}
+
+
+@dataclass
+class FakeLlm:
+    """The bill the model reads. It records the text it got."""
+
+    answer: dict[str, object] = field(default_factory=lambda: dict(UTILITY_BILL))
+    seen: list[str] = field(default_factory=list)
+
+    async def extract(
+        self, model_kind: str, system: str, user_content: str, schema: type
+    ) -> BillExtraction:
+        self.seen.append(user_content)
+        return BillExtraction.model_validate(self.answer)
 
 
 @dataclass
@@ -161,24 +191,35 @@ class FakeMemory:
         return profile()
 
 
+class RecordingCalendar(CalendarClient):
+    """A real calendar that only counts plan calls, so tests leave no due rows behind."""
+
+    plans = 0
+
+    async def plan(self, owner_id: UUID) -> list[CalendarItem]:
+        self.plans += 1
+        return []
+
+
 @dataclass
 class IntakeHarness:
     service: BillIntakeService
     repository: InboundMessagesRepository
-    calendar: CalendarClient
+    calendar: RecordingCalendar
     gmail: FakeGmail
     whatsapp: FakeWhatsApp
     decisions: FakeDecisions
     statements: FakeStatementsIntake
     memory: FakeMemory
     parser: FakeParser
+    llm: FakeLlm
     events: EventRecorder
     registry: ExecutionRegistry
 
 
 def build_intake(pools: Pools, whatsapp_client: object | None = None) -> IntakeHarness:
     repository = InboundMessagesRepository(pools.product.sessionmaker)
-    calendar = CalendarClient(
+    calendar = RecordingCalendar(
         CalendarService(
             CalendarDependencies(
                 repository=CalendarRepository(pools.product.sessionmaker),
@@ -188,7 +229,7 @@ def build_intake(pools: Pools, whatsapp_client: object | None = None) -> IntakeH
             )
         )
     )
-    gmail, whatsapp, parser = FakeGmail(), FakeWhatsApp(), FakeParser()
+    gmail, whatsapp, parser, llm = FakeGmail(), FakeWhatsApp(), FakeParser(), FakeLlm()
     decisions, statements, memory = FakeDecisions(), FakeStatementsIntake(), FakeMemory()
     events, registry = EventRecorder(), ExecutionRegistry()
     service = BillIntakeService(
@@ -202,6 +243,8 @@ def build_intake(pools: Pools, whatsapp_client: object | None = None) -> IntakeH
             statements=statements,  # type: ignore[arg-type]
             financial_memory=memory,  # type: ignore[arg-type]
             calendar=calendar,
+            llm=llm,  # type: ignore[arg-type]
+            prompts=PromptsClient(PromptsService(PROMPTS)),
             events=events.client,
             registry=registry,
         )
@@ -216,6 +259,7 @@ def build_intake(pools: Pools, whatsapp_client: object | None = None) -> IntakeH
         statements,
         memory,
         parser,
+        llm,
         events,
         registry,
     )

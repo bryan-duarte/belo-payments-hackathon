@@ -343,6 +343,8 @@ async def build_clients(
                 statements=statements,
                 financial_memory=financial_memory,
                 calendar=calendar,
+                llm=llm,
+                prompts=prompts,
                 events=events,
                 registry=registry,
             )
