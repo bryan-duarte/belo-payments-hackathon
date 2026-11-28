@@ -13,6 +13,7 @@ from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
+from clients.statements import StatementsClient
 from core.config import TavilySettings
 from modules.agent.limits import AgentRunLimits
 from modules.agent.mcp_tools import McpClientFactory, http_mcp_client
@@ -33,7 +34,9 @@ class AgentRunDependencies:
     financial_memory: FinancialMemoryClient
     calendar: CalendarClient
     gmail: GmailClient
+    statements: StatementsClient
     checkpointer: BaseCheckpointSaver | None
     limits: AgentRunLimits
     tavily: TavilySettings
+    belo_console_url: str
     mcp_client: McpClientFactory = http_mcp_client

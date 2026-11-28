@@ -1,3 +1,4 @@
+from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -8,6 +9,12 @@ from modules.agent.errors import RunNotFoundError
 from modules.agent.models import AgentRunEventRow, AgentRunRow
 
 UNFINISHED_STATUSES = (RunStatus.QUEUED.value, RunStatus.RUNNING.value)
+
+
+class SweptRun(NamedTuple):
+    id: UUID
+    owner_id: UUID
+    calendar_item_id: UUID | None
 
 
 class AgentRepository:
@@ -106,24 +113,24 @@ class AgentRepository:
             rows = (await session.scalars(statement)).all()
         return [_to_event(row) for row in rows]
 
-    async def fail_unfinished_runs(self, summary: str) -> list[UUID]:
+    async def fail_unfinished_runs(self, summary: str) -> list[SweptRun]:
         statement = (
             update(AgentRunRow)
             .where(AgentRunRow.status.in_(UNFINISHED_STATUSES))
             .values(status=RunStatus.FAILED.value, summary=summary, updated_at=func.now())
-            .returning(AgentRunRow.id)
+            .returning(AgentRunRow.id, AgentRunRow.owner_id, AgentRunRow.calendar_item_id)
         )
         async with self._sessionmaker() as session, session.begin():
-            swept_ids = list((await session.scalars(statement)).all())
+            swept_runs = [SweptRun(*row) for row in (await session.execute(statement)).all()]
             session.add_all(
                 AgentRunEventRow(
-                    run_id=swept_id,
+                    run_id=swept_run.id,
                     type=RunEventType.RUN_FINISHED.value,
                     payload={"status": RunStatus.FAILED.value, "summary": summary},
                 )
-                for swept_id in swept_ids
+                for swept_run in swept_runs
             )
-        return swept_ids
+        return swept_runs
 
     async def _update_run(self, run_id: UUID, **values: object) -> None:
         statement = (

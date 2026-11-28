@@ -7,6 +7,7 @@ from langchain_core.tools import BaseTool, StructuredTool
 from contracts.agent import RunPurpose
 from contracts.gmail import McpEndpoint
 from core.logging_config import get_logger
+from modules.agent.bill_tools import BillOrderTools
 from modules.agent.dependencies import AgentRunDependencies
 from modules.agent.events import RunEventRecorder
 from modules.agent.mcp_tools import open_mcp_tools, tavily_endpoint, track_source_urls
@@ -43,8 +44,8 @@ async def toolset_for(
             async with open_mcp_tools(endpoints, deps.mcp_client) as remote:
                 searched = [_tracked(tool, state) for tool in remote]
                 yield _toolset(profile + [findings_tool(state, deps, events)] + searched)
-        case _:
-            raise ValueError(f"no toolset for the {purpose.value} purpose")
+        case RunPurpose.BILL_ORDER:
+            yield _toolset(profile + BillOrderTools(state, deps, events).as_tools())
 
 
 async def _research_endpoints(state: RunState, deps: AgentRunDependencies) -> list[McpEndpoint]:

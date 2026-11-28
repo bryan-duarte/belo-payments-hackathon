@@ -54,6 +54,7 @@ class RunEventType(StrEnum):
     STEER_APPLIED = "steer_applied"
     RUN_STOPPED = "run_stopped"
     FINDINGS_RECORDED = "findings_recorded"
+    BELO_ORDER_PREPARED = "belo_order_prepared"
     RUN_FINISHED = TERMINAL_RUN_EVENT
 
 

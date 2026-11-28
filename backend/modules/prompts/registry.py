@@ -1,5 +1,6 @@
 from modules.prompts.base import Prompt
 from modules.prompts.belo_agent import BeloAgentPrompt
+from modules.prompts.bill_order_agent import BillOrderAgentPrompt
 from modules.prompts.financial_episodic import FinancialEpisodicPrompt
 from modules.prompts.financial_semantic import FinancialSemanticPrompt
 from modules.prompts.memory_extractor import MemoryExtractorPrompt
@@ -15,4 +16,5 @@ PROMPTS: tuple[Prompt, ...] = (
     FinancialSemanticPrompt(),
     FinancialEpisodicPrompt(),
     ResearchAgentPrompt(),
+    BillOrderAgentPrompt(),
 )

@@ -3,6 +3,7 @@ import dataclasses
 import json
 from collections.abc import AsyncIterator, Coroutine
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 import fastmcp
@@ -13,15 +14,18 @@ from pydantic import SecretStr
 from clients.agent import AgentClient
 from clients.guardrails import GuardrailsClient
 from contracts.agent import RunEventType, RunPurpose, RunStatus
-from contracts.calendar import CalendarItemDraft, CalendarItemKind
+from contracts.calendar import BillDraft, CalendarItemDraft, CalendarItemKind, CalendarItemStatus
 from contracts.gmail import McpEndpoint
+from contracts.money import Currency, Money
 from core.background import ExecutionRegistry
 from core.config import DbSettings, GuardrailsSettings, TavilySettings
 from core.db import Checkpointers, Pools
-from modules.agent import AgentRunLimits, AgentService
+from modules.agent import AgentRunLimits, AgentService, RunEventRecorder
+from modules.agent.bill_tools import BillOrderTools
 from modules.agent.limits import limits_for
 from modules.agent.mcp_tools import open_mcp_tools
 from modules.agent.runner import run_execution
+from modules.agent.state import RunState
 from modules.calendar import CalendarRepository
 from modules.guardrails import GuardrailsService, PassThroughBackend
 from tests.scripted_model import ScriptedChatModel, tool_turn
@@ -215,3 +219,121 @@ async def test_a_server_that_fails_to_open_is_skipped() -> None:
     ]
     async with open_mcp_tools(endpoints, client) as tools:
         assert [tool.name for tool in tools] == ["tavily_search"]
+
+
+def _bill(payee: str, amount: str, due: date, fingerprint: str) -> BillDraft:
+    return BillDraft(
+        payee=payee,
+        amount=Money(amount=Decimal(amount), currency=Currency.USD),
+        due_date=due,
+        reference="INV-7",
+        source_ref=fingerprint,
+        fingerprint=fingerprint,
+        details={},
+    )
+
+
+def _bill_tools(deps, owner_id: UUID, item_id: UUID) -> BillOrderTools:
+    state = RunState(
+        owner_id=owner_id,
+        run_id=uuid4(),
+        instruction="Pay the bill",
+        purpose=RunPurpose.BILL_ORDER,
+        calendar_item_id=item_id,
+    )
+    return BillOrderTools(
+        state, deps, RunEventRecorder(state.run_id, deps.repository, deps.realtime)
+    )
+
+
+async def test_a_second_bill_with_the_same_payee_and_amount_fails_the_duplicate_check(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    deps = _dependencies(pools, checkpointers, _reply(""))
+    due = date.today() + timedelta(days=10)
+    first = await deps.calendar.upsert_bill(owner_id, _bill("Enel", "50.00", due, "bill#1"), None)
+    await deps.calendar.mark_paid(owner_id, first.id)
+    second = await deps.calendar.upsert_bill(owner_id, _bill("ENEL", "50.10", due, "bill#2"), None)
+    outcome = json.loads(await _bill_tools(deps, owner_id, second.id).check_bill())
+    duplicate = next(check for check in outcome["checks"] if check["id"] == "duplicate")
+    assert duplicate["result"] == "fail"
+    assert outcome["final"] is True
+
+
+async def test_the_order_needs_a_passed_check(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    deps = _dependencies(pools, checkpointers, _reply(""))
+    due = date.today() + timedelta(days=10)
+    bill = await deps.calendar.upsert_bill(owner_id, _bill("Aguas", "20", due, "bill#a"), None)
+    tools = _bill_tools(deps, owner_id, bill.id)
+    refused = json.loads(await tools.prepare_belo_order(""))
+    assert refused["next_tool"] == "check_bill"
+    assert (await deps.calendar.item(owner_id, bill.id)).order is None
+
+
+def _bill_order_script() -> ScriptedChatModel:
+    return ScriptedChatModel(
+        messages=iter(
+            [
+                tool_turn(("get_bill", {})),
+                tool_turn(("check_bill", {})),
+                tool_turn(("prepare_belo_order", {"notes": ""})),
+                AIMessage(content="Your Enel order for 50 USD is ready to pay in Belo."),
+            ]
+        )
+    )
+
+
+async def test_a_bill_order_run_stores_the_order_from_the_item(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    agent, registry = _agent(pools, checkpointers, _bill_order_script())
+    calendar, _ = calendar_service(pools)
+    calendar.bind_launcher(agent)
+    due = date.today() + timedelta(days=10)
+    bill = await calendar.upsert_bill(owner_id, _bill("Enel", "50.00", due, "bill#run"), None)
+    run_id = await calendar.run_now(owner_id, bill.id)
+    await registry.settle()
+    stored = await calendar.item(owner_id, bill.id)
+    run = await agent.get_run(owner_id, run_id)
+    [prepared] = [e.payload for e in run.events if e.type is RunEventType.BELO_ORDER_PREPARED]
+    assert run.status is RunStatus.COMPLETED
+    assert stored.status is CalendarItemStatus.AWAITING_PAYMENT
+    assert stored.order is not None
+    assert (stored.order.payee, stored.order.amount, stored.order.pay_by) == (
+        "Enel",
+        bill.amount,
+        due,
+    )
+    assert prepared["order"]["reference"] == "INV-7"
+
+
+async def test_a_failed_bill_order_run_marks_the_item_failed(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    agent, registry = _agent(pools, checkpointers, ScriptedChatModel(messages=iter([])))
+    calendar, _ = calendar_service(pools)
+    calendar.bind_launcher(agent)
+    due = date.today() + timedelta(days=10)
+    bill = await calendar.upsert_bill(owner_id, _bill("Enel", "50", due, "bill#fail"), None)
+    run_id = await calendar.run_now(owner_id, bill.id)
+    await registry.settle()
+    stored = await calendar.item(owner_id, bill.id)
+    assert (await agent.get_run(owner_id, run_id)).status is RunStatus.FAILED
+    assert (stored.status, stored.last_run_id) == (CalendarItemStatus.FAILED, run_id)
+
+
+async def test_a_restart_frees_the_item_of_a_swept_run(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    agent, _ = _agent(pools, checkpointers, _reply(""))
+    deps = _dependencies(pools, checkpointers, _reply(""))
+    calendar, repository = calendar_service(pools)
+    due = date.today() + timedelta(days=10)
+    bill = await calendar.upsert_bill(owner_id, _bill("Enel", "50", due, "bill#swept"), None)
+    await repository.change(owner_id, bill.id, status=CalendarItemStatus.RUNNING.value)
+    run = await deps.repository.create_run(owner_id, "Pay", RunPurpose.BILL_ORDER, bill.id)
+    await deps.repository.mark_running(run.id)
+    await agent.sweep_orphans()
+    assert (await calendar.item(owner_id, bill.id)).status is CalendarItemStatus.FAILED

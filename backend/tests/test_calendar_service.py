@@ -30,6 +30,9 @@ class FakeFinancialMemory:
     async def profile(self, owner_id: UUID):
         return profile()
 
+    async def facts(self, owner_id: UUID):
+        return profile().facts
+
 
 class FakeStatements:
     def __init__(self) -> None:

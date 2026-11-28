@@ -146,10 +146,15 @@ class AgentService:
         return _replay_then_follow(stored_events, subscription)
 
     async def sweep_orphans(self) -> int:
-        swept_run_ids = await self._repository.fail_unfinished_runs(RESTART_SUMMARY)
-        if swept_run_ids:
-            logger.warning("agent_runs_swept", count=len(swept_run_ids))
-        return len(swept_run_ids)
+        swept_runs = await self._repository.fail_unfinished_runs(RESTART_SUMMARY)
+        if swept_runs:
+            logger.warning("agent_runs_swept", count=len(swept_runs))
+        for run in swept_runs:
+            if run.calendar_item_id is not None:
+                await self._deps.calendar.finish_run(
+                    run.owner_id, run.calendar_item_id, run.id, failed=True
+                )
+        return len(swept_runs)
 
 
 def calendar_run_purpose(item: CalendarItem) -> RunPurpose:

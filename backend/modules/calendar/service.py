@@ -76,6 +76,9 @@ class CalendarService:
         entries = project(items, start, end, self._settings.timezone)
         return CalendarWindow(start=start, end=end, entries=entries)
 
+    async def items(self, owner_id: UUID) -> list[CalendarItem]:
+        return await self._repository.items(owner_id)
+
     async def item(self, owner_id: UUID, item_id: UUID) -> CalendarItem:
         return await self._repository.get(owner_id, item_id)
 

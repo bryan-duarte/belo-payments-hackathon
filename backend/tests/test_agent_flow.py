@@ -41,6 +41,7 @@ from tests.scripted_model import ScriptedChatModel, ScriptedLlmGateway, payment_
 from tests.test_calendar_service import FakeFinancialMemory
 from tests.test_calendar_service import _service as calendar_service
 
+BELO_CONSOLE_URL = "http://localhost:3000"
 TEST_LIMITS = AgentRunLimits(run_timeout_s=30, max_tool_calls=15, max_model_calls=15)
 
 
@@ -95,9 +96,11 @@ def _dependencies(
         financial_memory=FinancialMemoryClient(FakeFinancialMemory()),  # type: ignore[arg-type]
         calendar=CalendarClient(calendar_service(pools)[0]),
         gmail=GmailClient(DisconnectedGmail()),  # type: ignore[arg-type]
+        statements=statements_client(),
         checkpointer=checkpointers.agent,
         limits=TEST_LIMITS,
         tavily=TavilySettings(api_key=None),
+        belo_console_url=BELO_CONSOLE_URL,
     )
 
 

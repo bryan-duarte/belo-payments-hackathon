@@ -34,6 +34,7 @@ FINISHED_EVENT_TYPES = {
 PROMPT_BY_PURPOSE = {
     RunPurpose.CHAT: PromptId.BELO_AGENT,
     RunPurpose.RESEARCH: PromptId.RESEARCH_AGENT,
+    RunPurpose.BILL_ORDER: PromptId.BILL_ORDER_AGENT,
 }
 
 
@@ -175,6 +176,17 @@ async def _finalize(
         await deps.events.publish(
             _run_event(state, event_type, summary, {"operation_id": operation_id})
         )
+    await _finish_calendar_item(state, deps, failed=status is not RunStatus.COMPLETED)
+
+
+async def _finish_calendar_item(state: RunState, deps: AgentRunDependencies, failed: bool) -> None:
+    """Every finished run frees its item, so a bill never stays in `running`."""
+    if state.calendar_item_id is None:
+        return
+    try:
+        await deps.calendar.finish_run(state.owner_id, state.calendar_item_id, state.run_id, failed)
+    except Exception:
+        logger.exception("calendar_finish_failed", run_id=str(state.run_id))
 
 
 async def _finalize_stopped(
