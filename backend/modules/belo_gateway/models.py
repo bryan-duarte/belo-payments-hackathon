@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Index, Numeric, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import ProductBase
@@ -42,6 +42,7 @@ class SimCardRow(ProductBase):
 
 class SimTransferRow(ProductBase):
     __tablename__ = "sim_transfers"
+    __table_args__ = (Index("ix_sim_transfers_owner_created", "owner_id", "created_at"),)
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     owner_id: Mapped[UUID] = mapped_column(index=True)
@@ -49,6 +50,8 @@ class SimTransferRow(ProductBase):
     counterparty: Mapped[str]
     amount: Mapped[Decimal] = money_column()
     currency: Mapped[str]
+    direction: Mapped[str] = mapped_column(default="debit", server_default="debit")
+    category: Mapped[str | None]
     balance_after: Mapped[Decimal] = money_column()
     reference: Mapped[str] = mapped_column(unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

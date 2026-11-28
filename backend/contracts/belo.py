@@ -35,6 +35,22 @@ class TransferReceipt(StrictModel):
     executed_at: datetime
 
 
+class TransactionDirection(StrEnum):
+    DEBIT = "debit"
+    CREDIT = "credit"
+
+
+class BeloTransaction(StrictModel):
+    transaction_id: str
+    account_id: str
+    counterparty: str
+    direction: TransactionDirection
+    amount: Money
+    category: str | None
+    balance_after: Decimal
+    executed_at: datetime
+
+
 class TransferFailure(StrEnum):
     INSUFFICIENT_FUNDS = "insufficient_funds"
     ACCOUNT_NOT_FOUND = "account_not_found"
