@@ -23,7 +23,6 @@ from modules.agent.events import RunEventRecorder, ThinkingBuffer
 from modules.agent.limits import AgentRunLimits
 from modules.agent.state import RunState
 from modules.agent.steering import SteeringMiddleware
-from modules.agent.tools import BELO_TOOL_NAMES
 
 BELO_AGENT_GRAPH_NAME = "belo_agent"
 BELO_MODEL_PROVIDER = "anthropic"
@@ -89,7 +88,11 @@ def instruction_message(instruction: str) -> str:
 
 
 async def stream_agent(
-    agent: CompiledStateGraph, state: RunState, events: RunEventRecorder, limits: AgentRunLimits
+    agent: CompiledStateGraph,
+    state: RunState,
+    events: RunEventRecorder,
+    limits: AgentRunLimits,
+    tool_names: frozenset[str],
 ) -> str:
     thinking = ThinkingBuffer(events)
     tool_started_at: dict[str, float] = {}
@@ -111,11 +114,11 @@ async def stream_agent(
         elif event_kind == "on_tool_start" and event_name == WRITE_TODOS_TOOL:
             await thinking.flush()
             await events.todos(event["data"]["input"].get("todos", []))
-        elif event_kind == "on_tool_start" and event_name in BELO_TOOL_NAMES:
+        elif event_kind == "on_tool_start" and event_name in tool_names:
             await thinking.flush()
             tool_started_at[event["run_id"]] = monotonic()
             await events.tool_started(event_name, call_id=event["run_id"])
-        elif event_kind in TOOL_END_EVENTS and event_name in BELO_TOOL_NAMES:
+        elif event_kind in TOOL_END_EVENTS and event_name in tool_names:
             await _record_tool_end(event, events, tool_started_at.pop(event["run_id"], None))
     await thinking.flush()
     if final_text:

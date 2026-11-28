@@ -206,6 +206,29 @@ async def build_clients(
         memory,
     )
     payments = PaymentsClient(payments_service)
+    financial_memory = FinancialMemoryClient(
+        FinancialMemoryService(
+            FinancialMemoryDependencies(
+                repository=FinancialMemoryRepository(pools.agent.sessionmaker),
+                statements=statements,
+                decisions=decisions,
+                llm=llm,
+                prompts=prompts,
+                memory=memory,
+                events=events,
+            )
+        )
+    )
+    calendar = CalendarClient(
+        CalendarService(
+            CalendarDependencies(
+                repository=CalendarRepository(pools.product.sessionmaker),
+                financial_memory=financial_memory,
+                statements=statements,
+                settings=settings.calendar,
+            )
+        )
+    )
     agent_dependencies = AgentRunDependencies(
         repository=AgentRepository(pools.product.sessionmaker),
         realtime=realtime,
@@ -216,6 +239,7 @@ async def build_clients(
         accounts=accounts,
         policy=policy,
         memory=memory,
+        financial_memory=financial_memory,
         checkpointer=checkpointers.agent,
         limits=AgentRunLimits(
             run_timeout_s=settings.agent.run_timeout_s,
@@ -252,29 +276,6 @@ async def build_clients(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
     events.subscribe("webhooks", webhooks.handle_event)
-    financial_memory = FinancialMemoryClient(
-        FinancialMemoryService(
-            FinancialMemoryDependencies(
-                repository=FinancialMemoryRepository(pools.agent.sessionmaker),
-                statements=statements,
-                decisions=decisions,
-                llm=llm,
-                prompts=prompts,
-                memory=memory,
-                events=events,
-            )
-        )
-    )
-    calendar = CalendarClient(
-        CalendarService(
-            CalendarDependencies(
-                repository=CalendarRepository(pools.product.sessionmaker),
-                financial_memory=financial_memory,
-                statements=statements,
-                settings=settings.calendar,
-            )
-        )
-    )
     calendar.bind_launcher(agent)
     return Clients(
         auth=auth,
