@@ -1,7 +1,7 @@
 """add onboarding
 
 Revision ID: 17feba4a6bae
-Revises: 7439d986f514
+Revises: 66a58f0ef9ac
 Create Date: 2026-11-28 17:27:13.437994
 
 """
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "17feba4a6bae"
-down_revision: str | Sequence[str] | None = "7439d986f514"
+down_revision: str | Sequence[str] | None = "66a58f0ef9ac"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
