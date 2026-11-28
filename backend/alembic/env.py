@@ -17,6 +17,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.auth.models",
     "modules.belo_gateway.models",
     "modules.mail_gateway.models",
+    "modules.statements.models",
     "modules.policy.models",
     "modules.payments.models",
     "modules.agent.models",

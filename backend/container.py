@@ -26,6 +26,7 @@ from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
+from clients.statements import StatementsClient
 from clients.webhooks import WebhooksClient
 from clients.whatsapp import WhatsAppClient
 from core.background import ExecutionRegistry
@@ -86,6 +87,12 @@ from modules.realtime import (
     RealtimeBackend,
     RealtimeService,
 )
+from modules.statements import (
+    FirecrawlParser,
+    StatementsDependencies,
+    StatementsRepository,
+    StatementsService,
+)
 from modules.webhooks import WebhooksRepository, WebhooksService
 from modules.whatsapp_gateway import WhatsAppGatewayService, WhatsAppPhonesRepository
 from scripts.seed_demo_bank import seed_bank_for
@@ -117,6 +124,7 @@ class Clients:
     webhooks: WebhooksClient
     whatsapp: WhatsAppClient
     gmail: GmailClient
+    statements: StatementsClient
 
 
 async def build_clients(
@@ -209,6 +217,31 @@ async def build_clients(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
     events.subscribe("webhooks", webhooks.handle_event)
+    gmail = GmailClient(
+        GmailService(
+            ComposioSdk(settings.composio),
+            GmailConnectionsRepository(pools.product.sessionmaker),
+            settings.composio,
+            settings.onboarding.max_pdf_bytes,
+        )
+    )
+    statements = StatementsClient(
+        StatementsService(
+            StatementsDependencies(
+                repository=StatementsRepository(pools.product.sessionmaker),
+                cipher=TokenCipher(settings.belo.token_key),
+                gmail=gmail,
+                decisions=decisions,
+                guardrails=guardrails,
+                llm=llm,
+                prompts=prompts,
+                events=events,
+                parser=FirecrawlParser(settings.firecrawl),
+                registry=registry,
+                max_pdf_bytes=settings.onboarding.max_pdf_bytes,
+            )
+        )
+    )
     return Clients(
         auth=auth,
         demo_access=demo_access,
@@ -239,14 +272,8 @@ async def build_clients(
                 settings.onboarding.max_pdf_bytes,
             )
         ),
-        gmail=GmailClient(
-            GmailService(
-                ComposioSdk(settings.composio),
-                GmailConnectionsRepository(pools.product.sessionmaker),
-                settings.composio,
-                settings.onboarding.max_pdf_bytes,
-            )
-        ),
+        gmail=gmail,
+        statements=statements,
     )
 
 
