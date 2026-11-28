@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { signOut, tokenStore } from "@/lib/api";
 
 const LOGIN_PATH = "/login";
@@ -16,7 +16,8 @@ const NAV_ITEMS = [
 const NAV_LINK_CLASS =
   "flex min-h-10 items-center rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-function isCurrentSection(pathname: string, href: string): boolean {
+function isCurrentSection(pathname: string | null, href: string): boolean {
+  if (pathname === null) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -25,47 +26,56 @@ function navLinkClass(isCurrent: boolean): string {
   return `${NAV_LINK_CLASS} ${tone}`;
 }
 
+function NavLinks({ pathname }: { pathname: string | null }) {
+  return (
+    <nav aria-label="Console" className="flex gap-1 md:flex-col">
+      {NAV_ITEMS.map((item) => {
+        const isCurrent = isCurrentSection(pathname, item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={isCurrent ? "page" : undefined}
+            className={navLinkClass(isCurrent)}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function CurrentNavLinks() {
+  return <NavLinks pathname={usePathname()} />;
+}
+
 export function ConsoleShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
   const router = useRouter();
   const [isSignedIn, setIsSignedIn] = useState(false);
-  const isLoginPage = pathname === LOGIN_PATH;
 
   useEffect(() => {
-    if (isLoginPage) return;
     const hasToken = tokenStore.get() !== null;
     if (!hasToken) {
       router.replace(LOGIN_PATH);
       return;
     }
     setIsSignedIn(true);
-  }, [isLoginPage, router]);
-
-  if (isLoginPage) return <>{children}</>;
-  if (!isSignedIn) return null;
+  }, [router]);
 
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div
+      hidden={!isSignedIn}
+      className="min-h-screen flex-col md:flex-row [&:not([hidden])]:flex"
+    >
       <aside className="flex shrink-0 flex-col gap-6 border-line border-b px-4 py-5 md:w-56 md:border-r md:border-b-0">
         <Link href="/runs" className="flex items-center gap-2 px-3 font-bold">
           <span aria-hidden className="size-2 rounded-full bg-ink" />
           Belo Agent
         </Link>
-        <nav aria-label="Console" className="flex gap-1 md:flex-col">
-          {NAV_ITEMS.map((item) => {
-            const isCurrent = isCurrentSection(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isCurrent ? "page" : undefined}
-                className={navLinkClass(isCurrent)}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <Suspense fallback={<NavLinks pathname={null} />}>
+          <CurrentNavLinks />
+        </Suspense>
         <button
           type="button"
           onClick={signOut}

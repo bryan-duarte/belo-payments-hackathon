@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import type { RunDetail } from "@/lib/types";
 import { useRunStream } from "@/lib/useRunStream";
 
-export default function RunPage() {
+export function RunDetailView() {
   const { id: runId } = useParams<{ id: string }>();
   const { events, isDone, error: streamError } = useRunStream(runId);
   const [run, setRun] = useState<RunDetail | null>(null);
