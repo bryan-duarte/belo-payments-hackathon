@@ -4,6 +4,7 @@ from clients.auth import AuthClient
 from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.prompts import PromptsClient
+from clients.realtime import RealtimeClient
 from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
@@ -16,6 +17,7 @@ from modules.guardrails import (
 )
 from modules.llm_gateway import LlmGatewayService
 from modules.prompts import PROMPTS, PromptsService
+from modules.realtime import InMemorySseBackend, RealtimeService
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,7 @@ class Clients:
     llm: LlmGatewayClient
     prompts: PromptsClient
     guardrails: GuardrailsClient
+    realtime: RealtimeClient
 
 
 async def build_clients(
@@ -37,6 +40,7 @@ async def build_clients(
         guardrails=GuardrailsClient(
             GuardrailsService(settings.guardrails, _guardrail_backend(settings.guardrails))
         ),
+        realtime=RealtimeClient(RealtimeService(InMemorySseBackend())),
     )
 
 
