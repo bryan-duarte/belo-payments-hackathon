@@ -1,0 +1,228 @@
+"""The five-layer generation run and the financial profile.
+
+Code calculates every number and every identity. The Decisions API answers every
+classification. Claude writes only the sentences.
+"""
+
+import asyncio
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date, timedelta
+from uuid import UUID
+
+from clients.decisions import DecisionsClient
+from clients.events import EventsClient
+from clients.llm import LlmGatewayClient
+from clients.memory import MemoryClient
+from clients.prompts import PromptsClient
+from clients.statements import StatementsClient
+from contracts.events import DomainEvent, DomainEventType
+from contracts.financial_memory import (
+    FactStatus,
+    FinancialEvent,
+    FinancialFact,
+    FinancialProfile,
+    GenerationMode,
+    GenerationReport,
+    MerchantProfile,
+)
+from contracts.memory import MemoryKind
+from contracts.statements import BankRef, StatementTransaction
+from core.logging_config import get_logger
+from modules.financial_memory import normalize
+from modules.financial_memory.errors import MemoryGenerationError
+from modules.financial_memory.interpret import Interpreter
+from modules.financial_memory.merchant_classifier import MerchantClassifier
+from modules.financial_memory.profile import build_profile
+from modules.financial_memory.reconcile import FactWrite, Reconciliation, reconcile
+from modules.financial_memory.repository import FinancialMemoryRepository
+from modules.financial_memory.salience import SalienceScorer
+from modules.financial_memory.signals import detect_signals
+
+logger = get_logger(__name__)
+
+WINDOW_DAYS = 183
+RECENT_EVENTS = 20
+
+
+@dataclass(frozen=True)
+class FinancialMemoryDependencies:
+    repository: FinancialMemoryRepository
+    statements: StatementsClient
+    decisions: DecisionsClient
+    llm: LlmGatewayClient
+    prompts: PromptsClient
+    memory: MemoryClient
+    events: EventsClient
+
+
+class FinancialMemoryService:
+    def __init__(self, dependencies: FinancialMemoryDependencies) -> None:
+        self._deps = dependencies
+        self._repository = dependencies.repository
+        self._classifier = MerchantClassifier(dependencies.decisions)
+        self._salience = SalienceScorer(dependencies.decisions)
+        self._interpreter = Interpreter(dependencies.llm, dependencies.prompts)
+        self._locks: defaultdict[UUID, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+    async def generate(self, owner_id: UUID, mode: GenerationMode) -> GenerationReport:
+        """One run per owner at a time. `backfill` treats the window as full."""
+        async with self._locks[owner_id]:
+            try:
+                report = await self._generate(owner_id, mode, date.today())
+            except Exception as error:
+                logger.exception("memory_generation_failed", mode=mode.value)
+                raise MemoryGenerationError(str(error)) from error
+        await self._deps.events.publish(
+            DomainEvent(
+                type=DomainEventType.MEMORY_GENERATED,
+                owner_id=owner_id,
+                subject_id=None,
+                summary=(
+                    f"Financial memory: {report.facts_new} new facts, "
+                    f"{report.events_new} new events"
+                ),
+                payload=report.model_dump(mode="json"),
+            )
+        )
+        return report
+
+    async def profile(self, owner_id: UUID) -> FinancialProfile:
+        rows = await self._rows(owner_id, date.today())
+        profiles = await self._repository.merchant_profiles(
+            sorted({normalize.merchant_key(row.description) for row in rows})
+        )
+        banks = await self._deps.statements.banks(owner_id)
+        return build_profile(
+            [BankRef(slug=bank.slug, display_name=bank.display_name) for bank in banks],
+            normalize.build_txns(rows, profiles),
+            profiles,
+            await self._repository.facts(owner_id),
+            await self._repository.events(owner_id, RECENT_EVENTS),
+        )
+
+    async def facts(self, owner_id: UUID) -> list[FinancialFact]:
+        return await self._repository.facts(owner_id)
+
+    async def events(self, owner_id: UUID) -> list[FinancialEvent]:
+        return await self._repository.events(owner_id)
+
+    async def _rows(self, owner_id: UUID, today: date) -> list[StatementTransaction]:
+        return await self._deps.statements.transactions_since(
+            owner_id, today - timedelta(days=WINDOW_DAYS)
+        )
+
+    async def _generate(
+        self, owner_id: UUID, mode: GenerationMode, today: date
+    ) -> GenerationReport:
+        rows = await self._rows(owner_id, today)
+        profiles, classified = await self._profiles(rows)
+        txns = normalize.build_txns(rows, profiles)
+        facts = await self._repository.facts(owner_id)
+        signals = detect_signals(txns, profiles, facts, today)
+        plan = reconcile(signals, facts, await self._repository.events(owner_id), mode, today)
+        await self._write_prose(plan)
+        events_new = await self._repository.insert_events(
+            owner_id, [write.draft for write in plan.events]
+        )
+        stored = await self._repository.upsert_facts(
+            owner_id, [write.draft for write in plan.facts]
+        )
+        await self._bridge(owner_id, stored)
+        report = GenerationReport(
+            mode=mode,
+            transactions=len(txns),
+            merchants_classified=classified,
+            facts_new=sum(write.is_new for write in plan.facts),
+            facts_updated=sum(not write.is_new for write in plan.facts),
+            facts_retired=sum(fact.status is FactStatus.RETIRED for fact in stored),
+            events_new=events_new,
+        )
+        logger.info("memory_generated", **report.model_dump(mode="json"))
+        return report
+
+    async def _profiles(
+        self, rows: list[StatementTransaction]
+    ) -> tuple[dict[str, MerchantProfile], int]:
+        """Cached profiles plus one Decisions request per new merchant key."""
+        evidence = normalize.merchant_evidence(rows)
+        cached = await self._repository.merchant_profiles([item.merchant_key for item in evidence])
+        missing = [item for item in evidence if item.merchant_key not in cached]
+        answers = await self._classifier.classify_many(missing)
+        fresh = [profile for profile in answers if profile is not None]
+        await self._repository.save_merchant_profiles(fresh)
+        profiles = {
+            item.merchant_key: MerchantProfile.silent_default(item.merchant_key, item.brand_display)
+            for item in missing
+        }
+        profiles |= cached | {profile.merchant_key: profile for profile in fresh}
+        return profiles, len(fresh)
+
+    async def _write_prose(self, plan: Reconciliation) -> None:
+        """Claude names only what changed. A rerun on the same data calls no model."""
+        fact_signals = [w.signal for w in plan.facts if w.needs_prose and w.signal is not None]
+        event_signals = [w.signal for w in plan.events if w.signal is not None]
+        statements, titles, importance = await asyncio.gather(
+            self._interpreter.statements(fact_signals),
+            self._interpreter.titles(event_signals),
+            self._salience.importance_by_signal(event_signals),
+        )
+        for write in plan.facts:
+            statement = statements.get(write.signal.signal_id) if write.signal else None
+            if statement or not write.draft.statement:
+                text = statement or default_statement(write)
+                write.draft = write.draft.model_copy(update={"statement": text})
+        for event in plan.events:
+            if event.signal is None:
+                continue
+            title, narrative = titles.get(event.signal.signal_id, (event.draft.title, ""))
+            event.draft = event.draft.model_copy(
+                update={
+                    "title": title,
+                    "narrative": narrative,
+                    "importance": importance[event.signal.signal_id],
+                }
+            )
+
+    async def _bridge(self, owner_id: UUID, facts: list[FinancialFact]) -> None:
+        """An active fact is a memory every agent recalls. A retired fact loses its memory."""
+        for fact in facts:
+            if fact.status is FactStatus.ACTIVE:
+                await self._deps.memory.upsert_fact_memory(
+                    owner_id, fact.id, MemoryKind.FACT, fact.statement, fact.subject_display
+                )
+            elif fact.status is FactStatus.RETIRED:
+                await self._deps.memory.retire_fact_memory(owner_id, fact.id)
+
+
+def default_statement(write: FactWrite) -> str:
+    """The fixed text when the model wrote nothing. It always starts with "The user"."""
+    structured, display = write.draft.structured, write.draft.subject_display
+    trait_type = structured.get("trait_type")
+    category = str(structured.get("category") or "").replace("_", " ")
+    if structured.get("value") is False:
+        switched = structured.get("switched_to")
+        tail = f" and appears to have switched to {switched}" if switched else ""
+        return f"The user no longer buys at {display} regularly{tail}"
+    if trait_type is None:
+        cadence = structured.get("cadence", "recurring")
+        if structured.get("direction") == "credit":
+            return f"The user receives {cadence} income from {display}"
+        return f"The user has a {cadence} {display} charge"
+    spender = "an impulsive" if structured.get("volatility") == "volatile" else "a very stable"
+    sharing = "splits expenses" if structured.get("two_way") else "transfers money"
+    templates = {
+        "trait_merchant_affinity": f"The user buys at {display} regularly",
+        "trait_category_preference": (
+            f"The user prefers {structured.get('preferred_merchant', display)} for {category}"
+        ),
+        "trait_day_of_week": (
+            f"The user usually spends on {category} on {structured.get('day_of_week')}s"
+        ),
+        "trait_ticket_size": f"The user tends to buy {structured.get('style')} {category}",
+        "trait_volatility": f"The user is {spender} spender in {category}",
+        "trait_round_amount": f"The user often spends round-number amounts on {category}",
+        "trait_channel": f"The user shops mostly {display}",
+        "trait_social_transfer": f"The user regularly {sharing} with {display}",
+    }
+    return templates.get(str(trait_type), f"The user has a spending pattern involving {display}")

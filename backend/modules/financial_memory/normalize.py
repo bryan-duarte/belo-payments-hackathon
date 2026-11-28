@@ -90,7 +90,7 @@ TRAILING_REFERENCE = re.compile(
 )
 APOSTROPHES = re.compile(r"['’`]")
 NON_ALNUM = re.compile(r"[^a-z0-9 ]+")
-NON_DISPLAY = re.compile(r"[^a-z0-9' ]+")
+NON_DISPLAY = re.compile(r"[^a-z0-9'. ]+")
 
 
 def _ascii_lower(raw: str) -> str:
