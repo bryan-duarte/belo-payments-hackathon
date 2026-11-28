@@ -1,0 +1,32 @@
+services:
+  postgres-product:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: belo
+      POSTGRES_PASSWORD: belo
+      POSTGRES_DB: belo_product
+    ports: ["${BELO_PRODUCT_DB_PORT:-5432}:5432"]
+    volumes: [product-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U belo -d belo_product"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  postgres-agent:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: belo
+      POSTGRES_PASSWORD: belo
+      POSTGRES_DB: belo_agent
+    ports: ["${BELO_AGENT_DB_PORT:-5434}:5432"]
+    volumes: [agent-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U belo -d belo_agent"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  product-data:
+  agent-data:
