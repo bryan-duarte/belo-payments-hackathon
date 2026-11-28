@@ -28,3 +28,7 @@ class BeloTokenRequestError(BeloGatewayError):
     def __init__(self, oauth_error: str | None) -> None:
         super().__init__(oauth_error or "token request failed")
         self.oauth_error = oauth_error
+
+
+class BeloReconnectRequiredError(BeloGatewayError):
+    """The user has no usable Belo connection: never connected, or Belo refused a refresh."""

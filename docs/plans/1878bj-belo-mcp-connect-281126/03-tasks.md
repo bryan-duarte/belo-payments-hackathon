@@ -7,7 +7,7 @@
 
 ### [Spike and dependencies](04-implementation/01-spike-and-deps/spec.md)
 - [x] Add `langchain[mcp]` and `cryptography` with `uv add`
-- [ ] Write `scripts/belo_probe.py` (metadata + DCR + login + `list_tools` dump)
+- [x] Write `scripts/belo_probe.py` (metadata + DCR + login + `list_tools` dump)
 - [ ] Run the probe on Bryan's machine and save `docs/.../belo-tools.json`
 - [ ] **Commit.** `chore(belo): add mcp deps and belo probe script` ← after steps 1-3
 
@@ -21,9 +21,9 @@
 - [x] **Commit.** `feat(api): add belo connect and oauth callback endpoints` ← after step 5
 
 ### [MCP tools](04-implementation/03-mcp-tools/spec.md)
-- [ ] Write `BeloTokenAuth(httpx.Auth)`
-- [ ] Write `open_belo_session(owner_id)` with `MCPAdapter`
-- [ ] Classify tools (read / money / unknown)
+- [x] Write `BeloTokenAuth(httpx.Auth)`
+- [x] Write `open_belo_session(owner_id)` with `MCPAdapter`
+- [x] Classify tools (read / money / unknown)
 - [ ] Wrap money tools behind `PaymentsClient.request_payment`
 - [ ] Add `AWAITING_BELO` status and the `belo_approval` run event
 - [ ] Refuse a run without a connection
@@ -70,3 +70,14 @@ Deviations from the plan, and why:
 - **Discovery is cached in memory per process.** It is retried on the next connect if it failed.
 
 Verified: 12 new tests against a fake Belo OAuth server on `httpx.MockTransport`. They cover PKCE, single DCR, encrypted storage, replay, TTL, denial, issuer mismatch, a rejected exchange, revoke on disconnect, refresh without rotation and the callback redirect. The full suite passes (57), and ruff and import-linter are clean. Smoke check: the app boots, `GET /belo/connection` without a token returns 401, and a bad callback returns 302 to `/belo?status=error&reason=expired_state`. **Not verified live:** Cloudflare blocks Belo from the cloud sandbox.
+
+### Module 3 groundwork (2026-11-28)
+
+Built before the probe, because none of it depends on Belo's tool names:
+- **`BeloTokenAuth` subclasses `httpx2.Auth`, not `httpx.Auth`.** FastMCP 4's `Client(auth=...)` takes the `httpx2` package, so `httpx2` is now a direct dependency. It was checked over real streamable HTTP against a local FastMCP server.
+- **`BeloTokenSource` serializes refreshes with an in-process `asyncio.Lock` per owner,** not `pg_advisory_xact_lock`. The app already runs as one process (realtime is in memory). It re-reads the row after taking the lock, so a second waiter reuses the first refresh.
+- **`BeloSessions.open(owner_id)` replaces the planned `open_belo_session`.** It returns a `BeloToolset` (`read`, `money`, `unknown`). Unclassified tools are logged and hidden from the LLM. `KNOWN_MONEY_TOOLS` in `catalog.py` stays empty until the probe; until then only MCP annotations decide.
+- **The probe script has a `--no-auth` flag** for testing it against a local server.
+- **Not wired into the agent yet.** Wrapping money tools, `AWAITING_BELO` and the run gate wait for the probe's tool schemas and approval mechanism.
+
+Verified: 7 new tests covering token reuse, refresh, a refused refresh leading to `needs_reconnect`, an unknown user, a 401 retry, the session split and a disconnected user. The full suite and the linters are clean.

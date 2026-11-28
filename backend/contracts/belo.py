@@ -98,3 +98,9 @@ class BeloTokens(StrictModel):
     refresh_token: str | None
     expires_at: datetime | None
     scopes: list[str]
+
+
+class BeloToolKind(StrEnum):
+    READ = "read"
+    MONEY = "money"
+    UNKNOWN = "unknown"
