@@ -52,8 +52,9 @@ async def _research_endpoints(state: RunState, deps: AgentRunDependencies) -> li
     endpoints = [endpoint for endpoint in [tavily_endpoint(deps.tavily)] if endpoint]
     try:
         endpoints.append(await deps.gmail.mcp_session(state.owner_id))
-    except Exception:
-        logger.warning("research_gmail_skipped", run_id=str(state.run_id), exc_info=True)
+    except Exception as gmail_error:
+        reason = type(gmail_error).__name__
+        logger.warning("research_gmail_skipped", run_id=str(state.run_id), reason=reason)
     return endpoints
 
 
