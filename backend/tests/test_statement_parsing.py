@@ -1,10 +1,14 @@
+import json
+from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
+from threading import Thread
 from uuid import uuid4
 
-import httpx
 import pytest
-from pydantic import SecretStr
+from pypdf import PdfReader, PdfWriter
 
 from clients.prompts import PromptsClient
 from contracts.belo import TransactionDirection
@@ -18,10 +22,12 @@ from modules.statements.extraction import (
     statement_header,
     statement_transactions,
 )
-from modules.statements.firecrawl import FirecrawlParser
 from modules.statements.pdf_crypto import decrypt, is_encrypted
-from tests.statement_pdfs import blank_pdf
+from modules.statements.pdf_markdown import PdfMarkdownParser
+from tests.statement_pdfs import blank_pdf, text_pdf
 
+PASSWORD = "1234"
+STATEMENT_LINES = ["ESTADO DE CUENTA BCI", "03/10 JUMBO LAS CONDES 45.990"]
 STATEMENT_MARKDOWN = "| Fecha | Detalle | Monto |\n|---|---|---|\n| 03/10 | JUMBO | $45.990 |"
 
 
@@ -44,46 +50,35 @@ async def test_a_plain_pdf_passes_through_and_garbage_is_rejected() -> None:
         is_encrypted(b"not a pdf")
 
 
-class _FirecrawlRecorder:
-    def __init__(self, response: httpx.Response) -> None:
-        self.response = response
-        self.requests: list[httpx.Request] = []
+async def test_anydoc_reads_a_decrypted_text_pdf_locally() -> None:
+    encrypted_pdf = await _encrypted(text_pdf(STATEMENT_LINES), PASSWORD)
+    parser = PdfMarkdownParser(FirecrawlSettings(hosted_ocr=False))
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        return self.response
+    markdown = await parser.markdown(await decrypt(encrypted_pdf, PASSWORD), "estado.pdf")
 
-
-async def test_firecrawl_sends_one_multipart_request_and_reads_the_markdown() -> None:
-    recorder = _FirecrawlRecorder(
-        httpx.Response(200, json={"success": True, "data": {"markdown": STATEMENT_MARKDOWN}})
-    )
-    parser = FirecrawlParser(
-        FirecrawlSettings(api_key=SecretStr("fc-test")), httpx.MockTransport(recorder.handle)
-    )
-
-    markdown = await parser.markdown(b"%PDF-1.7", "estado.pdf")
-
-    assert markdown == STATEMENT_MARKDOWN
-    [request] = recorder.requests
-    assert request.url.path == "/v2/parse"
-    assert request.headers["authorization"] == "Bearer fc-test"
-    body = request.content.decode(errors="ignore")
-    assert 'name="file"; filename="estado.pdf"' in body
-    assert 'name="options"' in body
-    assert '"parsers": [{"type": "pdf", "mode": "auto"}]' in body
-    await parser.close()
+    assert "JUMBO LAS CONDES 45.990" in markdown
 
 
-async def test_firecrawl_errors_become_parse_errors() -> None:
-    recorder = _FirecrawlRecorder(httpx.Response(200, json={"success": True, "data": {}}))
-    parser = FirecrawlParser(
-        FirecrawlSettings(api_key=SecretStr("fc-test")), httpx.MockTransport(recorder.handle)
-    )
+async def test_a_scanned_pdf_fails_when_hosted_ocr_is_off() -> None:
+    parser = PdfMarkdownParser(FirecrawlSettings(hosted_ocr=False))
 
-    with pytest.raises(StatementParseError):
-        await parser.markdown(b"%PDF-1.7", "estado.pdf")
-    await parser.close()
+    with pytest.raises(StatementParseError, match="needs ocr"):
+        await parser.markdown(blank_pdf(), "scan.pdf")
+
+
+async def test_an_encrypted_pdf_never_parses() -> None:
+    parser = PdfMarkdownParser(FirecrawlSettings(hosted_ocr=False))
+
+    with pytest.raises(StatementParseError, match="EncryptedError"):
+        await parser.markdown(blank_pdf(password=PASSWORD), "estado.pdf")
+
+
+async def _encrypted(pdf: bytes, password: str) -> bytes:
+    writer = PdfWriter(clone_from=PdfReader(BytesIO(pdf)))
+    writer.encrypt(password, algorithm="AES-256")
+    encrypted_pdf = BytesIO()
+    writer.write(encrypted_pdf)
+    return encrypted_pdf.getvalue()
 
 
 class _ScriptedExtractor:
@@ -160,3 +155,34 @@ async def test_extraction_wraps_the_markdown_and_builds_stable_fingerprints() ->
     assert [transaction.fingerprint for transaction in transactions] == [
         transaction.fingerprint for transaction in again
     ]
+
+
+class _FakeFirecrawlParse(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        self.rfile.read(int(self.headers["Content-Length"]))
+        body = json.dumps({"success": True, "data": {"markdown": "OCR TEXT"}}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        return None
+
+
+@pytest.fixture
+def fake_firecrawl_url() -> Iterator[str]:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _FakeFirecrawlParse)
+    serving = Thread(target=server.serve_forever, daemon=True)
+    serving.start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+
+
+async def test_a_scanned_pdf_goes_to_hosted_ocr_when_it_is_on(fake_firecrawl_url: str) -> None:
+    parser = PdfMarkdownParser(FirecrawlSettings(hosted_ocr=True, base_url=fake_firecrawl_url))
+
+    markdown = await parser.markdown(blank_pdf(), "scan.pdf")
+
+    assert markdown.strip() == "OCR TEXT"

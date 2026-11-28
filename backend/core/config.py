@@ -187,7 +187,7 @@ class FirecrawlSettings(BaseSettings):
 
     api_key: SecretStr | None = None
     base_url: str = "https://api.firecrawl.dev"
-    timeout_s: float = Field(default=120, gt=0, le=300)
+    hosted_ocr: bool = True
     max_concurrency: int = Field(default=4, ge=1, le=16)
 
 
