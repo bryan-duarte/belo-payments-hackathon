@@ -27,3 +27,4 @@ class TokenResponse(ApiModel):
 class CurrentUser(ApiModel):
     user_id: UUID
     email: str
+    nickname: str | None = None

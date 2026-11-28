@@ -11,6 +11,7 @@ class DomainEventType(StrEnum):
     RUN_STARTED = "run.started"
     RUN_COMPLETED = "run.completed"
     RUN_FAILED = "run.failed"
+    RUN_STOPPED = "run.stopped"
     OPERATION_PENDING_APPROVAL = "operation.pending_approval"
     OPERATION_EXECUTED = "operation.executed"
     OPERATION_BLOCKED = "operation.blocked"

@@ -15,6 +15,14 @@ class AgentClient:
     async def start_run(self, owner_id: UUID, instruction: str) -> RunView:
         return await self._service.start_run(owner_id, instruction)
 
+    async def stop_run(
+        self, owner_id: UUID, run_id: UUID, actor: str, reason: str | None
+    ) -> RunView:
+        return await self._service.stop_run(owner_id, run_id, actor, reason)
+
+    async def steer_run(self, owner_id: UUID, run_id: UUID, actor: str, message: str) -> RunView:
+        return await self._service.steer_run(owner_id, run_id, actor, message)
+
     async def get_run(self, owner_id: UUID, run_id: UUID) -> RunDetail:
         return await self._service.get_run(owner_id, run_id)
 
