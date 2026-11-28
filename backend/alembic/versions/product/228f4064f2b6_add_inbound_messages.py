@@ -1,7 +1,7 @@
 """add inbound messages
 
 Revision ID: 228f4064f2b6
-Revises: 7439d986f514
+Revises: 17feba4a6bae
 Create Date: 2026-11-28 17:28:47.822052
 
 """
@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "228f4064f2b6"
-down_revision: str | Sequence[str] | None = "7439d986f514"
+down_revision: str | Sequence[str] | None = "17feba4a6bae"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
