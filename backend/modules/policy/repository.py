@@ -50,6 +50,8 @@ def _to_row(owner_id: UUID, version: int, update: AgentPolicyUpdate) -> AgentPol
         allowed_operations=sorted(serialized["allowed_operations"]),
         limits=serialized["limits"],
         blocked_counterparties=sorted(serialized["blocked_counterparties"]),
+        counterparty_limits=serialized["counterparty_limits"],
+        risk=serialized["risk"],
     )
 
 
@@ -61,6 +63,8 @@ def _to_policy(row: AgentPolicyRow) -> AgentPolicy:
             "allowed_operations": row.allowed_operations,
             "limits": row.limits,
             "blocked_counterparties": row.blocked_counterparties,
+            "counterparty_limits": row.counterparty_limits,
+            "risk": row.risk,
             "created_at": row.created_at,
         }
     )

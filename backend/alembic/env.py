@@ -21,8 +21,10 @@ PRODUCT_MODEL_MODULES = (
     "modules.agent.models",
     "modules.audit.models",
     "modules.realtime.models",
+    "modules.webhooks.models",
 )
 AUDIT_MODEL_MODULES = ("modules.audit.ledger_models",)
+AGENT_MODEL_MODULES = ("modules.memory.models",)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -30,6 +32,8 @@ if config.config_file_name is not None:
 
 def _target_metadata() -> MetaData:
     if config.config_ini_section == AGENT_SECTION:
+        for model_module in AGENT_MODEL_MODULES:
+            import_module(model_module)
         return AgentBase.metadata
     if config.config_ini_section == AUDIT_SECTION:
         for model_module in AUDIT_MODEL_MODULES:

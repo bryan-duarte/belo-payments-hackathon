@@ -9,9 +9,10 @@ from clients.belo_gateway import BeloGatewayClient
 from clients.policy import PolicyClient
 from clients.realtime import RealtimeClient
 from contracts.belo import TransferOrder
+from contracts.memory import DecisionMemoryInput
 from contracts.money import Currency, Money
 from contracts.payments import DecisionActor, OperationStatus, PaymentRequest
-from contracts.policy import Verdict
+from contracts.policy import DEFAULT_POLICY, RiskSettings, RuleEffect, Verdict
 from core.db import Pools
 from modules.accounts import AccountsService
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
@@ -161,3 +162,70 @@ async def test_reconcile_settles_paid_and_releases_claimed_operations(
     assert settled.status is OperationStatus.EXECUTED
     assert settled.transfer_id is not None
     assert released.status is OperationStatus.PENDING_APPROVAL
+
+
+class RecordingMemory:
+    def __init__(self) -> None:
+        self.decisions: list[DecisionMemoryInput] = []
+
+    def remember_decision_later(self, memory_input: DecisionMemoryInput) -> None:
+        self.decisions.append(memory_input)
+
+
+async def test_human_decisions_feed_memory(
+    pools: Pools, gateway: BeloGatewayClient, owner_id: UUID
+) -> None:
+    memory = RecordingMemory()
+    payments = PaymentsService(
+        PaymentsRepository(pools.product.sessionmaker),
+        PolicyClient(
+            PolicyService(PolicyRepository(pools.product.sessionmaker), EventRecorder().client)
+        ),
+        AccountsClient(AccountsService(gateway)),
+        gateway,
+        RealtimeClient(RealtimeService(InMemorySseBackend())),
+        EventRecorder().client,
+        memory,
+    )
+    approved = await payments.request_payment(_request(owner_id, "80"))
+    rejected = await payments.request_payment(_request(owner_id, "70"))
+    await payments.approve(owner_id, approved.id, note="Netflix is always fine")
+    await payments.reject(owner_id, rejected.id, note=None)
+    assert [decision.human_action for decision in memory.decisions] == ["approved", "rejected"]
+    assert memory.decisions[0].note == "Netflix is always fine"
+    assert "Why it needed review: Waiting for your approval" in memory.decisions[0].context
+
+
+async def test_low_agent_confidence_waits_and_is_stored(
+    payments: PaymentsService, owner_id: UUID
+) -> None:
+    unsure = _request(owner_id, "10").model_copy(update={"agent_confidence": Decimal("0.3")})
+    pending = await payments.request_payment(unsure)
+    assert pending.status is OperationStatus.PENDING_APPROVAL
+    assert pending.request.agent_confidence == Decimal("0.30")
+    reviewing_rules = [
+        result.rule_id
+        for result in pending.decisions[-1].rule_results
+        if result.effect is RuleEffect.REVIEW
+    ]
+    assert reviewing_rules == ["P11"]
+    approved = await payments.approve(owner_id, pending.id, note=None)
+    assert approved.status is OperationStatus.EXECUTED
+
+
+async def test_risk_signals_from_history_reach_the_explanation(
+    pools: Pools, payments: PaymentsService, owner_id: UUID
+) -> None:
+    policy = PolicyService(PolicyRepository(pools.product.sessionmaker), EventRecorder().client)
+    await policy.update(
+        owner_id,
+        DEFAULT_POLICY.model_copy(update={"risk": RiskSettings(review_threshold=Decimal("0.3"))}),
+    )
+    known = await payments.request_payment(_request(owner_id, "10"))
+    new_merchant = _request(owner_id, "10").model_copy(update={"counterparty": "Corner Bakery"})
+    pending = await payments.request_payment(new_merchant)
+    assert known.status is OperationStatus.EXECUTED
+    assert pending.status is OperationStatus.PENDING_APPROVAL
+    risk = next(r for r in pending.decisions[-1].rule_results if r.rule_id == "P10")
+    assert risk.score is not None and risk.score >= Decimal("0.35")
+    assert "First payment to Corner Bakery in 30 days." in pending.decisions[-1].explanation

@@ -6,10 +6,12 @@ from uuid import UUID
 from clients.accounts import AccountsClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.events import EventsClient
+from clients.memory import MemoryClient
 from clients.policy import PolicyClient
 from clients.realtime import RealtimeClient
 from contracts.belo import TransferFailure, TransferOrder
 from contracts.events import DomainEvent, DomainEventType
+from contracts.memory import DecisionMemoryInput, HumanAction
 from contracts.payments import (
     DecisionActor,
     DecisionDraft,
@@ -21,6 +23,7 @@ from contracts.payments import (
 from contracts.policy import AgentPolicy, RuleEffect, RuleEvaluation, Verdict
 from contracts.realtime import RealtimeEvent
 from core.logging_config import get_logger
+from core.money_format import format_money
 from modules.payments.explain import (
     INSUFFICIENT_FUNDS_REASON,
     UNFINISHED_OPERATION_REASON,
@@ -41,6 +44,7 @@ TRANSFER_FAILURE_REASONS = {
     TransferFailure.ACCOUNT_NOT_FOUND: UNKNOWN_ACCOUNT_REASON,
     TransferFailure.CURRENCY_MISMATCH: UNKNOWN_ACCOUNT_REASON,
 }
+RISK_HISTORY_DAYS = 30
 APPROVALS_EVENT_TYPE = "operation_updated"
 VERDICT_STATUSES = {
     Verdict.REVIEW: OperationStatus.PENDING_APPROVAL,
@@ -67,6 +71,7 @@ class PaymentsService:
         gateway: BeloGatewayClient,
         realtime: RealtimeClient,
         events: EventsClient,
+        memory: MemoryClient | None = None,
     ) -> None:
         self._repository = repository
         self._policy = policy
@@ -74,6 +79,7 @@ class PaymentsService:
         self._gateway = gateway
         self._realtime = realtime
         self._events = events
+        self._memory = memory
         self._in_flight: set[asyncio.Task[OperationRecord]] = set()
 
     async def request_payment(self, request: PaymentRequest) -> OperationRecord:
@@ -91,7 +97,9 @@ class PaymentsService:
             expected=OperationStatus.PENDING_APPROVAL,
             target=OperationStatus.APPROVING,
         )
-        return await self._run_to_completion(self._approve_claimed(operation, note))
+        approved = await self._run_to_completion(self._approve_claimed(operation, note))
+        self._remember_human_decision(approved, "approved", note)
+        return approved
 
     async def reject(self, owner_id: UUID, operation_id: UUID, note: str | None) -> OperationRecord:
         operation = await self._repository.get(owner_id, operation_id)
@@ -108,6 +116,7 @@ class PaymentsService:
             operation, OperationStatus.PENDING_APPROVAL, OperationStatus.REJECTED, rejection
         )
         await self._announce(rejected)
+        self._remember_human_decision(rejected, "rejected", note)
         return rejected
 
     async def list_operations(
@@ -195,13 +204,16 @@ class PaymentsService:
         )
         if balance is None:
             return await self._block_by_system(operation, policy, UNKNOWN_ACCOUNT_REASON)
+        owner_id = operation.owner_id
+        currency = operation.request.amount.currency
         decision_input = DecisionInput(
             request=operation.request,
             policy=policy,
             balance=balance,
-            month_spent=await self._repository.month_spent(
-                operation.owner_id, operation.request.amount.currency
-            ),
+            month_spent=await self._repository.month_spent(owner_id, currency),
+            day_spent=await self._repository.day_spent(owner_id, currency),
+            history=tuple(await self._accounts.transactions(owner_id, RISK_HISTORY_DAYS)),
+            requested_at=operation.created_at,
             waived_effects=waived,
         )
         evaluation = await self._policy.evaluate(decision_input)
@@ -292,6 +304,23 @@ class PaymentsService:
             note=note,
         )
 
+    def _remember_human_decision(
+        self, operation: OperationRecord, action: HumanAction, note: str | None
+    ) -> None:
+        if self._memory is None:
+            return
+        self._memory.remember_decision_later(
+            DecisionMemoryInput(
+                owner_id=operation.owner_id,
+                operation_id=operation.id,
+                counterparty=operation.request.counterparty,
+                human_action=action,
+                note=note,
+                context=_review_context(operation),
+                decided_at=datetime.now(UTC),
+            )
+        )
+
     async def _announce(self, operation: OperationRecord) -> None:
         await self._realtime.publish(
             RealtimeEvent(
@@ -323,4 +352,22 @@ def operation_event(event_type: DomainEventType, operation: OperationRecord) -> 
             "currency": request.amount.currency.value,
             "account_id": request.account_id,
         },
+    )
+
+
+def _review_context(operation: OperationRecord) -> str:
+    request = operation.request
+    review = next(
+        (
+            decision
+            for decision in reversed(operation.decisions)
+            if decision.verdict is Verdict.REVIEW
+        ),
+        None,
+    )
+    why_review = review.explanation if review else "The rules asked for a human review."
+    return (
+        f"Payment: {format_money(request.amount)} to {request.counterparty}.\n"
+        f"Reason the assistant gave: {request.reason or '(none)'}\n"
+        f"Why it needed review: {why_review}"
     )

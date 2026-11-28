@@ -1,7 +1,7 @@
 """add audit outbox
 
 Revision ID: a7de24029204
-Revises: d34836ed0166
+Revises: 973bd10b475a
 Create Date: 2026-11-28 17:39:55.296073
 
 """
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "a7de24029204"
-down_revision: str | Sequence[str] | None = "d34836ed0166"
+down_revision: str | Sequence[str] | None = "973bd10b475a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

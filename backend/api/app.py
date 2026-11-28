@@ -1,7 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import partial
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,10 +18,14 @@ from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import CardNotFoundError
 from modules.demo_access.errors import OpenSignupDisabledError
 from modules.guardrails.errors import GuardrailRejectionError
+from modules.memory.errors import MemoryNotFoundError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
+from modules.webhooks.errors import InvalidWebhookUrlError, WebhookNotFoundError
 
 logger = get_logger(__name__)
+
+WEBHOOK_DISPATCHER_TASK_ID = UUID("00000000-0000-0000-0000-00000000a066")
 
 DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "invalid credentials"),
@@ -32,6 +36,8 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     OperationStateError: (status.HTTP_409_CONFLICT, "operation is not awaiting approval"),
     CardNotFoundError: (status.HTTP_404_NOT_FOUND, "card not found"),
     PolicyVersionConflictError: (status.HTTP_409_CONFLICT, "policy changed, reload and retry"),
+    MemoryNotFoundError: (status.HTTP_404_NOT_FOUND, "memory not found"),
+    WebhookNotFoundError: (status.HTTP_404_NOT_FOUND, "webhook not found"),
 }
 
 
@@ -52,6 +58,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await clients.payments.reconcile_unfinished()
         await clients.agent.sweep_orphans()
         registry.spawn(uuid4(), clients.audit.run_relay())
+        registry.spawn(WEBHOOK_DISPATCHER_TASK_ID, clients.webhooks.run_dispatcher())
         app.state.clients = clients
         logger.info("backend_started", realtime_backend=settings.realtime.backend)
         yield
@@ -74,6 +81,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_exception_handler(GuardrailRejectionError, _reject_unsafe_input)
+    app.add_exception_handler(InvalidWebhookUrlError, _reject_invalid_webhook_url)
     for error_type, (status_code, detail) in DOMAIN_ERROR_RESPONSES.items():
         app.add_exception_handler(error_type, partial(_reject_domain_error, status_code, detail))
     app.include_router(api_router)
@@ -84,6 +92,12 @@ def _reject_domain_error(
     status_code: int, detail: str, request: Request, error: Exception
 ) -> JSONResponse:
     return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
+def _reject_invalid_webhook_url(request: Request, error: InvalidWebhookUrlError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": str(error)}
+    )
 
 
 def _reject_unsafe_input(request: Request, error: GuardrailRejectionError) -> JSONResponse:

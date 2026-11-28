@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
 
+from pydantic import SecretStr
+
 from clients.accounts import AccountsClient
 from clients.agent import AgentClient
 from clients.audit import AuditClient
@@ -18,9 +20,11 @@ from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
+from clients.webhooks import WebhooksClient
 from core.background import ExecutionRegistry
-from core.config import GuardrailsSettings, Settings
+from core.config import GuardrailsSettings, MemorySettings, Settings
 from core.db import Checkpointers, Pools, to_sync_dsn
+from core.logging_config import get_logger
 from modules.accounts import AccountsService
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
 from modules.audit import (
@@ -43,7 +47,13 @@ from modules.guardrails import (
 )
 from modules.inbox import InboxService, NoSuggestions
 from modules.llm_gateway import LlmGatewayService
-from modules.memory import MemoryService
+from modules.memory import (
+    MemoryJudge,
+    MemoryRepository,
+    MemoryService,
+    OffJudge,
+    OpenAIDecisionsJudge,
+)
 from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
@@ -53,7 +63,10 @@ from modules.realtime import (
     RealtimeBackend,
     RealtimeService,
 )
+from modules.webhooks import WebhooksRepository, WebhooksService
 from scripts.seed_demo_bank import seed_bank_for
+
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -74,6 +87,7 @@ class Clients:
     agent: AgentClient
     audit: AuditClient
     inbox: InboxClient
+    webhooks: WebhooksClient
 
 
 async def build_clients(
@@ -97,6 +111,16 @@ async def build_clients(
     guardrails = GuardrailsClient(
         GuardrailsService(settings.guardrails, _guardrail_backend(settings.guardrails))
     )
+    memory = MemoryClient(
+        MemoryService(
+            MemoryRepository(pools.agent.sessionmaker),
+            _memory_judge(settings.memory, settings.guardrails),
+            llm,
+            prompts,
+            registry,
+            settings.memory.recall_limit,
+        )
+    )
     accounts = AccountsClient(AccountsService(belo_gateway))
     policy = PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker), events))
     payments_service = PaymentsService(
@@ -106,6 +130,7 @@ async def build_clients(
         belo_gateway,
         realtime,
         events,
+        memory,
     )
     payments = PaymentsClient(payments_service)
     agent_dependencies = AgentRunDependencies(
@@ -117,6 +142,7 @@ async def build_clients(
         payments=payments,
         accounts=accounts,
         policy=policy,
+        memory=memory,
         checkpointer=checkpointers.agent,
         limits=AgentRunLimits(
             run_timeout_s=settings.agent.run_timeout_s,
@@ -135,6 +161,10 @@ async def build_clients(
     )
     events.subscribe(AUDIT_SUBSCRIBER, audit.capture)
     inbox = InboxClient(InboxService(agent, payments, events, NoSuggestions()))
+    webhooks = WebhooksClient(
+        WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
+    )
+    events.subscribe("webhooks", webhooks.handle_event)
     return Clients(
         auth=auth,
         demo_access=demo_access,
@@ -143,7 +173,7 @@ async def build_clients(
         guardrails=guardrails,
         realtime=realtime,
         events=events,
-        memory=MemoryClient(MemoryService()),
+        memory=memory,
         belo_gateway=belo_gateway,
         accounts=accounts,
         cards=CardsClient(CardsService(belo_gateway)),
@@ -152,6 +182,7 @@ async def build_clients(
         agent=agent,
         audit=audit,
         inbox=inbox,
+        webhooks=webhooks,
     )
 
 
@@ -159,6 +190,18 @@ def _guardrail_backend(settings: GuardrailsSettings) -> GuardrailBackend:
     if settings.backend == "pass_through":
         return PassThroughBackend()
     return OpenAIDecisionsBackend.from_settings(settings)
+
+
+def _memory_judge(settings: MemorySettings, guardrails: GuardrailsSettings) -> MemoryJudge:
+    api_key = _secret_text(settings.openai_api_key) or _secret_text(guardrails.openai_api_key)
+    if settings.backend == "off" or not api_key:
+        logger.warning("memory_judge_off", backend=settings.backend, has_key=bool(api_key))
+        return OffJudge()
+    return OpenAIDecisionsJudge.from_settings(settings, api_key)
+
+
+def _secret_text(secret: SecretStr | None) -> str:
+    return secret.get_secret_value().strip() if secret else ""
 
 
 def _realtime_backend(settings: Settings, pools: Pools) -> RealtimeBackend:

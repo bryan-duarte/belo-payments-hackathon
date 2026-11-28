@@ -2,17 +2,21 @@ from collections.abc import Callable
 from decimal import Decimal
 
 from contracts.payments import DecisionInput
-from contracts.policy import CurrencyLimits, RuleEffect, RuleEvaluation, RuleResult, Verdict
+from contracts.policy import (
+    CounterpartyLimit,
+    CurrencyLimits,
+    RuleEffect,
+    RuleEvaluation,
+    RuleResult,
+    Verdict,
+)
 from core.logging_config import get_logger
 from core.money_format import format_amount, format_money
+from modules.policy.risk import assess, normalize_counterparty
 
 logger = get_logger(__name__)
 
 Rule = Callable[[DecisionInput], RuleResult]
-
-
-def normalize_counterparty(counterparty: str) -> str:
-    return " ".join(counterparty.split()).casefold()
 
 
 def operation_allowed(ctx: DecisionInput) -> RuleResult:
@@ -100,6 +104,85 @@ def monthly_budget(ctx: DecisionInput) -> RuleResult:
     )
 
 
+def daily_limit(ctx: DecisionInput) -> RuleResult:
+    daily_max = _limits(ctx).daily_max
+    if daily_max is None:
+        return _result(
+            daily_limit,
+            passed=True,
+            failing_effect=RuleEffect.REVIEW,
+            pass_reason=f"You set no daily limit for {ctx.request.amount.currency.value}.",
+            fail_reason="",
+        )
+    spent_after = ctx.day_spent + ctx.request.amount.amount
+    return _result(
+        daily_limit,
+        passed=spent_after <= daily_max,
+        failing_effect=RuleEffect.REVIEW,
+        pass_reason=f"Leaves {_with_currency(ctx, daily_max - spent_after)} of your daily limit.",
+        fail_reason=f"Exceeds your daily limit of {_with_currency(ctx, daily_max)}.",
+    )
+
+
+def counterparty_limit(ctx: DecisionInput) -> RuleResult:
+    counterparty = ctx.request.counterparty
+    cap = _counterparty_cap(ctx)
+    if cap is None:
+        return _result(
+            counterparty_limit,
+            passed=True,
+            failing_effect=RuleEffect.REVIEW,
+            pass_reason=f"You set no limit for {counterparty}.",
+            fail_reason="",
+        )
+    cap_text = _with_currency(ctx, cap.max_amount)
+    return _result(
+        counterparty_limit,
+        passed=ctx.request.amount.amount <= cap.max_amount,
+        failing_effect=RuleEffect.REVIEW,
+        pass_reason=f"Within your {cap_text} limit for {counterparty}.",
+        fail_reason=f"Over your {cap_text} limit for {counterparty}.",
+    )
+
+
+def risk_score(ctx: DecisionInput) -> RuleResult:
+    score, signals = assess(ctx)
+    threshold = ctx.policy.risk.review_threshold
+    fired = [signal.detail for signal in signals if signal.fired]
+    why = " ".join(fired) if fired else "No risk signal fired."
+    passed = score < threshold
+    comparison = "below" if passed else "at or above"
+    reason = f"Risk {score:.2f} is {comparison} your {threshold:.2f} threshold. {why}"
+    return RuleResult(
+        rule_id=RULE_IDS[risk_score],
+        name=risk_score.__name__,
+        effect=RuleEffect.PASS if passed else RuleEffect.REVIEW,
+        reason=reason,
+        score=score,
+        signals=signals,
+    )
+
+
+def agent_confidence(ctx: DecisionInput) -> RuleResult:
+    confidence = ctx.request.agent_confidence
+    floor = ctx.policy.risk.min_agent_confidence
+    if confidence is None:
+        return _result(
+            agent_confidence,
+            passed=True,
+            failing_effect=RuleEffect.REVIEW,
+            pass_reason="No agent confidence to check.",
+            fail_reason="",
+        )
+    return _result(
+        agent_confidence,
+        passed=confidence >= floor,
+        failing_effect=RuleEffect.REVIEW,
+        pass_reason=f"The agent is {confidence:.0%} sure, at or above your {floor:.0%} minimum.",
+        fail_reason=f"The agent is only {confidence:.0%} sure, below your {floor:.0%} minimum.",
+    )
+
+
 RULE_IDS: dict[Rule, str] = {
     operation_allowed: "P01",
     currency_configured: "P02",
@@ -108,12 +191,26 @@ RULE_IDS: dict[Rule, str] = {
     sufficient_balance: "P05",
     auto_approve_limit: "P06",
     monthly_budget: "P07",
+    daily_limit: "P08",
+    counterparty_limit: "P09",
+    risk_score: "P10",
+    agent_confidence: "P11",
 }
 RULES: tuple[Rule, ...] = tuple(RULE_IDS)
 RULES_NEEDING_CURRENCY_LIMITS: frozenset[Rule] = frozenset(
-    {hard_cap, auto_approve_limit, monthly_budget}
+    {hard_cap, auto_approve_limit, monthly_budget, daily_limit}
 )
-WAIVABLE_RULE_IDS = frozenset({RULE_IDS[auto_approve_limit], RULE_IDS[monthly_budget]})
+WAIVABLE_RULE_IDS = frozenset(
+    RULE_IDS[rule]
+    for rule in (
+        auto_approve_limit,
+        monthly_budget,
+        daily_limit,
+        counterparty_limit,
+        risk_score,
+        agent_confidence,
+    )
+)
 
 
 def decide(ctx: DecisionInput) -> RuleEvaluation:
@@ -148,6 +245,19 @@ def _run_safely(rule: Rule, ctx: DecisionInput) -> RuleResult:
             effect=RuleEffect.REVIEW,
             reason="This rule could not be checked, so a person must review the payment.",
         )
+
+
+def _counterparty_cap(ctx: DecisionInput) -> CounterpartyLimit | None:
+    counterparty = normalize_counterparty(ctx.request.counterparty)
+    return next(
+        (
+            cap
+            for cap in ctx.policy.counterparty_limits
+            if normalize_counterparty(cap.counterparty) == counterparty
+            and cap.currency == ctx.request.amount.currency
+        ),
+        None,
+    )
 
 
 def _limits(ctx: DecisionInput) -> CurrencyLimits:
