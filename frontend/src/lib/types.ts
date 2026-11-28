@@ -1,0 +1,129 @@
+export type Currency = "ARS" | "USD" | "USDC" | "BRL" | "MXN" | "COP" | "CLP";
+
+export type Money = { amount: string; currency: Currency };
+
+export type TokenResponse = { access_token: string; token_type: string };
+
+export type Verdict = "execute" | "review" | "block";
+export type RuleEffect = "pass" | "review" | "block";
+export type OperationKind = "payment";
+
+export type RuleResult = {
+  rule_id: string;
+  name: string;
+  effect: RuleEffect;
+  reason: string;
+};
+
+export type CurrencyLimits = {
+  per_operation_max: string;
+  auto_approve_max: string;
+  monthly_budget: string;
+};
+
+export type AgentPolicy = {
+  id: string;
+  version: number;
+  allowed_operations: OperationKind[];
+  limits: Partial<Record<Currency, CurrencyLimits>>;
+  blocked_counterparties: string[];
+  created_at: string;
+};
+
+export type AgentPolicyUpdate = Omit<
+  AgentPolicy,
+  "id" | "version" | "created_at"
+>;
+
+export type OperationStatus =
+  | "proposed"
+  | "pending_approval"
+  | "approving"
+  | "executed"
+  | "blocked"
+  | "rejected";
+
+export type DecisionActor = "agent" | "human" | "system";
+
+export type PaymentRequest = {
+  owner_id: string;
+  run_id: string | null;
+  kind: OperationKind;
+  account_id: string;
+  counterparty: string;
+  amount: Money;
+  reason: string;
+};
+
+export type DecisionRecord = {
+  id: string;
+  operation_id: string;
+  actor: DecisionActor;
+  verdict: Verdict;
+  rule_results: RuleResult[];
+  explanation: string;
+  policy_id: string | null;
+  policy_version: number | null;
+  note: string | null;
+  created_at: string;
+};
+
+export type OperationRecord = {
+  id: string;
+  owner_id: string;
+  run_id: string | null;
+  request: PaymentRequest;
+  status: OperationStatus;
+  transfer_id: string | null;
+  decisions: DecisionRecord[];
+  created_at: string;
+};
+
+export type RunStatus = "queued" | "running" | "completed" | "failed";
+
+export type RunEventType =
+  | "run_started"
+  | "todos"
+  | "thinking"
+  | "tool_started"
+  | "tool_finished"
+  | "llm_call"
+  | "operation"
+  | "agent_summary"
+  | "limit_exceeded"
+  | "run_finished";
+
+export type RunEvent = {
+  seq: number;
+  run_id: string;
+  type: RunEventType;
+  payload: Record<string, unknown>;
+  at: string;
+};
+
+export type RunView = {
+  id: string;
+  instruction: string;
+  status: RunStatus;
+  summary: string | null;
+  limit_hit: string | null;
+  operation_id: string | null;
+  created_at: string;
+};
+
+export type RunDetail = RunView & {
+  events: RunEvent[];
+  operation: OperationRecord | null;
+};
+
+export type AccountBalance = {
+  account_id: string;
+  currency: Currency;
+  available: string;
+};
+
+export type GuardrailViolation = {
+  code: string;
+  message: string;
+  probability: number;
+};

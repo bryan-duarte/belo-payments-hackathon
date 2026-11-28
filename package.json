@@ -15,7 +15,9 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
-    "format": "turbo run format"
+    "format": "turbo run format",
+    "check": "turbo run check",
+    "check:ci": "turbo run check:ci"
   },
   "private": true
 }
