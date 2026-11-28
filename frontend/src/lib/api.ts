@@ -15,6 +15,12 @@ import type {
   RunDetail,
   RunView,
   TokenResponse,
+  Webhook,
+  WebhookCreate,
+  WebhookDelivery,
+  WebhookEventTypeInfo,
+  WebhookUpdate,
+  WebhookWithSecret,
 } from "@/lib/types";
 
 const TOKEN_KEY = "belo_agent_token";
@@ -157,4 +163,20 @@ export const api = {
   deleteMemory: async (memoryId: string): Promise<void> => {
     await authorizedFetch(`/memories/${memoryId}`, { method: "DELETE" });
   },
+  webhookEventTypes: () =>
+    request<WebhookEventTypeInfo[]>("/webhooks/event-types"),
+  webhooks: () => request<Webhook[]>("/webhooks"),
+  createWebhook: (create: WebhookCreate) =>
+    send<WebhookWithSecret>("POST", "/webhooks", create),
+  updateWebhook: (webhookId: string, update: WebhookUpdate) =>
+    send<Webhook>("PATCH", `/webhooks/${webhookId}`, update),
+  deleteWebhook: async (webhookId: string) => {
+    await authorizedFetch(`/webhooks/${webhookId}`, { method: "DELETE" });
+  },
+  rotateWebhookSecret: (webhookId: string) =>
+    send<WebhookWithSecret>("POST", `/webhooks/${webhookId}/rotate-secret`, {}),
+  testWebhook: (webhookId: string) =>
+    send<WebhookDelivery>("POST", `/webhooks/${webhookId}/test`, {}),
+  webhookDeliveries: (webhookId: string) =>
+    request<WebhookDelivery[]>(`/webhooks/${webhookId}/deliveries`),
 };

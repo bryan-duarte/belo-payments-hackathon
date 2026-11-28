@@ -224,3 +224,58 @@ export type InboxCounts = {
 };
 
 export type InboxView = { items: InboxItem[]; counts: InboxCounts };
+
+export type DomainEventType =
+  | "run.started"
+  | "run.completed"
+  | "run.failed"
+  | "operation.pending_approval"
+  | "operation.executed"
+  | "operation.blocked"
+  | "operation.rejected"
+  | "suggestion.created"
+  | "policy.updated";
+
+export type WebhookFormat = "generic" | "slack";
+
+export type Webhook = {
+  id: string;
+  url: string;
+  format: WebhookFormat;
+  event_types: DomainEventType[];
+  description: string | null;
+  active: boolean;
+  secret_hint: string;
+  created_at: string;
+};
+
+export type WebhookWithSecret = Webhook & { secret: string };
+
+export type WebhookCreate = {
+  url: string;
+  event_types: DomainEventType[];
+  description: string | null;
+};
+
+export type WebhookUpdate = Partial<
+  Pick<Webhook, "url" | "event_types" | "description" | "active">
+>;
+
+export type DeliveryStatus = "pending" | "succeeded" | "failed";
+
+export type WebhookDelivery = {
+  id: string;
+  webhook_id: string;
+  event_id: string;
+  event_type: string;
+  summary: string;
+  status: DeliveryStatus;
+  attempts: number;
+  response_status: number | null;
+  last_error: string | null;
+  next_attempt_at: string | null;
+  created_at: string;
+  delivered_at: string | null;
+};
+
+export type WebhookEventTypeInfo = { type: DomainEventType; label: string };

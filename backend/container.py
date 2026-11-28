@@ -19,6 +19,7 @@ from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
+from clients.webhooks import WebhooksClient
 from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings, MemorySettings, Settings
 from core.db import Checkpointers, Pools, to_sync_dsn
@@ -54,6 +55,7 @@ from modules.realtime import (
     RealtimeBackend,
     RealtimeService,
 )
+from modules.webhooks import WebhooksRepository, WebhooksService
 from scripts.seed_demo_bank import seed_bank_for
 
 logger = get_logger(__name__)
@@ -76,6 +78,7 @@ class Clients:
     payments: PaymentsClient
     agent: AgentClient
     inbox: InboxClient
+    webhooks: WebhooksClient
 
 
 async def build_clients(
@@ -140,6 +143,10 @@ async def build_clients(
     )
     agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
     inbox = InboxClient(InboxService(agent, payments, events, NoSuggestions()))
+    webhooks = WebhooksClient(
+        WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
+    )
+    events.subscribe("webhooks", webhooks.handle_event)
     return Clients(
         auth=auth,
         demo_access=demo_access,
@@ -156,6 +163,7 @@ async def build_clients(
         payments=payments,
         agent=agent,
         inbox=inbox,
+        webhooks=webhooks,
     )
 
 

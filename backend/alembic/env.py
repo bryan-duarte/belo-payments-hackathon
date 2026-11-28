@@ -19,6 +19,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.payments.models",
     "modules.agent.models",
     "modules.realtime.models",
+    "modules.webhooks.models",
 )
 AGENT_MODEL_MODULES = ("modules.memory.models",)
 

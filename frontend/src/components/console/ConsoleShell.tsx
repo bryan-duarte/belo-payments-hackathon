@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/approvals", label: "Approvals" },
   { href: "/rules", label: "Rules" },
   { href: "/memories", label: "Memory" },
+  { href: "/webhooks", label: "Webhooks" },
 ];
 
 const NAV_LINK_CLASS =
