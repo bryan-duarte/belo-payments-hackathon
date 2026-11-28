@@ -47,6 +47,11 @@ class StatementsClient:
     ) -> list[StatementView]:
         return await self._service.submit_password(owner_id, bank_slug, password)
 
+    async def try_password(
+        self, owner_id: UUID, bank_slug: str, password: SecretStr
+    ) -> list[StatementView] | None:
+        return await self._service.try_password(owner_id, bank_slug, password)
+
     async def hint_for(self, owner_id: UUID, bank_slug: str) -> PasswordHint:
         return await self._service.hint_for(owner_id, bank_slug)
 

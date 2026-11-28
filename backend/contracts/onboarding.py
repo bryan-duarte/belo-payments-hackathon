@@ -3,7 +3,7 @@ from enum import StrEnum
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from contracts._base import ApiModel, StrictModel
 
@@ -141,3 +141,16 @@ FormAnswer = Annotated[
     GmailConnectAnswer | BankSelectAnswer | PasswordAnswer | WhatsAppAnswer | RetryAnswer,
     Field(discriminator="kind"),
 ]
+
+
+class NarratedText(BaseModel):
+    """Lax on purpose: the narrator model returns plain JSON."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    text: str
+
+
+class OnboardingUpload(StrictModel):
+    filename: str
+    content: bytes
