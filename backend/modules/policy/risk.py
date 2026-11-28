@@ -9,6 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+from contracts.accounts import is_statement_account
 from contracts.belo import BeloTransaction, TransactionDirection
 from contracts.payments import DecisionInput
 from contracts.policy import RiskSignal, RiskSignalName
@@ -97,7 +98,11 @@ def _amount_spike(ctx: DecisionInput, debits: list[BeloTransaction]) -> RiskSign
 
 def _velocity(ctx: DecisionInput, debits: list[BeloTransaction]) -> RiskSignal:
     since = ctx.requested_at - VELOCITY_WINDOW
-    recent_count = sum(1 for transaction in debits if transaction.executed_at >= since)
+    recent_count = sum(
+        1
+        for transaction in debits
+        if transaction.executed_at >= since and not is_statement_account(transaction.account_id)
+    )
     is_fast = recent_count >= VELOCITY_MAX_DEBITS
     detail = f"{recent_count} payments in the last 24 hours."
     return _signal(RiskSignalName.VELOCITY, is_fast, VELOCITY_WEIGHT, detail)

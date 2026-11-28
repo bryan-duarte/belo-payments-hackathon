@@ -26,10 +26,16 @@ AFTERNOON = datetime(2026, 11, 18, 18, 0, tzinfo=UTC)
 NIGHT = datetime(2026, 11, 18, 6, 0, tzinfo=UTC)
 
 
-def _debit(counterparty: str, amount: str, days_ago: float, at: datetime = AFTERNOON):
+def _debit(
+    counterparty: str,
+    amount: str,
+    days_ago: float,
+    at: datetime = AFTERNOON,
+    account_id: str = "usd-main",
+):
     return BeloTransaction(
         transaction_id=str(uuid4()),
-        account_id="usd-main",
+        account_id=account_id,
         counterparty=counterparty,
         direction=TransactionDirection.DEBIT,
         amount=Money(amount=Decimal(amount), currency=Currency.USD),
@@ -146,6 +152,12 @@ def test_off_hours_and_velocity_add_up() -> None:
     risk = _rule(_input("10", "Spotify", history=burst, requested_at=NIGHT), "P10")
     assert _fired(risk) == {RiskSignalName.VELOCITY, RiskSignalName.OFF_HOURS}
     assert risk.score == Decimal("0.35")
+
+
+def test_card_statement_rows_do_not_count_for_velocity() -> None:
+    card_day = tuple(_debit("Spotify", "5", 0.1, account_id="stmt:galicia:4321") for _ in range(3))
+    risk = _rule(_input("10", "Spotify", history=(*HISTORY, *card_day)), "P10")
+    assert RiskSignalName.VELOCITY not in _fired(risk)
 
 
 def test_user_threshold_controls_the_verdict() -> None:

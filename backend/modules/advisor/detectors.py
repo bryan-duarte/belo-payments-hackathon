@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from statistics import median
 
-from contracts.accounts import AccountBalance
+from contracts.accounts import AccountBalance, is_statement_account
 from contracts.advisor import (
     SuggestionAction,
     SuggestionActionKind,
@@ -112,7 +112,7 @@ def detect_upcoming_bills(context: ScanContext) -> list[SuggestionDraft]:
     return [
         _upcoming_bill_draft(context, charge)
         for charge in recurring_charges(context)
-        if context.now < charge.next_due <= horizon and charge.category != SUBSCRIPTIONS_CATEGORY
+        if context.now < charge.next_due <= horizon and _is_payable_bill(charge)
     ]
 
 
@@ -174,16 +174,7 @@ def _duplicate_draft(
     context: ScanContext, earlier: BeloTransaction, later: BeloTransaction
 ) -> SuggestionDraft:
     amount = format_money(later.amount)
-    card = context.active_card()
-    action = (
-        SuggestionAction(
-            kind=SuggestionActionKind.FREEZE_CARD,
-            label=f"Freeze {card.label} •{card.last4} while you dispute it",
-            card_id=card.card_id,
-        )
-        if card is not None
-        else _acknowledge("Got it")
-    )
+    action = _freeze_action(context, later, "while you dispute it", "Got it")
     return SuggestionDraft(
         kind=SuggestionKind.DUPLICATE_CHARGE,
         severity=SuggestionSeverity.WARNING,
@@ -209,16 +200,7 @@ def _unknown_merchant_draft(
         if typical
         else "a merchant you have never paid before"
     )
-    card = context.active_card()
-    action = (
-        SuggestionAction(
-            kind=SuggestionActionKind.FREEZE_CARD,
-            label=f"Freeze {card.label} •{card.last4}",
-            card_id=card.card_id,
-        )
-        if card is not None
-        else _acknowledge("I recognize it")
-    )
+    action = _freeze_action(context, debit, None, "I recognize it")
     return SuggestionDraft(
         kind=SuggestionKind.UNKNOWN_MERCHANT,
         severity=SuggestionSeverity.HIGH,
@@ -300,6 +282,27 @@ def _subscriptions_draft(
         insight=f"Your recurring subscriptions are {names}. Cancel the ones you no longer use.",
         action=_acknowledge("Reviewed"),
         evidence=[c.occurrences[-1].transaction_id for c in charges],
+    )
+
+
+def _is_payable_bill(charge: RecurringCharge) -> bool:
+    """Subscriptions are information only, and the bank charges a statement card by itself."""
+    is_subscription = charge.category == SUBSCRIPTIONS_CATEGORY
+    return not is_subscription and not is_statement_account(charge.account_id)
+
+
+def _freeze_action(
+    context: ScanContext, transaction: BeloTransaction, reason: str | None, fallback_label: str
+) -> SuggestionAction:
+    """Offer to freeze the Belo card only for a Belo charge; a bank card is out of reach."""
+    card = context.active_card()
+    if card is None or is_statement_account(transaction.account_id):
+        return _acknowledge(fallback_label)
+    label = f"Freeze {card.label} •{card.last4}"
+    return SuggestionAction(
+        kind=SuggestionActionKind.FREEZE_CARD,
+        label=f"{label} {reason}" if reason else label,
+        card_id=card.card_id,
     )
 
 

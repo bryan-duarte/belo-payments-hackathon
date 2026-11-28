@@ -32,6 +32,7 @@ from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
 from modules.realtime import InMemorySseBackend, RealtimeService
 from tests.event_recorder import EventRecorder
+from tests.fake_statements import statements_client
 from tests.scripted_model import ScriptedChatModel, ScriptedLlmGateway, payment_script
 
 TEST_LIMITS = AgentRunLimits(run_timeout_s=30, max_tool_calls=15, max_model_calls=15)
@@ -52,7 +53,7 @@ def _dependencies(
     gateway = BeloGatewayClient(BeloGatewayService(SimulatedBeloBackend(sessionmaker)))
     realtime = RealtimeClient(RealtimeService(InMemorySseBackend()))
     events = EventRecorder(realtime).client
-    accounts = AccountsClient(AccountsService(gateway))
+    accounts = AccountsClient(AccountsService(gateway, statements_client()))
     policy = PolicyClient(PolicyService(PolicyRepository(sessionmaker), events))
     payments = PaymentsClient(
         PaymentsService(

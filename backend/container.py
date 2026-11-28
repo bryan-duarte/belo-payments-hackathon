@@ -159,7 +159,32 @@ async def build_clients(
             settings.memory.recall_limit,
         )
     )
-    accounts = AccountsClient(AccountsService(belo_gateway))
+    gmail = GmailClient(
+        GmailService(
+            ComposioSdk(settings.composio),
+            GmailConnectionsRepository(pools.product.sessionmaker),
+            settings.composio,
+            settings.onboarding.max_pdf_bytes,
+        )
+    )
+    statements = StatementsClient(
+        StatementsService(
+            StatementsDependencies(
+                repository=StatementsRepository(pools.product.sessionmaker),
+                cipher=TokenCipher(settings.belo.token_key),
+                gmail=gmail,
+                decisions=decisions,
+                guardrails=guardrails,
+                llm=llm,
+                prompts=prompts,
+                events=events,
+                parser=FirecrawlParser(settings.firecrawl),
+                registry=registry,
+                max_pdf_bytes=settings.onboarding.max_pdf_bytes,
+            )
+        )
+    )
+    accounts = AccountsClient(AccountsService(belo_gateway, statements))
     policy = PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker), events))
     payments_service = PaymentsService(
         PaymentsRepository(pools.product.sessionmaker),
@@ -217,31 +242,6 @@ async def build_clients(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
     events.subscribe("webhooks", webhooks.handle_event)
-    gmail = GmailClient(
-        GmailService(
-            ComposioSdk(settings.composio),
-            GmailConnectionsRepository(pools.product.sessionmaker),
-            settings.composio,
-            settings.onboarding.max_pdf_bytes,
-        )
-    )
-    statements = StatementsClient(
-        StatementsService(
-            StatementsDependencies(
-                repository=StatementsRepository(pools.product.sessionmaker),
-                cipher=TokenCipher(settings.belo.token_key),
-                gmail=gmail,
-                decisions=decisions,
-                guardrails=guardrails,
-                llm=llm,
-                prompts=prompts,
-                events=events,
-                parser=FirecrawlParser(settings.firecrawl),
-                registry=registry,
-                max_pdf_bytes=settings.onboarding.max_pdf_bytes,
-            )
-        )
-    )
     return Clients(
         auth=auth,
         demo_access=demo_access,

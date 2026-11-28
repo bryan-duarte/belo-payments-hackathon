@@ -20,6 +20,7 @@ from modules.payments import OperationStateError, PaymentsRepository, PaymentsSe
 from modules.policy import PolicyRepository, PolicyService
 from modules.realtime import InMemorySseBackend, RealtimeService
 from tests.event_recorder import EventRecorder
+from tests.fake_statements import statements_client
 
 USD_ACCOUNT = "usd-main"
 
@@ -36,7 +37,7 @@ def payments(pools: Pools, gateway: BeloGatewayClient) -> PaymentsService:
         PolicyClient(
             PolicyService(PolicyRepository(pools.product.sessionmaker), EventRecorder().client)
         ),
-        AccountsClient(AccountsService(gateway)),
+        AccountsClient(AccountsService(gateway, statements_client())),
         gateway,
         RealtimeClient(RealtimeService(InMemorySseBackend())),
         EventRecorder().client,
@@ -181,7 +182,7 @@ async def test_human_decisions_feed_memory(
         PolicyClient(
             PolicyService(PolicyRepository(pools.product.sessionmaker), EventRecorder().client)
         ),
-        AccountsClient(AccountsService(gateway)),
+        AccountsClient(AccountsService(gateway, statements_client())),
         gateway,
         RealtimeClient(RealtimeService(InMemorySseBackend())),
         EventRecorder().client,

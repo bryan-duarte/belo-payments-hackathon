@@ -18,6 +18,7 @@ from contracts.advisor import (
 )
 from contracts.agent import RunStatus, RunView
 from contracts.belo import BeloTransaction, TransactionDirection
+from contracts.cards import CardView
 from contracts.events import DomainEventType
 from contracts.inbox import InboxItemKind
 from contracts.money import Currency, Money
@@ -41,6 +42,7 @@ from modules.advisor.scheduler import AdvisorScheduler
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.cards import CardsService
 from tests.event_recorder import EventRecorder
+from tests.fake_statements import statements_client
 
 
 class FakeAgentService:
@@ -83,7 +85,7 @@ class Harness:
         self.service = AdvisorService(
             AdvisorDependencies(
                 repository=self.repository,
-                accounts=AccountsClient(AccountsService(gateway)),
+                accounts=AccountsClient(AccountsService(gateway, statements_client())),
                 cards=self.cards,
                 agent=AgentClient(self.agent),  # type: ignore[arg-type]
                 events=self.recorder.client,
@@ -220,10 +222,16 @@ async def test_scheduler_starts_only_when_enabled() -> None:
 NOW = datetime(2026, 11, 28, 18, tzinfo=UTC)
 
 
-def _debit(counterparty: str, amount: str, days_ago: float, category: str) -> BeloTransaction:
+def _debit(
+    counterparty: str,
+    amount: str,
+    days_ago: float,
+    category: str | None,
+    account_id: str = "usd-main",
+) -> BeloTransaction:
     return BeloTransaction(
         transaction_id=str(uuid4()),
-        account_id="usd-main",
+        account_id=account_id,
         counterparty=counterparty,
         direction=TransactionDirection.DEBIT,
         amount=Money(amount=Decimal(amount), currency=Currency.USD),
@@ -233,8 +241,10 @@ def _debit(counterparty: str, amount: str, days_ago: float, category: str) -> Be
     )
 
 
-def _context(transactions: list[BeloTransaction]) -> ScanContext:
-    return ScanContext(now=NOW, transactions=transactions, balances=[], cards=[])
+def _context(
+    transactions: list[BeloTransaction], cards: list[CardView] | None = None
+) -> ScanContext:
+    return ScanContext(now=NOW, transactions=transactions, balances=[], cards=cards or [])
 
 
 def test_same_amount_a_month_apart_is_not_a_duplicate() -> None:
@@ -258,6 +268,23 @@ def test_recurrence_ignores_same_day_repeats_and_irregular_gaps() -> None:
     assert len(netflix.occurrences) == 2
     assert netflix.next_due.date() == (NOW + timedelta(days=8)).date()
     assert detect_upcoming_bills(_context(charges)) == []
+
+
+def test_statement_rows_never_get_a_belo_action() -> None:
+    card_account = "stmt:galicia:4321"
+    belo_card = CardView(card_id="card-1", label="Belo Visa", last4="1111", frozen=False)
+    twice = [
+        _debit("JUMBO", "45", 10, None, card_account),
+        _debit("JUMBO", "45", 9.9, None, card_account),
+    ]
+    [duplicate] = detect_duplicate_charges(_context(twice, [belo_card]))
+    assert duplicate.action.kind is SuggestionActionKind.ACKNOWLEDGE
+    gym = [_debit("Gym", "30", days, "sport", card_account) for days in (57, 27)]
+    assert [c.counterparty for c in recurring_charges(_context(gym))] == ["Gym"]
+    assert detect_upcoming_bills(_context(gym)) == []
+    belo_gym = [_debit("Gym", "30", days, "sport") for days in (57, 27)]
+    [bill] = detect_upcoming_bills(_context(belo_gym))
+    assert bill.action.kind is SuggestionActionKind.AGENT_RUN
 
 
 async def test_open_suggestions_feed_the_inbox(pools: Pools, owner_id: UUID) -> None:
