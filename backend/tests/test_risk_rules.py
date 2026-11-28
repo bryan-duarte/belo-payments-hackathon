@@ -132,7 +132,7 @@ def test_new_counterparty_with_a_spike_asks_for_review() -> None:
     )
     assert "Risk 0.65 is at or above your 0.60 threshold" in explanation
     assert "First payment to QPX*DIGITAL SVCS 7781" in explanation
-    assert "3.1x your 30-day average" in explanation
+    assert "3.1x your 30-day average payment of 16.00 USD." in explanation
 
 
 def test_double_the_average_counts_half() -> None:

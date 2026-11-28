@@ -31,6 +31,7 @@ OFF_HOURS_END = 6
 LOCAL_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
 SCORE_QUANTUM = Decimal("0.01")
 RATIO_QUANTUM = Decimal("0.1")
+AVERAGE_QUANTUM = Decimal("0.01")
 
 
 def normalize_counterparty(counterparty: str) -> str:
@@ -80,7 +81,7 @@ def _amount_spike(ctx: DecisionInput, debits: list[BeloTransaction]) -> RiskSign
     if not amounts:
         detail = f"No {currency.value} payments in {HISTORY_DAYS} days to compare with."
         return _signal(RiskSignalName.AMOUNT_SPIKE, False, AMOUNT_SPIKE_WEIGHT, detail)
-    average = sum(amounts, Decimal(0)) / len(amounts)
+    average = (sum(amounts, Decimal(0)) / len(amounts)).quantize(AVERAGE_QUANTUM)
     ratio = ctx.request.amount.amount / average if average > 0 else SPIKE_RATIO
     average_text = f"{format_amount(average)} {currency.value}"
     shown_ratio = ratio.quantize(RATIO_QUANTUM)
