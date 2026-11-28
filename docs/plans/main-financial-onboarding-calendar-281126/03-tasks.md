@@ -32,12 +32,12 @@
 - [ ] **Commit.** `feat(gmail): read messages and attachments for the backend` ← after steps 6-9
 
 ### [WhatsApp gateway (Kapso sandbox)](04-implementation/03-whatsapp-gateway/spec.md)
-- [ ] Add the table and the repository
-- [ ] Add the router
-- [ ] **Commit.** `feat(whatsapp): register a phone for the kapso sandbox` ← after steps 1-2
-- [ ] Port the Kapso helpers
-- [ ] Write `parse_webhook`
-- [ ] **Commit.** `feat(whatsapp): receive kapso document webhooks` ← after steps 3-4
+- [x] Add the table and the repository
+- [x] Add the router
+- [x] **Commit.** `feat(whatsapp): register a phone for the kapso sandbox` ← after steps 1-2
+- [x] Port the Kapso helpers
+- [x] Write `parse_webhook`
+- [x] **Commit.** `feat(whatsapp): receive kapso document webhooks` ← after steps 3-4
 
 ### [Statement pipeline](04-implementation/04-statements/spec.md)
 - [ ] Add the three tables

@@ -23,6 +23,7 @@ from modules.memory.errors import MemoryNotFoundError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
 from modules.webhooks.errors import InvalidWebhookUrlError, WebhookNotFoundError
+from modules.whatsapp_gateway.errors import WhatsAppPhoneInvalidError, WhatsAppPhoneTakenError
 
 logger = get_logger(__name__)
 
@@ -42,6 +43,11 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     MemoryNotFoundError: (status.HTTP_404_NOT_FOUND, "memory not found"),
     WebhookNotFoundError: (status.HTTP_404_NOT_FOUND, "webhook not found"),
     BeloUnavailableError: (status.HTTP_502_BAD_GATEWAY, "belo is unavailable, try again"),
+    WhatsAppPhoneInvalidError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "phone must be in international format, like +56912345678",
+    ),
+    WhatsAppPhoneTakenError: (status.HTTP_409_CONFLICT, "phone is registered to another user"),
 }
 
 

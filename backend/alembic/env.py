@@ -23,6 +23,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.audit.models",
     "modules.realtime.models",
     "modules.webhooks.models",
+    "modules.whatsapp_gateway.models",
 )
 AUDIT_MODEL_MODULES = ("modules.audit.ledger_models",)
 AGENT_MODEL_MODULES = ("modules.memory.models",)
