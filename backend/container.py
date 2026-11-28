@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
 
+from openai import AsyncOpenAI
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -13,6 +14,7 @@ from clients.auth import AuthClient
 from clients.belo_connection import BeloConnectionClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
+from clients.decisions import DecisionsClient
 from clients.demo_access import DemoAccessClient
 from clients.events import EventsClient
 from clients.guardrails import GuardrailsClient
@@ -25,7 +27,13 @@ from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from clients.webhooks import WebhooksClient
 from core.background import ExecutionRegistry
-from core.config import BeloSettings, GuardrailsSettings, MemorySettings, Settings
+from core.config import (
+    BeloSettings,
+    DecisionsSettings,
+    GuardrailsSettings,
+    MemorySettings,
+    Settings,
+)
 from core.db import Checkpointers, Pools, to_sync_dsn
 from core.logging_config import get_logger
 from modules.accounts import AccountsService
@@ -48,6 +56,7 @@ from modules.belo_gateway import (
     TokenCipher,
 )
 from modules.cards import CardsService
+from modules.decisions import DecisionsService
 from modules.demo_access import DemoAccessService
 from modules.events import EventBusService
 from modules.guardrails import (
@@ -87,6 +96,7 @@ class Clients:
     llm: LlmGatewayClient
     prompts: PromptsClient
     guardrails: GuardrailsClient
+    decisions: DecisionsClient
     realtime: RealtimeClient
     events: EventsClient
     memory: MemoryClient
@@ -124,6 +134,7 @@ async def build_clients(
     guardrails = GuardrailsClient(
         GuardrailsService(settings.guardrails, _guardrail_backend(settings.guardrails))
     )
+    decisions = DecisionsClient(_decisions_service(settings.decisions, settings.guardrails))
     memory = MemoryClient(
         MemoryService(
             MemoryRepository(pools.agent.sessionmaker),
@@ -198,6 +209,7 @@ async def build_clients(
         llm=llm,
         prompts=prompts,
         guardrails=guardrails,
+        decisions=decisions,
         realtime=realtime,
         events=events,
         memory=memory,
@@ -242,6 +254,18 @@ def _memory_judge(settings: MemorySettings, guardrails: GuardrailsSettings) -> M
         logger.warning("memory_judge_off", backend=settings.backend, has_key=bool(api_key))
         return OffJudge()
     return OpenAIDecisionsJudge.from_settings(settings, api_key)
+
+
+def _decisions_service(
+    settings: DecisionsSettings, guardrails: GuardrailsSettings
+) -> DecisionsService:
+    api_key = _secret_text(settings.openai_api_key) or _secret_text(guardrails.openai_api_key)
+    if not api_key:
+        logger.warning("decisions_off", has_key=False)
+        return DecisionsService(None, settings.model)
+    return DecisionsService(
+        AsyncOpenAI(api_key=api_key, timeout=settings.timeout_s), settings.model
+    )
 
 
 def _secret_text(secret: SecretStr | None) -> str:

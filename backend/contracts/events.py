@@ -18,6 +18,16 @@ class DomainEventType(StrEnum):
     OPERATION_REJECTED = "operation.rejected"
     SUGGESTION_CREATED = "suggestion.created"
     POLICY_UPDATED = "policy.updated"
+    GMAIL_CONNECTED = "gmail.connected"
+    MESSAGE_FLAGGED = "message.flagged"
+    STATEMENT_INGESTED = "statement.ingested"
+    MEMORY_GENERATED = "memory.generated"
+    CALENDAR_ITEM_CREATED = "calendar.item_created"
+    CALENDAR_ITEM_DUE = "calendar.item_due"
+    BILL_DETECTED = "bill.detected"
+    BELO_ORDER_PREPARED = "belo_order.prepared"
+    BELO_ORDER_PAID = "belo_order.paid"
+    ONBOARDING_COMPLETED = "onboarding.completed"
 
 
 class DomainEvent(StrictModel):

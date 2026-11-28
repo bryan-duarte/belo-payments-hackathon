@@ -42,6 +42,9 @@ GUARDRAIL_QUESTIONS: tuple[QuestionQuestionParamPredicate, ...] = (
 )
 
 
+ALL_PREDICATES: tuple[str, ...] = tuple(question["name"] for question in GUARDRAIL_QUESTIONS)
+
+
 class OpenAIDecisionsBackend:
     def __init__(self, client: AsyncOpenAI, model: str, block_threshold: float) -> None:
         self._client = client
@@ -53,10 +56,13 @@ class OpenAIDecisionsBackend:
         api_key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
         return cls(AsyncOpenAI(api_key=api_key), settings.model, settings.block_threshold)
 
-    async def apply(self, text: str) -> GuardrailVerdict:
+    async def apply(
+        self, text: str, predicates: tuple[str, ...] = ALL_PREDICATES
+    ) -> GuardrailVerdict:
+        questions = [question for question in GUARDRAIL_QUESTIONS if question["name"] in predicates]
         try:
             decision = await self._client.decisions.create(
-                model=self._model, input=text, questions=list(GUARDRAIL_QUESTIONS)
+                model=self._model, input=text, questions=questions
             )
         except OpenAIError:
             logger.exception("guardrail_backend_failed")
