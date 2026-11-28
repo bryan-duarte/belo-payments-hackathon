@@ -1,0 +1,2 @@
+class AgentMemoryError(Exception):
+    pass
