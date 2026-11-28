@@ -33,7 +33,7 @@ def tool_turn(*calls: tuple[str, dict[str, object]]) -> AIMessage:
     )
 
 
-def payment_script(amount: str, final_reply: str) -> ScriptedChatModel:
+def payment_script(amount: str, final_reply: str, confidence: float = 0.95) -> ScriptedChatModel:
     turns = [
         tool_turn(("write_todos", {"todos": [{"content": "Pay", "status": "in_progress"}]})),
         tool_turn(("list_accounts", {}), ("get_rules", {})),
@@ -46,6 +46,7 @@ def payment_script(amount: str, final_reply: str) -> ScriptedChatModel:
                     "amount": amount,
                     "currency": "USD",
                     "reason": "Monthly streaming",
+                    "confidence": confidence,
                 },
             )
         ),

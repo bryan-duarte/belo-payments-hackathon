@@ -16,3 +16,7 @@ class ProductBase(DeclarativeBase):
 
 class AgentBase(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class AuditBase(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)

@@ -3,10 +3,15 @@ import type {
   AccountBalance,
   AgentPolicy,
   AgentPolicyUpdate,
+  AuditRecord,
   AuthConfig,
+  ChainVerification,
   CurrentUser,
   GuardrailViolation,
   InboxView,
+  MemoryCreate,
+  MemoryRecord,
+  MemoryUpdate,
   OperationRecord,
   OperationStatus,
   RunDetail,
@@ -14,6 +19,12 @@ import type {
   ScanResult,
   Suggestion,
   TokenResponse,
+  Webhook,
+  WebhookCreate,
+  WebhookDelivery,
+  WebhookEventTypeInfo,
+  WebhookUpdate,
+  WebhookWithSecret,
 } from "@/lib/types";
 
 const TOKEN_KEY = "belo_agent_token";
@@ -107,7 +118,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 function send<T>(
-  method: "POST" | "PUT",
+  method: "POST" | "PUT" | "PATCH",
   path: string,
   payload: object,
 ): Promise<T> {
@@ -159,4 +170,30 @@ export const api = {
       `/advisor/suggestions/${suggestionId}/dismiss`,
       {},
     ),
+  auditRecords: () => request<AuditRecord[]>("/audit/records"),
+  verifyAudit: () => request<ChainVerification>("/audit/verify"),
+  memories: () => request<MemoryRecord[]>("/memories"),
+  createMemory: (memory: MemoryCreate) =>
+    send<MemoryRecord>("POST", "/memories", memory),
+  updateMemory: (memoryId: string, update: MemoryUpdate) =>
+    send<MemoryRecord>("PATCH", `/memories/${memoryId}`, update),
+  deleteMemory: async (memoryId: string): Promise<void> => {
+    await authorizedFetch(`/memories/${memoryId}`, { method: "DELETE" });
+  },
+  webhookEventTypes: () =>
+    request<WebhookEventTypeInfo[]>("/webhooks/event-types"),
+  webhooks: () => request<Webhook[]>("/webhooks"),
+  createWebhook: (create: WebhookCreate) =>
+    send<WebhookWithSecret>("POST", "/webhooks", create),
+  updateWebhook: (webhookId: string, update: WebhookUpdate) =>
+    send<Webhook>("PATCH", `/webhooks/${webhookId}`, update),
+  deleteWebhook: async (webhookId: string) => {
+    await authorizedFetch(`/webhooks/${webhookId}`, { method: "DELETE" });
+  },
+  rotateWebhookSecret: (webhookId: string) =>
+    send<WebhookWithSecret>("POST", `/webhooks/${webhookId}/rotate-secret`, {}),
+  testWebhook: (webhookId: string) =>
+    send<WebhookDelivery>("POST", `/webhooks/${webhookId}/test`, {}),
+  webhookDeliveries: (webhookId: string) =>
+    request<WebhookDelivery[]>(`/webhooks/${webhookId}/deliveries`),
 };

@@ -41,7 +41,7 @@ The challenge asks for an agent that is useful without being reckless. Determini
 ## Impact
 
 - New module `advisor` (detectors, repository, scheduler, service), contracts, client and router.
-- One migration on top of `d34836ed0166` (the CER-65 head). Merge order is 64, 62, 66, 63, 61, 65, so `down_revision` is rebased onto the latest head before merge.
+- One migration on top of `a7de24029204` (the product head after CER-62, 64, 66 and 63 merged). Merge order is 64, 62, 66, 63, 61, 65, so `down_revision` is rebased onto the latest head before merge.
 - `AuthClient.list_user_ids` is added so the scheduled job knows whom to scan.
 - One new dependency: `apscheduler>=3.11,<4`.
 

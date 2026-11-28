@@ -27,4 +27,8 @@ class AgentPolicyRow(ProductBase):
     allowed_operations: Mapped[list[str]] = mapped_column(JSONB)
     limits: Mapped[dict[str, dict[str, str]]] = mapped_column(JSONB)
     blocked_counterparties: Mapped[list[str]] = mapped_column(JSONB)
+    counterparty_limits: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
+    risk: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

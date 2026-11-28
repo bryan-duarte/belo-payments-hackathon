@@ -21,4 +21,4 @@
 - [x] Feed open suggestions into the inbox (`AdvisorClient.list_open` as the `SuggestionSource`)
 - [x] Console: "Scan now" button, suggestion thread with Accept and Dismiss, `GET /advisor/suggestions/{id}`
 - [x] Screenshot evidence in [EVIDENCE.md](EVIDENCE.md)
-- [ ] Before merge: repoint the migration again if another product migration lands first
+- [x] Merge main after #7, repoint the migration onto `a7de24029204`

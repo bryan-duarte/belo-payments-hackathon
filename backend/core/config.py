@@ -17,6 +17,8 @@ class DbSettings(BaseSettings):
 
     product_url: str
     agent_url: str
+    audit_url: str
+    audit_admin_url: str
     pool_size: int = Field(default=10, ge=1)
     max_overflow: int = Field(default=10, ge=0)
     checkpointer_pool_size: int = Field(default=5, ge=1)
@@ -62,6 +64,18 @@ class GuardrailsSettings(BaseSettings):
         return self
 
 
+class MemorySettings(BaseSettings):
+    model_config = _area("MEMORY")
+
+    backend: Literal["openai_decisions", "off"] = "openai_decisions"
+    openai_api_key: SecretStr | None = None
+    model: str = "gpt-6-luna"
+    remember_threshold: float = Field(default=0.6, ge=0, le=1)
+    secret_threshold: float = Field(default=0.3, ge=0, le=1)
+    verify_threshold: float = Field(default=0.7, ge=0, le=1)
+    recall_limit: int = Field(default=8, ge=0, le=50)
+
+
 class AgentSettings(BaseSettings):
     model_config = _area("AGENT")
 
@@ -78,6 +92,32 @@ class AdvisorSettings(BaseSettings):
     daily_minute_utc: int = Field(default=0, ge=0, le=59)
     window_days: int = Field(default=60, ge=7, le=90)
     upcoming_bill_days: int = Field(default=7, ge=1, le=30)
+
+
+class AuditSettings(BaseSettings):
+    model_config = _area("AUDIT")
+
+    relay_interval_s: float = Field(default=2.0, gt=0)
+    relay_batch_size: int = Field(default=100, ge=1)
+    verify_batch_size: int = Field(default=500, ge=1)
+
+
+class WebhookSettings(BaseSettings):
+    model_config = _area("WEBHOOKS")
+
+    max_attempts: int = Field(default=4, ge=1)
+    retry_backoff_s: tuple[float, ...] = (10, 60, 300)
+    request_timeout_s: float = Field(default=5, gt=0)
+    poll_interval_s: float = Field(default=2, gt=0)
+    batch_size: int = Field(default=20, ge=1)
+    allow_insecure_urls: bool = False
+    user_agent: str = "Belo-Agent-Webhooks/1.0"
+
+    @model_validator(mode="after")
+    def _backoff_covers_every_retry(self) -> Self:
+        if len(self.retry_backoff_s) < self.max_attempts - 1:
+            raise ValueError("retry_backoff_s needs one delay per retry (max_attempts - 1)")
+        return self
 
 
 class CorsSettings(BaseSettings):
@@ -110,7 +150,10 @@ class Settings(BaseSettings):
     guardrails: GuardrailsSettings = Field(default_factory=GuardrailsSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
     advisor: AdvisorSettings = Field(default_factory=AdvisorSettings)
+    audit: AuditSettings = Field(default_factory=AuditSettings)
+    memory: MemorySettings = Field(default_factory=MemorySettings)
     cors: CorsSettings = Field(default_factory=CorsSettings)
+    webhooks: WebhookSettings = Field(default_factory=WebhookSettings)
     demo: DemoSettings = Field(default_factory=DemoSettings)
     realtime: RealtimeSettings = Field(default_factory=RealtimeSettings)
     log_format: Literal["console", "json"] = "console"

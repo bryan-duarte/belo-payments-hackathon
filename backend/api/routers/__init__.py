@@ -4,11 +4,14 @@ from api.deps import get_current_user
 from api.routers.accounts import accounts_router
 from api.routers.advisor import advisor_router
 from api.routers.agent import agent_router
+from api.routers.audit import audit_router
 from api.routers.auth import auth_router
 from api.routers.cards import cards_router
 from api.routers.inbox import inbox_router
+from api.routers.memories import memories_router
 from api.routers.operations import operations_router
 from api.routers.policy import policy_router
+from api.routers.webhooks import webhooks_router
 
 PROTECTED_ROUTERS = (
     inbox_router,
@@ -18,6 +21,9 @@ PROTECTED_ROUTERS = (
     accounts_router,
     cards_router,
     advisor_router,
+    audit_router,
+    memories_router,
+    webhooks_router,
 )
 
 api_router = APIRouter()

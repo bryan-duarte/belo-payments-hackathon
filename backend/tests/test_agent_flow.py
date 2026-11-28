@@ -7,14 +7,17 @@ import pytest
 
 from clients.accounts import AccountsClient
 from clients.belo_gateway import BeloGatewayClient
+from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from contracts.agent import RunEventType, RunStatus
 from contracts.events import DomainEventType
+from contracts.memory import MemoryCreate, MemoryKind
 from contracts.money import Currency
 from contracts.payments import OperationStatus
+from core.background import ExecutionRegistry
 from core.config import DbSettings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
@@ -23,6 +26,7 @@ from modules.agent.runner import run_execution
 from modules.agent.state import RunState
 from modules.agent.tools import BeloAgentTools
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
+from modules.memory import MemoryRepository, MemoryService, OffJudge
 from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
@@ -55,15 +59,27 @@ def _dependencies(
             PaymentsRepository(sessionmaker), policy, accounts, gateway, realtime, events
         )
     )
+    prompts = PromptsClient(PromptsService(PROMPTS))
+    memory = MemoryClient(
+        MemoryService(
+            MemoryRepository(pools.agent.sessionmaker),
+            OffJudge(),
+            ScriptedLlmGateway(model),
+            prompts,
+            ExecutionRegistry(),
+            recall_limit=8,
+        )
+    )
     return AgentRunDependencies(
         repository=AgentRepository(sessionmaker),
         realtime=realtime,
         events=events,
         llm=ScriptedLlmGateway(model),
-        prompts=PromptsClient(PromptsService(PROMPTS)),
+        prompts=prompts,
         payments=payments,
         accounts=accounts,
         policy=policy,
+        memory=memory,
         checkpointer=checkpointers.agent,
         limits=TEST_LIMITS,
     )
@@ -116,7 +132,7 @@ async def test_second_payment_request_is_refused(
     run = await deps.repository.create_run(owner_id, "Pay 10 USD to Netflix")
     state = RunState(owner_id=owner_id, run_id=run.id, instruction=run.instruction)
     tools = BeloAgentTools(state, deps, RunEventRecorder(run.id, deps.repository, deps.realtime))
-    payment_args = ("usd-main", "Netflix", "10", Currency.USD, "test")
+    payment_args = ("usd-main", "Netflix", "10", Currency.USD, "test", 0.95)
     first = json.loads(await tools.request_payment(*payment_args))
     second = json.loads(await tools.request_payment(*payment_args))
     assert first["status"] == "executed"
@@ -131,10 +147,29 @@ async def test_malformed_amount_is_rejected_without_raising(
     state = RunState(owner_id=owner_id, run_id=run.id, instruction=run.instruction)
     tools = BeloAgentTools(state, deps, RunEventRecorder(run.id, deps.repository, deps.realtime))
     outcome = json.loads(
-        await tools.request_payment("usd-main", "Netflix", "forty", Currency.USD, "x")
+        await tools.request_payment("usd-main", "Netflix", "forty", Currency.USD, "x", 0.9)
     )
     assert outcome["error"] == "invalid_payment"
     assert state.operation is None
+
+
+async def test_run_recalls_the_owners_memories(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    deps = _dependencies(pools, checkpointers, payment_script("40.00", "Paid."))
+    remembered = await deps.memory.create_memory(
+        owner_id,
+        MemoryCreate(
+            kind=MemoryKind.PREFERENCE,
+            text="Is fine paying Netflix monthly.",
+            counterparty="Netflix",
+        ),
+    )
+    run = await deps.repository.create_run(owner_id, "Pay 40 USD to Netflix")
+    await run_execution(run.id, owner_id, run.instruction, deps)
+    events = await deps.repository.list_events(run.id)
+    recalled = next(event for event in events if event.type is RunEventType.MEMORIES_RECALLED)
+    assert recalled.payload["memories"][0]["id"] == str(remembered.id)
 
 
 async def test_agent_run_publishes_start_and_finish(

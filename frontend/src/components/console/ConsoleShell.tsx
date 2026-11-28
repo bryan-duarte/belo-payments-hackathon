@@ -12,6 +12,9 @@ const NAV_ITEMS = [
   { href: "/runs", label: "Runs" },
   { href: "/approvals", label: "Approvals" },
   { href: "/rules", label: "Rules" },
+  { href: "/history", label: "History" },
+  { href: "/memories", label: "Memory" },
+  { href: "/webhooks", label: "Webhooks" },
 ];
 
 const NAV_LINK_CLASS =
