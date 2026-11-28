@@ -5,7 +5,7 @@ import pytest
 
 from clients.financial_memory import FinancialMemoryClient
 from clients.statements import StatementsClient
-from contracts.agent import RunView
+from contracts.agent import RunPurpose, RunStatus, RunView
 from contracts.calendar import (
     CalendarItem,
     CalendarItemDraft,
@@ -18,6 +18,7 @@ from core.config import CalendarSettings
 from core.db import Pools
 from modules.calendar import (
     CalendarDependencies,
+    CalendarItemNotFoundError,
     CalendarItemStateError,
     CalendarRepository,
     CalendarService,
@@ -177,3 +178,46 @@ async def test_offers_appear_on_their_day(pools: Pools) -> None:
     await service.add_offers(owner_id, research.id, [offer, offer])
     window = await service.window(owner_id, date(2027, 1, 5), date(2027, 1, 5))
     assert [entry.marker for entry in window.entries] == ["offer"]
+
+
+class HistoryLauncher(FakeLauncher):
+    def __init__(self, runs: list[RunView]) -> None:
+        super().__init__()
+        self.runs = runs
+
+    async def runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
+        return [run for run in self.runs if run.calendar_item_id in item_ids]
+
+
+def _run(item_id: UUID, created_at: datetime) -> RunView:
+    return RunView(
+        id=uuid4(),
+        instruction="Find promos",
+        status=RunStatus.COMPLETED,
+        summary=None,
+        limit_hit=None,
+        operation_id=None,
+        created_at=created_at,
+        purpose=RunPurpose.RESEARCH,
+        calendar_item_id=item_id,
+    )
+
+
+async def test_the_run_history_lists_every_run_of_the_item_newest_first(pools: Pools) -> None:
+    service, repository = _service(pools)
+    owner_id = uuid4()
+    item = await _weekly_research(repository, owner_id, datetime(2027, 1, 4, 12, tzinfo=UTC))
+    weeks = [datetime(2026, 1, 5, tzinfo=UTC) + timedelta(weeks=week) for week in range(60)]
+    service.bind_launcher(
+        HistoryLauncher([_run(item.id, at) for at in weeks] + [_run(uuid4(), weeks[0])])
+    )
+    runs = await service.runs(owner_id, item.id)
+    assert [run.created_at for run in runs] == sorted(weeks, reverse=True)
+
+
+async def test_the_run_history_of_another_owner_item_is_not_found(pools: Pools) -> None:
+    service, repository = _service(pools)
+    item = await _weekly_research(repository, uuid4(), datetime(2027, 1, 4, 12, tzinfo=UTC))
+    service.bind_launcher(HistoryLauncher([]))
+    with pytest.raises(CalendarItemNotFoundError):
+        await service.runs(uuid4(), item.id)

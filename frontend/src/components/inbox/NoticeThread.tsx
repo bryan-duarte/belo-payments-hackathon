@@ -14,8 +14,13 @@ const NOTICE_ACTIONS: Record<string, string> = {
   needs_password: "Add the password",
 };
 
+const DEFAULT_ACTION = "Open";
+
 export function NoticeThread({ item }: { item: InboxItem }) {
-  const action = NOTICE_ACTIONS[item.status];
+  const action = NOTICE_ACTIONS[item.status] ?? DEFAULT_ACTION;
+  // A flagged mail links to its own thread, so it gets no button.
+  const opensElsewhere =
+    item.link !== null && item.link !== `/inbox?item=${item.id}`;
   return (
     <article className="flex flex-col gap-4">
       <span className="flex items-center gap-2 font-medium text-muted text-xs uppercase tracking-wide">
@@ -36,7 +41,7 @@ export function NoticeThread({ item }: { item: InboxItem }) {
       {item.status === "flagged" && (
         <p className="text-muted text-xs">Received {formatRelative(item.at)}</p>
       )}
-      {action && item.link && (
+      {opensElsewhere && item.link && (
         <Link href={item.link} className={`${PRIMARY_BUTTON_CLASS} self-start`}>
           {action}
         </Link>

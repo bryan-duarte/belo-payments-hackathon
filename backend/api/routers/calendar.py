@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, status
 
 from api.deps import ClientsDep, CurrentUserDep
+from contracts.agent import RunView
 from contracts.calendar import CalendarItem, CalendarItemUpdate, CalendarWindow
 
 MAX_WINDOW_DAYS = 400
@@ -30,6 +31,13 @@ async def get_calendar_item(
     item_id: UUID, user: CurrentUserDep, clients: ClientsDep
 ) -> CalendarItem:
     return await clients.calendar.item(user.user_id, item_id)
+
+
+@calendar_router.get("/items/{item_id}/runs")
+async def list_calendar_item_runs(
+    item_id: UUID, user: CurrentUserDep, clients: ClientsDep
+) -> list[RunView]:
+    return await clients.calendar.runs(user.user_id, item_id)
 
 
 @calendar_router.patch("/items/{item_id}")

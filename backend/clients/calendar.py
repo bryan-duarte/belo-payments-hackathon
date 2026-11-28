@@ -2,6 +2,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from contracts.agent import RunView
 from contracts.calendar import (
     BeloOrder,
     BillDraft,
@@ -31,6 +32,9 @@ class CalendarClient:
 
     async def item(self, owner_id: UUID, item_id: UUID) -> CalendarItem:
         return await self._service.item(owner_id, item_id)
+
+    async def runs(self, owner_id: UUID, item_id: UUID) -> list[RunView]:
+        return await self._service.runs(owner_id, item_id)
 
     async def update(
         self, owner_id: UUID, item_id: UUID, change: CalendarItemUpdate

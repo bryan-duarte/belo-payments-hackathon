@@ -1,4 +1,11 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  BeloOrderCard,
+  type OrderCheck,
+} from "@/components/runs/BeloOrderCard";
+import { FindingsList } from "@/components/runs/FindingsList";
+import { api } from "@/lib/api";
+import type { BeloOrder, CalendarItemStatus, Offer } from "@/lib/calendarTypes";
 import { formatTimestamp } from "@/lib/format";
 import type { RunEvent } from "@/lib/types";
 
@@ -6,6 +13,14 @@ const TOOL_LABELS: Record<string, string> = {
   list_accounts: "Read your balances",
   get_rules: "Read your rules",
   request_payment: "Asked the rules engine to pay",
+  get_financial_profile: "Read your financial profile",
+  record_findings: "Saved the offers it found",
+  get_bill: "Read the bill",
+  check_bill: "Checked the bill",
+  prepare_belo_order: "Prepared the Belo order",
+  tavily_search: "Searched the web",
+  tavily_extract: "Read a web page",
+  GMAIL_FETCH_EMAILS: "Read your email",
 };
 
 const VERDICT_LABELS: Record<string, string> = {
@@ -35,7 +50,15 @@ type Entry =
       state: "done" | "working" | "error";
       output?: string;
     }
-  | { kind: "system"; key: string; text: string };
+  | { kind: "system"; key: string; text: string }
+  | { kind: "findings"; key: string; summary: string; offers: Offer[] }
+  | {
+      kind: "order";
+      key: string;
+      itemId: string;
+      order: BeloOrder;
+      checks: OrderCheck[];
+    };
 
 function text(event: RunEvent, key: string): string {
   const value = event.payload[key];
@@ -129,6 +152,27 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
           state: "done",
         });
         break;
+      case "findings_recorded":
+        entries.push({
+          kind: "findings",
+          key,
+          summary: text(event, "summary"),
+          offers: Array.isArray(event.payload.offers)
+            ? (event.payload.offers as Offer[])
+            : [],
+        });
+        break;
+      case "belo_order_prepared":
+        entries.push({
+          kind: "order",
+          key,
+          itemId: text(event, "item_id"),
+          order: event.payload.order as BeloOrder,
+          checks: Array.isArray(event.payload.checks)
+            ? (event.payload.checks as OrderCheck[])
+            : [],
+        });
+        break;
       case "agent_summary":
         entries.push({
           kind: "agent",
@@ -199,6 +243,36 @@ export function Bubble({
     >
       {children}
     </div>
+  );
+}
+
+/** The order card reads the item so a paid bill shows "Paid" in the thread too. */
+function OrderEntry({
+  itemId,
+  order,
+  checks,
+}: {
+  itemId: string;
+  order: BeloOrder;
+  checks: OrderCheck[];
+}) {
+  const [status, setStatus] = useState<CalendarItemStatus | null>(null);
+  useEffect(() => {
+    api
+      .calendarItem(itemId)
+      .then((item) => setStatus(item.status))
+      .catch(() => setStatus("awaiting_payment"));
+  }, [itemId]);
+  if (status === null) {
+    return <span aria-hidden className="h-40 rounded-lg bg-sunken" />;
+  }
+  return (
+    <BeloOrderCard
+      itemId={itemId}
+      order={order}
+      checks={checks}
+      isPaid={status === "paid"}
+    />
   );
 }
 
@@ -278,6 +352,24 @@ export function ThreadEntry({
             )}
           </div>
         </div>
+      );
+    case "findings":
+      return (
+        <section className="flex flex-col gap-2">
+          <span className="font-medium text-muted text-xs uppercase tracking-wide">
+            Findings
+          </span>
+          {entry.summary && <p className="text-sm">{entry.summary}</p>}
+          <FindingsList offers={entry.offers} />
+        </section>
+      );
+    case "order":
+      return (
+        <OrderEntry
+          itemId={entry.itemId}
+          order={entry.order}
+          checks={entry.checks}
+        />
       );
     case "system":
       return (

@@ -1,3 +1,8 @@
+import type {
+  CalendarItem,
+  CalendarItemUpdate,
+  CalendarWindow,
+} from "@/lib/calendarTypes";
 import { API_URL } from "@/lib/config";
 import type {
   FormAnswer,
@@ -225,6 +230,18 @@ export const api = {
     });
     return (await response.json()) as OnboardingView;
   },
+  calendar: (start: string, end: string) =>
+    request<CalendarWindow>(`/calendar?start=${start}&end=${end}`),
+  calendarItem: (itemId: string) =>
+    request<CalendarItem>(`/calendar/items/${itemId}`),
+  calendarItemRuns: (itemId: string) =>
+    request<RunView[]>(`/calendar/items/${itemId}/runs`),
+  updateCalendarItem: (itemId: string, change: CalendarItemUpdate) =>
+    send<CalendarItem>("PATCH", `/calendar/items/${itemId}`, change),
+  markPaid: (itemId: string) =>
+    send<CalendarItem>("POST", `/calendar/items/${itemId}/paid`, {}),
+  runCalendarItem: (itemId: string) =>
+    send<{ run_id: string }>("POST", `/calendar/items/${itemId}/run`, {}),
   gmailConnect: () => send<GmailConnectStart>("POST", "/gmail/connect", {}),
   gmailConfirm: (connectedAccountId: string) =>
     send<GmailConnectionState>("POST", "/gmail/confirm", {
