@@ -14,9 +14,11 @@ from contracts.advisor import (
     Suggestion,
     SuggestionActionKind,
     SuggestionDraft,
+    SuggestionSeverity,
     SuggestionStatus,
 )
 from contracts.events import DomainEvent, DomainEventType
+from contracts.inbox import InboxItem, InboxItemKind
 from core.config import AdvisorSettings
 from core.logging_config import get_logger
 from modules.advisor.detectors import DetectorTuning, ScanContext, run_detectors
@@ -106,6 +108,11 @@ class AdvisorService:
     ) -> list[Suggestion]:
         return await self._deps.repository.list(owner_id, status)
 
+    async def list_open_inbox_items(self, owner_id: UUID) -> list[InboxItem]:
+        """Open suggestions shaped for the inbox (the CER-65 `SuggestionSource` seam)."""
+        suggestions = await self._deps.repository.list(owner_id, SuggestionStatus.OPEN)
+        return [_inbox_item(suggestion) for suggestion in suggestions]
+
     async def accept(self, owner_id: UUID, suggestion_id: UUID) -> Suggestion:
         claimed = await self._claim(owner_id, suggestion_id, SuggestionStatus.ACCEPTED)
         try:
@@ -161,6 +168,19 @@ class AdvisorService:
 def _unique(drafts: list[SuggestionDraft]) -> list[SuggestionDraft]:
     by_fingerprint = {draft.fingerprint: draft for draft in reversed(drafts)}
     return [draft for draft in drafts if by_fingerprint.get(draft.fingerprint) is draft]
+
+
+def _inbox_item(suggestion: Suggestion) -> InboxItem:
+    return InboxItem(
+        kind=InboxItemKind.SUGGESTION,
+        id=suggestion.id,
+        run_id=suggestion.run_id,
+        title=suggestion.title,
+        subtitle=suggestion.insight,
+        status=suggestion.severity.value,
+        needs_you=suggestion.severity is SuggestionSeverity.HIGH,
+        at=suggestion.created_at,
+    )
 
 
 def _created_event(owner_id: UUID, suggestion: Suggestion) -> DomainEvent:

@@ -19,6 +19,7 @@ from contracts.advisor import (
 from contracts.agent import RunStatus, RunView
 from contracts.belo import BeloTransaction, TransactionDirection
 from contracts.events import DomainEventType
+from contracts.inbox import InboxItemKind
 from contracts.money import Currency, Money
 from core.config import AdvisorSettings
 from core.db import Pools
@@ -255,3 +256,14 @@ def test_recurrence_ignores_same_day_repeats_and_irregular_gaps() -> None:
     assert len(netflix.occurrences) == 2
     assert netflix.next_due.date() == (NOW + timedelta(days=8)).date()
     assert detect_upcoming_bills(_context(charges)) == []
+
+
+async def test_open_suggestions_feed_the_inbox(pools: Pools, owner_id: UUID) -> None:
+    harness = Harness(pools, owner_id)
+    result = await harness.service.scan(owner_id, ScanTrigger.MANUAL)
+    await harness.service.dismiss(owner_id, result.created[0].id)
+    items = await harness.service.list_open_inbox_items(owner_id)
+    assert {item.id for item in items} == {s.id for s in result.created[1:]}
+    assert all(item.kind is InboxItemKind.SUGGESTION for item in items)
+    high = {s.id for s in result.created[1:] if s.severity is SuggestionSeverity.HIGH}
+    assert {item.id for item in items if item.needs_you} == high

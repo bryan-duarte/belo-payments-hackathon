@@ -13,9 +13,10 @@ from core.config import CorsSettings, Settings
 from core.db import Checkpointers, build_pools
 from core.logging_config import configure_logging, get_logger
 from modules.advisor.errors import SuggestionNotFoundError, SuggestionStateError
-from modules.agent.errors import RunNotFoundError
+from modules.agent.errors import RunNotFoundError, RunNotLiveError
 from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import CardNotFoundError
+from modules.demo_access.errors import OpenSignupDisabledError
 from modules.guardrails.errors import GuardrailRejectionError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
@@ -24,8 +25,10 @@ logger = get_logger(__name__)
 
 DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "invalid credentials"),
+    OpenSignupDisabledError: (status.HTTP_404_NOT_FOUND, "nickname sign-up is off"),
     OperationNotFoundError: (status.HTTP_404_NOT_FOUND, "operation not found"),
     RunNotFoundError: (status.HTTP_404_NOT_FOUND, "run not found"),
+    RunNotLiveError: (status.HTTP_409_CONFLICT, "run already finished"),
     OperationStateError: (status.HTTP_409_CONFLICT, "operation is not awaiting approval"),
     CardNotFoundError: (status.HTTP_404_NOT_FOUND, "card not found"),
     PolicyVersionConflictError: (status.HTTP_409_CONFLICT, "policy changed, reload and retry"),
@@ -47,16 +50,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         app.state.settings = settings
         clients = await build_clients(settings, pools, checkpointers, registry)
+        await clients.realtime.start()
         await clients.payments.reconcile_unfinished()
         await clients.agent.sweep_orphans()
         app.state.clients = clients
         clients.advisor.start_schedule()
-        logger.info("backend_started")
+        logger.info("backend_started", realtime_backend=settings.realtime.backend)
         yield
     finally:
         if clients is not None:
             clients.advisor.stop_schedule()
         await registry.shutdown()
+        if clients is not None:
+            await clients.realtime.stop()
         await checkpointers.close()
         await pools.dispose()
         logger.info("backend_stopped")
