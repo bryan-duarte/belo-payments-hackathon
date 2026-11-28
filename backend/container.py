@@ -6,6 +6,7 @@ from pydantic import SecretStr
 
 from clients.accounts import AccountsClient
 from clients.agent import AgentClient
+from clients.audit import AuditClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
@@ -26,6 +27,13 @@ from core.db import Checkpointers, Pools, to_sync_dsn
 from core.logging_config import get_logger
 from modules.accounts import AccountsService
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
+from modules.audit import (
+    AUDIT_SUBSCRIBER,
+    AuditEvidence,
+    AuditLedger,
+    AuditOutboxRepository,
+    AuditService,
+)
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.cards import CardsService
@@ -77,6 +85,7 @@ class Clients:
     policy: PolicyClient
     payments: PaymentsClient
     agent: AgentClient
+    audit: AuditClient
     inbox: InboxClient
     webhooks: WebhooksClient
 
@@ -142,6 +151,15 @@ async def build_clients(
         ),
     )
     agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
+    audit = AuditClient(
+        AuditService(
+            AuditOutboxRepository(pools.product.sessionmaker),
+            AuditLedger(pools.audit.sessionmaker),
+            AuditEvidence(payments, agent, policy),
+            settings.audit,
+        )
+    )
+    events.subscribe(AUDIT_SUBSCRIBER, audit.capture)
     inbox = InboxClient(InboxService(agent, payments, events, NoSuggestions()))
     webhooks = WebhooksClient(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
@@ -162,6 +180,7 @@ async def build_clients(
         policy=policy,
         payments=payments,
         agent=agent,
+        audit=audit,
         inbox=inbox,
         webhooks=webhooks,
     )

@@ -17,6 +17,8 @@ class DbSettings(BaseSettings):
 
     product_url: str
     agent_url: str
+    audit_url: str
+    audit_admin_url: str
     pool_size: int = Field(default=10, ge=1)
     max_overflow: int = Field(default=10, ge=0)
     checkpointer_pool_size: int = Field(default=5, ge=1)
@@ -82,6 +84,14 @@ class AgentSettings(BaseSettings):
     max_model_calls: int = Field(default=15, ge=1)
 
 
+class AuditSettings(BaseSettings):
+    model_config = _area("AUDIT")
+
+    relay_interval_s: float = Field(default=2.0, gt=0)
+    relay_batch_size: int = Field(default=100, ge=1)
+    verify_batch_size: int = Field(default=500, ge=1)
+
+
 class WebhookSettings(BaseSettings):
     model_config = _area("WEBHOOKS")
 
@@ -129,6 +139,7 @@ class Settings(BaseSettings):
     llm: LlmSettings = Field(default_factory=LlmSettings)
     guardrails: GuardrailsSettings = Field(default_factory=GuardrailsSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
+    audit: AuditSettings = Field(default_factory=AuditSettings)
     memory: MemorySettings = Field(default_factory=MemorySettings)
     cors: CorsSettings = Field(default_factory=CorsSettings)
     webhooks: WebhookSettings = Field(default_factory=WebhookSettings)

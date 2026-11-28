@@ -27,6 +27,27 @@ services:
       retries: 10
     restart: unless-stopped
 
+  postgres-audit:
+    build: ./infra/postgres-audit
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pgaudit
+      - -c
+      - log_line_prefix=%m [%p] %u@%d
+    environment:
+      POSTGRES_USER: belo
+      POSTGRES_PASSWORD: belo
+      POSTGRES_DB: belo_audit
+    ports: ["${BELO_AUDIT_DB_PORT:-5436}:5432"]
+    volumes: [audit-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U belo -d belo_audit"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
 volumes:
   product-data:
   agent-data:
+  audit-data:

@@ -3,7 +3,9 @@ import type {
   AccountBalance,
   AgentPolicy,
   AgentPolicyUpdate,
+  AuditRecord,
   AuthConfig,
+  ChainVerification,
   CurrentUser,
   GuardrailViolation,
   InboxView,
@@ -155,6 +157,8 @@ export const api = {
   updatePolicy: (update: AgentPolicyUpdate) =>
     send<AgentPolicy>("PUT", "/policy", update),
   accounts: () => request<AccountBalance[]>("/accounts"),
+  auditRecords: () => request<AuditRecord[]>("/audit/records"),
+  verifyAudit: () => request<ChainVerification>("/audit/verify"),
   memories: () => request<MemoryRecord[]>("/memories"),
   createMemory: (memory: MemoryCreate) =>
     send<MemoryRecord>("POST", "/memories", memory),
