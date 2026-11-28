@@ -48,7 +48,7 @@ class BeloTransaction(StrictModel):
     direction: TransactionDirection
     amount: Money
     category: str | None
-    balance_after: Decimal
+    balance_after: Decimal | None
     executed_at: datetime
 
 

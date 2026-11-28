@@ -54,7 +54,7 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
           maxLength={MAX_INSTRUCTION_LENGTH}
           disabled={isSending}
           onChange={(event) => setInstruction(event.target.value)}
-          placeholder="Ask the agent, e.g. “Pay 80 USD to Netflix”"
+          placeholder="Ask the agent, e.g. “Pay the 21,500 ARS Edesur bill”"
           className={INPUT_CLASS}
         />
         <button

@@ -16,6 +16,7 @@ from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.demo_access import DemoAccessService, OpenSignupDisabledError
 from scripts.seed_demo_bank import DEMO_ACCOUNT_BALANCES, seed_bank_for
+from tests.fake_statements import statements_client
 
 JWT = JwtSettings(secret=SecretStr("test-secret-that-is-long-enough-for-hs256"))
 
@@ -45,7 +46,9 @@ async def test_nickname_gets_its_own_seeded_bank(pools: Pools) -> None:
     gateway = BeloGatewayClient(
         BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
     )
-    balances = await AccountsClient(AccountsService(gateway)).balances(user.user_id)
+    balances = await AccountsClient(AccountsService(gateway, statements_client())).balances(
+        user.user_id
+    )
     assert {balance.currency: balance.available for balance in balances} == DEMO_ACCOUNT_BALANCES
     assert user.nickname is not None
 

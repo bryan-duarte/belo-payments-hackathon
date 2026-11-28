@@ -144,12 +144,12 @@
 - [ ] **Commit.** `feat(onboarding): stream progress and recover from restarts` ← after steps 6-9
 
 ### [Advisor cleanup and merged transactions](04-implementation/10-advisor-and-accounts/spec.md)
-- [ ] Skip the subscriptions
-- [ ] Change the UI examples
-- [ ] **Commit.** `fix(advisor): stop offering to pay subscriptions as bills` ← after steps 1-2
-- [ ] Make the balance optional
-- [ ] Merge the rows
-- [ ] **Commit.** `feat(accounts): include statement transactions in the account history` ← after steps 3-4
+- [x] Skip the subscriptions
+- [x] Change the UI examples
+- [x] **Commit.** `fix(advisor): stop offering to pay subscriptions as bills` ← after steps 1-2
+- [x] Make the balance optional
+- [x] Merge the rows
+- [x] **Commit.** `feat(accounts): include statement transactions in the account history` ← after steps 3-4
 
 ### [Onboarding UI](04-implementation/11-onboarding-ui/spec.md)
 - [ ] Add the API calls and the types

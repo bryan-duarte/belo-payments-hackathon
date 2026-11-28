@@ -15,6 +15,7 @@ from modules.events import INBOX_EVENT_TYPE, inbox_channel
 from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from tests.event_recorder import EventRecorder
+from tests.fake_statements import statements_client
 
 
 def _event(owner_id: UUID, event_type: DomainEventType) -> DomainEvent:
@@ -61,7 +62,7 @@ async def test_payments_publish_operation_events(pools: Pools, owner_id: UUID) -
     payments = PaymentsService(
         PaymentsRepository(sessionmaker),
         PolicyClient(PolicyService(PolicyRepository(sessionmaker), recorder.client)),
-        AccountsClient(AccountsService(gateway)),
+        AccountsClient(AccountsService(gateway, statements_client())),
         gateway,
         recorder.realtime,
         recorder.client,

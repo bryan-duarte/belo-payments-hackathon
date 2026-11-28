@@ -45,8 +45,8 @@ function RunList({ runs }: { runs: RunView[] | null }) {
   if (runs.length === 0) {
     return (
       <p className="text-muted text-sm">
-        No runs yet. Write an instruction above, for example "Pay 40 USD to
-        Netflix".
+        No runs yet. Write an instruction above, for example "Pay the 21,500 ARS
+        Edesur bill".
       </p>
     );
   }
@@ -121,7 +121,7 @@ export default function RunsPage() {
           maxLength={MAX_INSTRUCTION_LENGTH}
           value={instruction}
           onChange={(event) => setInstruction(event.target.value)}
-          placeholder="Pay 40 USD to Netflix"
+          placeholder="Pay the 21,500 ARS Edesur bill"
           className={INPUT_CLASS}
         />
         {failure && (
