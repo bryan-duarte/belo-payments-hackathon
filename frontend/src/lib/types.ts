@@ -135,6 +135,8 @@ export type RunEventType =
   | "steer_requested"
   | "steer_applied"
   | "run_stopped"
+  | "findings_recorded"
+  | "belo_order_prepared"
   | "run_finished";
 
 export type RunEvent = {

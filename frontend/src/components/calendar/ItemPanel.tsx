@@ -8,6 +8,7 @@ import {
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import { BeloOrderCard } from "@/components/runs/BeloOrderCard";
+import { FindingsList } from "@/components/runs/FindingsList";
 import { StatusTag } from "@/components/runs/StatusTag";
 import { ApiError, api } from "@/lib/api";
 import { dayLabel } from "@/lib/calendarDates";
@@ -16,6 +17,7 @@ import {
   type CalendarItemUpdate,
   KIND_LABELS,
   NEEDS_YOU_STATUSES,
+  type Offer,
   STATUS_LABELS,
 } from "@/lib/calendarTypes";
 import { formatMoney, formatTimestamp } from "@/lib/format";
@@ -259,6 +261,9 @@ export function ItemPanel({
           </div>
         ))}
       </dl>
+      {item.kind === "offer" && (
+        <FindingsList offers={[item.details as unknown as Offer]} />
+      )}
       {item.kind === "research" && (
         <ResearchControls
           item={item}
