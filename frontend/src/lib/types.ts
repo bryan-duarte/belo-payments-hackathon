@@ -249,6 +249,39 @@ export type InboxCounts = {
 
 export type InboxView = { items: InboxItem[]; counts: InboxCounts };
 
+export type SuggestionSeverity = "info" | "warning" | "high";
+export type SuggestionStatus = "open" | "accepted" | "dismissed";
+export type SuggestionActionKind = "freeze_card" | "agent_run" | "acknowledge";
+
+export type SuggestionAction = {
+  kind: SuggestionActionKind;
+  label: string;
+  card_id?: string | null;
+  instruction?: string | null;
+};
+
+export type Suggestion = {
+  id: string;
+  kind: string;
+  severity: SuggestionSeverity;
+  status: SuggestionStatus;
+  title: string;
+  insight: string;
+  action: SuggestionAction;
+  evidence: string[];
+  trigger: "scheduled" | "manual";
+  run_id: string | null;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type ScanResult = {
+  trigger: "scheduled" | "manual";
+  scanned_transactions: number;
+  created: Suggestion[];
+  already_known: number;
+};
+
 export type DomainEventType =
   | "run.started"
   | "run.completed"
