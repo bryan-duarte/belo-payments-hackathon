@@ -13,11 +13,14 @@ from modules.agent.state import RunState
 
 TOOL_DESCRIPTIONS = {
     "list_accounts": "List the user's Belo accounts with their currency and available balance.",
-    "get_rules": "Show the user's agent rules: allowed operations, limits per currency and "
-    "blocked counterparties.",
+    "get_rules": "Show the user's agent rules: allowed operations, limits per currency, "
+    "blocked counterparties, limits per counterparty, the risk threshold and the minimum "
+    "confidence.",
     "request_payment": "Request ONE payment from one of the user's accounts. The rules engine "
     "decides whether it runs; you never move money yourself. `amount` is a decimal string such "
-    "as '40.00' and `currency` must match the account's currency.",
+    "as '40.00' and `currency` must match the account's currency. `confidence` is how sure you "
+    "are, from 0 to 1, that this exact payment (payee, amount, account) is what the user asked "
+    "for; below the user's minimum, a person must approve it.",
 }
 BELO_TOOL_NAMES = frozenset(TOOL_DESCRIPTIONS)
 
@@ -40,13 +43,21 @@ class BeloAgentTools:
         return _json(policy.model_dump(mode="json", exclude={"id", "created_at"}))
 
     async def request_payment(
-        self, account_id: str, counterparty: str, amount: str, currency: Currency, reason: str
+        self,
+        account_id: str,
+        counterparty: str,
+        amount: str,
+        currency: Currency,
+        reason: str,
+        confidence: float,
     ) -> str:
         async with self._payment_lock:
             if self._state.operation is not None:
                 return _final({"error": "payment_already_requested"})
             try:
-                request = self._payment_request(account_id, counterparty, amount, currency, reason)
+                request = self._payment_request(
+                    account_id, counterparty, amount, currency, reason, confidence
+                )
             except (InvalidOperation, ValidationError) as invalid_input:
                 return _json({"error": "invalid_payment", "detail": str(invalid_input)})
             operation = await self._deps.payments.request_payment(request)
@@ -71,7 +82,13 @@ class BeloAgentTools:
         ]
 
     def _payment_request(
-        self, account_id: str, counterparty: str, amount: str, currency: Currency, reason: str
+        self,
+        account_id: str,
+        counterparty: str,
+        amount: str,
+        currency: Currency,
+        reason: str,
+        confidence: float,
     ) -> PaymentRequest:
         return PaymentRequest(
             owner_id=self._state.owner_id,
@@ -80,6 +97,7 @@ class BeloAgentTools:
             counterparty=counterparty,
             amount=Money(amount=Decimal(amount), currency=currency),
             reason=reason,
+            agent_confidence=Decimal(str(confidence)),
         )
 
 

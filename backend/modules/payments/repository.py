@@ -29,6 +29,7 @@ UNFINISHED_STATUSES = (
 ACQUIRE_OWNER_LOCK = text("SELECT pg_advisory_lock(hashtextextended(:owner_key, 0))")
 RELEASE_OWNER_LOCK = text("SELECT pg_advisory_unlock(hashtextextended(:owner_key, 0))")
 MONTH_PRECISION = "month"
+DAY_PRECISION = "day"
 
 
 class PaymentsRepository:
@@ -45,6 +46,7 @@ class PaymentsRepository:
             amount=request.amount.amount,
             currency=request.amount.currency.value,
             reason=request.reason,
+            agent_confidence=request.agent_confidence,
             status=OperationStatus.PROPOSED.value,
         )
         async with self._sessionmaker() as session, session.begin():
@@ -110,11 +112,17 @@ class PaymentsRepository:
         return await self.get(operation.owner_id, operation.id)
 
     async def month_spent(self, owner_id: UUID, currency: Currency) -> Decimal:
+        return await self._spent_since(owner_id, currency, MONTH_PRECISION)
+
+    async def day_spent(self, owner_id: UUID, currency: Currency) -> Decimal:
+        return await self._spent_since(owner_id, currency, DAY_PRECISION)
+
+    async def _spent_since(self, owner_id: UUID, currency: Currency, precision: str) -> Decimal:
         statement = select(func.coalesce(func.sum(OperationRow.amount), NOTHING_SPENT)).where(
             OperationRow.owner_id == owner_id,
             OperationRow.currency == currency.value,
             OperationRow.status.in_(SPENDING_STATUSES),
-            OperationRow.created_at >= func.date_trunc(MONTH_PRECISION, func.now()),
+            OperationRow.created_at >= func.date_trunc(precision, func.now()),
         )
         async with self._sessionmaker() as session:
             return await session.scalar(statement)
@@ -217,6 +225,7 @@ def _to_record(row: OperationRow, decisions: list[DecisionRecord]) -> OperationR
             "counterparty": row.counterparty,
             "amount": Money(amount=row.amount, currency=Currency(row.currency)),
             "reason": row.reason,
+            "agent_confidence": row.agent_confidence,
         }
     )
     return OperationRecord.model_validate(

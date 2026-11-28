@@ -24,6 +24,7 @@ class OperationRow(ProductBase):
     amount: Mapped[Decimal] = mapped_column(Numeric(MONEY_PRECISION, MONEY_SCALE))
     currency: Mapped[str]
     reason: Mapped[str]
+    agent_confidence: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
     status: Mapped[str] = mapped_column(index=True)
     transfer_id: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
