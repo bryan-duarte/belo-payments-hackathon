@@ -127,3 +127,28 @@ export type GuardrailViolation = {
   message: string;
   probability: number;
 };
+
+export type AuditRecord = {
+  seq: number;
+  event_id: string;
+  event_type: string;
+  owner_id: string;
+  subject_id: string | null;
+  summary: string;
+  payload: Record<string, unknown>;
+  evidence: Record<string, unknown>;
+  occurred_at: string;
+  recorded_at: string;
+  prev_hash: string;
+  hash: string;
+};
+
+export type ChainVerification = {
+  is_intact: boolean;
+  records_checked: number;
+  head_hash: string | null;
+  first_broken_seq: number | null;
+  reason: string | null;
+  pending_events: number;
+  verified_at: string;
+};

@@ -3,6 +3,8 @@ import type {
   AccountBalance,
   AgentPolicy,
   AgentPolicyUpdate,
+  AuditRecord,
+  ChainVerification,
   GuardrailViolation,
   OperationRecord,
   OperationStatus,
@@ -132,4 +134,6 @@ export const api = {
   updatePolicy: (update: AgentPolicyUpdate) =>
     send<AgentPolicy>("PUT", "/policy", update),
   accounts: () => request<AccountBalance[]>("/accounts"),
+  auditRecords: () => request<AuditRecord[]>("/audit/records"),
+  verifyAudit: () => request<ChainVerification>("/audit/verify"),
 };
