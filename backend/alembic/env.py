@@ -28,7 +28,7 @@ PRODUCT_MODEL_MODULES = (
     "modules.whatsapp_gateway.models",
 )
 AUDIT_MODEL_MODULES = ("modules.audit.ledger_models",)
-AGENT_MODEL_MODULES = ("modules.memory.models",)
+AGENT_MODEL_MODULES = ("modules.memory.models", "modules.financial_memory.models")
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
