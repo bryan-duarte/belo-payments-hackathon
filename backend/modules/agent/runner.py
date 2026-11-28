@@ -3,6 +3,7 @@ from datetime import date
 from uuid import UUID
 
 from contracts.agent import RunStatus
+from contracts.events import DomainEvent, DomainEventType
 from contracts.memory import MemoryRecord, RunMemoryInput
 from contracts.prompts import PromptId
 from core.logging_config import get_logger
@@ -17,6 +18,10 @@ logger = get_logger(__name__)
 
 FAILED_SUMMARY = "The agent could not finish this request."
 NO_REPLY_SUMMARY = "The agent finished without a summary."
+FINISHED_EVENT_TYPES = {
+    RunStatus.COMPLETED: DomainEventType.RUN_COMPLETED,
+    RunStatus.FAILED: DomainEventType.RUN_FAILED,
+}
 
 
 async def run_execution(
@@ -28,6 +33,11 @@ async def run_execution(
     try:
         await deps.repository.mark_running(run_id)
         await events.run_started(instruction)
+        await deps.events.publish(
+            _run_event(
+                state, DomainEventType.RUN_STARTED, instruction, {"instruction": instruction}
+            )
+        )
         async with run_deadline:
             summary = await _run_agent(state, events, deps)
     except asyncio.CancelledError:
@@ -109,6 +119,24 @@ async def _finalize(
         state.operation.id if state.operation else None,
     )
     await events.run_finished(status, summary)
+    event_type = FINISHED_EVENT_TYPES.get(status)
+    if event_type is not None:
+        operation_id = str(state.operation.id) if state.operation else None
+        await deps.events.publish(
+            _run_event(state, event_type, summary, {"operation_id": operation_id})
+        )
+
+
+def _run_event(
+    state: RunState, event_type: DomainEventType, summary: str, extra: dict[str, object]
+) -> DomainEvent:
+    return DomainEvent(
+        type=event_type,
+        owner_id=state.owner_id,
+        subject_id=state.run_id,
+        summary=summary,
+        payload={"run_id": str(state.run_id), **extra},
+    )
 
 
 def _failure_summary(state: RunState, limit_hit: AgentLimitHit | None) -> str:

@@ -1,8 +1,9 @@
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from clients.belo_gateway import BeloGatewayClient
 from contracts.accounts import AccountBalance
-from contracts.belo import BeloAccount
+from contracts.belo import BeloAccount, BeloTransaction
 from contracts.money import Money
 
 
@@ -13,6 +14,10 @@ class AccountsService:
     async def balances(self, owner_id: UUID) -> list[AccountBalance]:
         accounts = await self._gateway.list_accounts(owner_id)
         return [_to_balance(account) for account in accounts]
+
+    async def transactions(self, owner_id: UUID, days: int) -> list[BeloTransaction]:
+        since = datetime.now(UTC) - timedelta(days=days)
+        return await self._gateway.list_transactions(owner_id, since)
 
     async def find_balance(self, owner_id: UUID, account_id: str) -> Money | None:
         account = await self._gateway.find_account(owner_id, account_id)

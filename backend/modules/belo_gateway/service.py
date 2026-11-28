@@ -1,8 +1,10 @@
+from datetime import datetime
 from uuid import UUID
 
 from contracts.belo import (
     BeloAccount,
     BeloCard,
+    BeloTransaction,
     TransferFailure,
     TransferOrder,
     TransferReceipt,
@@ -45,6 +47,9 @@ class BeloGatewayService:
 
     async def find_transfer(self, owner_id: UUID, reference: str) -> TransferReceipt | None:
         return await self._backend.find_transfer(owner_id, reference)
+
+    async def list_transactions(self, owner_id: UUID, since: datetime) -> list[BeloTransaction]:
+        return await self._backend.list_transactions(owner_id, since)
 
     async def list_cards(self, owner_id: UUID) -> list[BeloCard]:
         return await self._backend.list_cards(owner_id)

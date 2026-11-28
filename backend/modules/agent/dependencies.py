@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from clients.accounts import AccountsClient
+from clients.events import EventsClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
@@ -17,6 +18,7 @@ from modules.agent.repository import AgentRepository
 class AgentRunDependencies:
     repository: AgentRepository
     realtime: RealtimeClient
+    events: EventsClient
     llm: LlmGatewayClient
     prompts: PromptsClient
     payments: PaymentsClient

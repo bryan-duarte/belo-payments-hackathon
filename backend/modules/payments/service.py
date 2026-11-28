@@ -5,10 +5,12 @@ from uuid import UUID
 
 from clients.accounts import AccountsClient
 from clients.belo_gateway import BeloGatewayClient
+from clients.events import EventsClient
 from clients.memory import MemoryClient
 from clients.policy import PolicyClient
 from clients.realtime import RealtimeClient
 from contracts.belo import TransferFailure, TransferOrder
+from contracts.events import DomainEvent, DomainEventType
 from contracts.memory import DecisionMemoryInput, HumanAction
 from contracts.payments import (
     DecisionActor,
@@ -47,6 +49,12 @@ VERDICT_STATUSES = {
     Verdict.REVIEW: OperationStatus.PENDING_APPROVAL,
     Verdict.BLOCK: OperationStatus.BLOCKED,
 }
+STATUS_EVENT_TYPES = {
+    OperationStatus.PENDING_APPROVAL: DomainEventType.OPERATION_PENDING_APPROVAL,
+    OperationStatus.EXECUTED: DomainEventType.OPERATION_EXECUTED,
+    OperationStatus.BLOCKED: DomainEventType.OPERATION_BLOCKED,
+    OperationStatus.REJECTED: DomainEventType.OPERATION_REJECTED,
+}
 
 
 def approvals_channel(owner_id: UUID) -> str:
@@ -61,6 +69,7 @@ class PaymentsService:
         accounts: AccountsClient,
         gateway: BeloGatewayClient,
         realtime: RealtimeClient,
+        events: EventsClient,
         memory: MemoryClient | None = None,
     ) -> None:
         self._repository = repository
@@ -68,6 +77,7 @@ class PaymentsService:
         self._accounts = accounts
         self._gateway = gateway
         self._realtime = realtime
+        self._events = events
         self._memory = memory
         self._in_flight: set[asyncio.Task[OperationRecord]] = set()
 
@@ -316,6 +326,29 @@ class PaymentsService:
                 at=datetime.now(UTC),
             )
         )
+        event_type = STATUS_EVENT_TYPES.get(operation.status)
+        if event_type is not None:
+            await self._events.publish(operation_event(event_type, operation))
+
+
+def operation_event(event_type: DomainEventType, operation: OperationRecord) -> DomainEvent:
+    request = operation.request
+    summary = operation.decisions[-1].explanation if operation.decisions else event_type.value
+    return DomainEvent(
+        type=event_type,
+        owner_id=operation.owner_id,
+        subject_id=operation.id,
+        summary=summary,
+        payload={
+            "operation_id": str(operation.id),
+            "run_id": str(operation.run_id) if operation.run_id else None,
+            "status": operation.status.value,
+            "counterparty": request.counterparty,
+            "amount": str(request.amount.amount),
+            "currency": request.amount.currency.value,
+            "account_id": request.account_id,
+        },
+    )
 
 
 def _review_context(operation: OperationRecord) -> str:

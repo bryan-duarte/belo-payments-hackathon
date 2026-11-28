@@ -7,6 +7,7 @@ from clients.agent import AgentClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
+from clients.events import EventsClient
 from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
@@ -23,6 +24,7 @@ from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits,
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
 from modules.cards import CardsService
+from modules.events import EventBusService
 from modules.guardrails import (
     GuardrailBackend,
     GuardrailsService,
@@ -52,6 +54,7 @@ class Clients:
     prompts: PromptsClient
     guardrails: GuardrailsClient
     realtime: RealtimeClient
+    events: EventsClient
     memory: MemoryClient
     belo_gateway: BeloGatewayClient
     accounts: AccountsClient
@@ -69,6 +72,7 @@ async def build_clients(
         BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
     )
     realtime = RealtimeClient(RealtimeService(InMemorySseBackend()))
+    events = EventsClient(EventBusService(realtime))
     llm = LlmGatewayClient(LlmGatewayService(settings.llm))
     prompts = PromptsClient(PromptsService(PROMPTS))
     guardrails = GuardrailsClient(
@@ -85,19 +89,21 @@ async def build_clients(
         )
     )
     accounts = AccountsClient(AccountsService(belo_gateway))
-    policy = PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker)))
+    policy = PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker), events))
     payments_service = PaymentsService(
         PaymentsRepository(pools.product.sessionmaker),
         policy,
         accounts,
         belo_gateway,
         realtime,
+        events,
         memory,
     )
     payments = PaymentsClient(payments_service)
     agent_dependencies = AgentRunDependencies(
         repository=AgentRepository(pools.product.sessionmaker),
         realtime=realtime,
+        events=events,
         llm=llm,
         prompts=prompts,
         payments=payments,
@@ -118,6 +124,7 @@ async def build_clients(
         prompts=prompts,
         guardrails=guardrails,
         realtime=realtime,
+        events=events,
         memory=memory,
         belo_gateway=belo_gateway,
         accounts=accounts,
