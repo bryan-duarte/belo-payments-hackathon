@@ -65,7 +65,6 @@ class MemoryService:
 
     def remember_run_later(self, memory_input: RunMemoryInput) -> None:
         self._spawn(
-            memory_input.owner_id,
             self.remember(
                 memory_input.owner_id,
                 MemorySource.RUN,
@@ -76,7 +75,6 @@ class MemoryService:
 
     def remember_decision_later(self, memory_input: DecisionMemoryInput) -> None:
         self._spawn(
-            memory_input.owner_id,
             self.remember(
                 memory_input.owner_id,
                 HUMAN_ACTION_SOURCES[memory_input.human_action],
@@ -143,8 +141,8 @@ class MemoryService:
         system = self._prompts.get_text_prompt(PromptId.MEMORY_EXTRACTOR, kind_hint=kind.value)
         return await self._llm.extract("main", system, source_text, MemoryDrafts)
 
-    def _spawn(self, owner_id: UUID, pipeline: Coroutine[object, object, object]) -> None:
-        self._registry.spawn(uuid4(), _never_raise(pipeline), owner_id=owner_id)
+    def _spawn(self, pipeline: Coroutine[object, object, object]) -> None:
+        self._registry.spawn(uuid4(), _never_raise(pipeline))
 
 
 async def _never_raise(pipeline: Coroutine[object, object, object]) -> None:
