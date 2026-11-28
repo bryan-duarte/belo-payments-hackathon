@@ -145,6 +145,8 @@ export type RunEvent = {
   at: string;
 };
 
+export type RunPurpose = "chat" | "research" | "bill_order";
+
 export type RunView = {
   id: string;
   instruction: string;
@@ -153,6 +155,8 @@ export type RunView = {
   limit_hit: string | null;
   operation_id: string | null;
   created_at: string;
+  purpose: RunPurpose;
+  calendar_item_id: string | null;
 };
 
 export type RunDetail = RunView & {

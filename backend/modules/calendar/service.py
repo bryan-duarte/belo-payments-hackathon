@@ -5,6 +5,7 @@ from uuid import UUID
 
 from clients.financial_memory import FinancialMemoryClient
 from clients.statements import StatementsClient
+from contracts.agent import RunView
 from contracts.calendar import (
     PAYABLE_KINDS,
     BeloOrder,
@@ -82,6 +83,12 @@ class CalendarService:
 
     async def item(self, owner_id: UUID, item_id: UUID) -> CalendarItem:
         return await self._repository.get(owner_id, item_id)
+
+    async def runs(self, owner_id: UUID, item_id: UUID) -> list[RunView]:
+        """Every run of one item, newest first."""
+        await self._repository.get(owner_id, item_id)
+        runs = await self._dispatcher.runs_for(owner_id, [item_id])
+        return sorted(runs, key=lambda run: run.created_at, reverse=True)
 
     async def update(
         self, owner_id: UUID, item_id: UUID, change: CalendarItemUpdate

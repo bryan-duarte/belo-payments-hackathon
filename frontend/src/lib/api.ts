@@ -234,6 +234,8 @@ export const api = {
     request<CalendarWindow>(`/calendar?start=${start}&end=${end}`),
   calendarItem: (itemId: string) =>
     request<CalendarItem>(`/calendar/items/${itemId}`),
+  calendarItemRuns: (itemId: string) =>
+    request<RunView[]>(`/calendar/items/${itemId}/runs`),
   updateCalendarItem: (itemId: string, change: CalendarItemUpdate) =>
     send<CalendarItem>("PATCH", `/calendar/items/${itemId}`, change),
   markPaid: (itemId: string) =>

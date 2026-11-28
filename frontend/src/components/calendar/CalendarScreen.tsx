@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Agenda } from "@/components/calendar/Agenda";
+import { ItemPanel } from "@/components/calendar/ItemPanel";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import {
   ERROR_CLASS,
@@ -193,14 +194,23 @@ export function CalendarScreen() {
           <Legend />
         </section>
         <aside className="flex min-w-0 flex-col border-line lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:border-l">
-          <Agenda
-            title={agendaTitle}
-            entries={agendaEntries}
-            selectedItemId={selectedItemId}
-            isLoading={calendarWindow === null && loadError === null}
-            onSelect={selectItem}
-            onReset={focusDay ? () => setFocusDay(null) : null}
-          />
+          {selectedItemId ? (
+            <ItemPanel
+              key={selectedItemId}
+              itemId={selectedItemId}
+              onClose={() => selectItem(null)}
+              onChanged={() => setRefreshKey((key) => key + 1)}
+            />
+          ) : (
+            <Agenda
+              title={agendaTitle}
+              entries={agendaEntries}
+              selectedItemId={selectedItemId}
+              isLoading={calendarWindow === null && loadError === null}
+              onSelect={selectItem}
+              onReset={focusDay ? () => setFocusDay(null) : null}
+            />
+          )}
         </aside>
       </div>
     </div>
