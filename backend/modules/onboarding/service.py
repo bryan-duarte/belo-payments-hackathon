@@ -1,7 +1,9 @@
-from collections.abc import Awaitable, Callable
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable
 from functools import partial
 from uuid import UUID, uuid4
 
+from clients.realtime import RealtimeSubscription
 from contracts.gmail import GmailConnectionStatus
 from contracts.onboarding import (
     BankSelectAnswer,
@@ -9,6 +11,7 @@ from contracts.onboarding import (
     FormSpec,
     GmailConnectAnswer,
     OnboardingBank,
+    OnboardingMessage,
     OnboardingStatus,
     OnboardingStep,
     OnboardingUpload,
@@ -23,7 +26,7 @@ from core.logging_config import get_logger
 from modules.onboarding import templates
 from modules.onboarding.dependencies import OnboardingDependencies
 from modules.onboarding.errors import FormNotOpenError, OnboardingStepError
-from modules.onboarding.steps import StepContext, StepHandlers
+from modules.onboarding.steps import StepContext, StepHandlers, onboarding_channel
 
 logger = get_logger(__name__)
 
@@ -96,6 +99,27 @@ class OnboardingService:
             raise FormNotOpenError("no retry form is open")
         assert open_form.form_id is not None
         return await self.answer(owner_id, open_form.form_id, RetryAnswer(kind="retry"))
+
+    async def follow(
+        self, owner_id: UUID, since_seq: int, keep_alive_s: float
+    ) -> AsyncIterator[OnboardingMessage | None]:
+        """Stored messages after `since_seq`, then live ones. None means a quiet keep-alive."""
+        subscription = self._deps.realtime.subscribe(onboarding_channel(owner_id))
+        try:
+            stored = await self._repository.messages(owner_id, since_seq)
+        except Exception:
+            await subscription.aclose()
+            raise
+        return _replay_then_follow(stored, since_seq, subscription, keep_alive_s)
+
+    async def sweep_interrupted(self) -> int:
+        """A restart kills the background steps. Offer a retry on each stalled session."""
+        stalled_owner_ids = await self._repository.stalled_owners()
+        for owner_id in stalled_owner_ids:
+            await self._ask_retry(await self._context(owner_id))
+        if stalled_owner_ids:
+            logger.warning("onboarding_sessions_swept", count=len(stalled_owner_ids))
+        return len(stalled_owner_ids)
 
     async def _check(self, owner_id: UUID, answer: FormAnswer) -> None:
         """Checks that keep the form open when they fail."""
@@ -175,3 +199,29 @@ class OnboardingService:
         if session is None:
             raise OnboardingStepError("onboarding has not started")
         return StepContext(self._deps, session)
+
+
+async def _replay_then_follow(
+    stored: list[OnboardingMessage],
+    since_seq: int,
+    subscription: RealtimeSubscription,
+    keep_alive_s: float,
+) -> AsyncIterator[OnboardingMessage | None]:
+    last_seq = since_seq
+    try:
+        for message in stored:
+            yield message
+            last_seq = message.seq
+        while True:
+            try:
+                event = await asyncio.wait_for(anext(subscription), keep_alive_s)
+            except TimeoutError:
+                yield None
+                continue
+            message = OnboardingMessage.model_validate(event.payload)
+            if message.seq <= last_seq:
+                continue
+            yield message
+            last_seq = message.seq
+    finally:
+        await subscription.aclose()

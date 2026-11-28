@@ -28,6 +28,7 @@ from modules.mail_gateway.errors import (
     WebhookSignatureError,
 )
 from modules.memory.errors import MemoryNotFoundError
+from modules.onboarding.errors import FormNotOpenError, OnboardingStepError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
 from modules.statements.errors import (
@@ -80,6 +81,8 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "financial memory failed"),
     CalendarItemNotFoundError: (status.HTTP_404_NOT_FOUND, "calendar item not found"),
     CalendarItemStateError: (status.HTTP_409_CONFLICT, "calendar item cannot do that now"),
+    FormNotOpenError: (status.HTTP_409_CONFLICT, "this form is not open"),
+    OnboardingStepError: (status.HTTP_409_CONFLICT, "onboarding cannot take that answer now"),
 }
 
 
@@ -105,6 +108,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             registry.spawn(CALENDAR_DISPATCHER_TASK_ID, clients.calendar.run_dispatcher())
         await clients.belo_connection.sweep_expired_states()
         await clients.statements.sweep_unfinished()
+        await clients.onboarding.sweep_interrupted()
         app.state.clients = clients
         clients.advisor.start_schedule()
         logger.info("backend_started", realtime_backend=settings.realtime.backend)

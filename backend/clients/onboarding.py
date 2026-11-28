@@ -1,7 +1,8 @@
+from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from contracts.onboarding import FormAnswer, OnboardingUpload, OnboardingView
+from contracts.onboarding import FormAnswer, OnboardingMessage, OnboardingUpload, OnboardingView
 
 if TYPE_CHECKING:
     from modules.onboarding.service import OnboardingService
@@ -27,3 +28,11 @@ class OnboardingClient:
 
     async def retry(self, owner_id: UUID) -> OnboardingView:
         return await self._service.retry(owner_id)
+
+    async def follow(
+        self, owner_id: UUID, since_seq: int, keep_alive_s: float
+    ) -> AsyncIterator[OnboardingMessage | None]:
+        return await self._service.follow(owner_id, since_seq, keep_alive_s)
+
+    async def sweep_interrupted(self) -> int:
+        return await self._service.sweep_interrupted()

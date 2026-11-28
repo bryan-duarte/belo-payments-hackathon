@@ -22,6 +22,7 @@ from contracts.onboarding import (
     UploadForm,
     WhatsAppForm,
 )
+from contracts.realtime import RealtimeEvent
 from contracts.statements import StatementProgress, StatementSource, StatementStatus
 from core.logging_config import get_logger
 from modules.onboarding import templates
@@ -44,6 +45,11 @@ DONE_LINKS = (
 )
 TOP_FACTS = 5
 COMPLETED_SUMMARY = "Onboarding completed"
+ONBOARDING_MESSAGE_EVENT = "onboarding_message"
+
+
+def onboarding_channel(owner_id: UUID) -> str:
+    return f"onboarding:{owner_id}"
 
 
 class StepContext:
@@ -96,9 +102,18 @@ class StepContext:
         form: BaseModel | None = None,
         data: dict[str, object] | None = None,
     ) -> OnboardingMessage:
-        return await self.deps.repository.append_message(
+        message = await self.deps.repository.append_message(
             self.owner_id, role, kind, text=text, form=form, data=data
         )
+        await self.deps.realtime.publish(
+            RealtimeEvent(
+                channel=onboarding_channel(self.owner_id),
+                type=ONBOARDING_MESSAGE_EVENT,
+                payload=message.model_dump(mode="json"),
+                at=message.created_at,
+            )
+        )
+        return message
 
 
 class StepHandlers:
@@ -331,4 +346,10 @@ def _iso(day: date | None) -> str | None:
     return day.isoformat() if day else None
 
 
-__all__ = ["KNOWN_BANKS", "StepContext", "StepHandlers"]
+__all__ = [
+    "KNOWN_BANKS",
+    "ONBOARDING_MESSAGE_EVENT",
+    "StepContext",
+    "StepHandlers",
+    "onboarding_channel",
+]
