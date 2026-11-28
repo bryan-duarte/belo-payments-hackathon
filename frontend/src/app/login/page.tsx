@@ -11,7 +11,7 @@ import {
 import { ApiError, api, tokenStore } from "@/lib/api";
 import type { TokenResponse } from "@/lib/types";
 
-const HOME_PATH = "/inbox";
+const HOME_PATH = "/calendar";
 const NICKNAME_PATTERN = "[A-Za-z0-9_]{3,20}";
 
 type Mode = "loading" | "nickname" | "email";

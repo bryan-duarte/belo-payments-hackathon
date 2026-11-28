@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   redirects: async () => [
-    { source: "/", destination: "/inbox", permanent: false },
+    { source: "/", destination: "/calendar", permanent: false },
   ],
   turbopack: {
     rules: {

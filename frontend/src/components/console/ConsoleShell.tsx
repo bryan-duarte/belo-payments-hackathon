@@ -9,6 +9,7 @@ const LOGIN_PATH = "/login";
 const ONBOARDING_PATH = "/onboarding";
 
 const NAV_ITEMS = [
+  { href: "/calendar", label: "Calendar" },
   { href: "/inbox", label: "Inbox" },
   { href: "/runs", label: "Runs" },
   { href: "/approvals", label: "Approvals" },
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { href: "/memories", label: "Memory" },
   { href: "/webhooks", label: "Webhooks" },
   { href: "/belo", label: "Belo account" },
+  { href: ONBOARDING_PATH, label: "Setup" },
 ];
 
 const NAV_LINK_CLASS =
@@ -95,7 +97,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       className="min-h-screen flex-col md:flex-row [&:not([hidden])]:flex"
     >
       <aside className="flex min-w-0 shrink-0 flex-col gap-6 border-line border-b px-4 py-5 md:w-56 md:border-r md:border-b-0">
-        <Link href="/inbox" className="flex items-center gap-2 px-3 font-bold">
+        <Link
+          href="/calendar"
+          className="flex items-center gap-2 px-3 font-bold"
+        >
           <span aria-hidden className="size-2 rounded-full bg-ink" />
           Belo Agent
         </Link>
