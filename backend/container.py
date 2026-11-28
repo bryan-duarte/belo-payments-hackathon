@@ -244,6 +244,7 @@ async def build_clients(
                 ComposioSdk(settings.composio),
                 GmailConnectionsRepository(pools.product.sessionmaker),
                 settings.composio,
+                settings.onboarding.max_pdf_bytes,
             )
         ),
     )

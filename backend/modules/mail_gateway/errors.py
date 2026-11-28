@@ -19,3 +19,9 @@ class GmailProviderError(MailGatewayError):
 
 class WebhookSignatureError(MailGatewayError):
     pass
+
+
+class GmailAttachmentTooLargeError(MailGatewayError):
+    def __init__(self, max_bytes: int) -> None:
+        super().__init__(f"attachment is larger than {max_bytes} bytes")
+        self.max_bytes = max_bytes

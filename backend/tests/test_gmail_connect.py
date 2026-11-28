@@ -29,7 +29,9 @@ def provider() -> FakeGmailProvider:
 @pytest.fixture
 def service(pools: Pools, provider: FakeGmailProvider) -> GmailService:
     settings = ComposioSettings(gmail_auth_config_id="ac_test")
-    return GmailService(provider, GmailConnectionsRepository(pools.product.sessionmaker), settings)
+    return GmailService(
+        provider, GmailConnectionsRepository(pools.product.sessionmaker), settings, 1_000_000
+    )
 
 
 async def _connect(service: GmailService, provider: FakeGmailProvider, owner_id: UUID) -> str:

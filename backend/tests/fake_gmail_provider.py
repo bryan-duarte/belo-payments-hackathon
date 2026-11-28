@@ -16,6 +16,8 @@ class FakeGmailProvider:
     triggers: list[str] = field(default_factory=list)
     deleted_accounts: list[str] = field(default_factory=list)
     executions: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    files: dict[str, bytes] = field(default_factory=dict)
+    webhook_events: list[dict[str, Any]] = field(default_factory=list)
 
     async def link(self, user_id: str, auth_config_id: str, callback_url: str) -> tuple[str, str]:
         connected_account_id = f"ca_{uuid4().hex}"
@@ -40,3 +42,14 @@ class FakeGmailProvider:
         if slug == "GMAIL_GET_PROFILE":
             return {"response_data": {"emailAddress": self.email_address}}
         return self.tool_outputs[slug]
+
+    async def fetch_file(self, url: str, max_bytes: int) -> bytes:
+        return self.files[url]
+
+    async def parse_webhook(
+        self, body: bytes, headers: dict[str, str], secret: str
+    ) -> dict[str, Any]:
+        return self.webhook_events.pop(0)
+
+    async def read_only_mcp(self, user_id: str) -> tuple[str, dict[str, str]]:
+        return f"https://mcp.example/{user_id}", {"x-api-key": "session-key"}
