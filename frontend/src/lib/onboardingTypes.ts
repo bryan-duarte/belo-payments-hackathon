@@ -1,0 +1,85 @@
+// Mirrors backend/contracts/onboarding.py and backend/contracts/gmail.py.
+
+export type OnboardingStep =
+  | "welcome"
+  | "connect_gmail"
+  | "banks"
+  | "discover"
+  | "passwords"
+  | "analyze"
+  | "plan"
+  | "whatsapp"
+  | "done";
+
+export type OnboardingStatus = "in_progress" | "completed";
+
+export type GmailConnectForm = { kind: "gmail_connect" };
+export type BankSelectForm = {
+  kind: "bank_select";
+  options: string[];
+  allow_other: boolean;
+  allow_upload: boolean;
+};
+export type PasswordForm = {
+  kind: "password";
+  bank_slug: string;
+  bank_name: string;
+  hint: string | null;
+  expected_format: string | null;
+  allow_skip: boolean;
+};
+export type UploadForm = { kind: "upload"; bank_options: string[] };
+export type WhatsAppForm = {
+  kind: "whatsapp_phone";
+  sandbox_number: string;
+  optional: boolean;
+};
+export type RetryForm = { kind: "retry" };
+
+export type FormSpec =
+  | GmailConnectForm
+  | BankSelectForm
+  | PasswordForm
+  | UploadForm
+  | WhatsAppForm
+  | RetryForm;
+
+export type FormAnswer =
+  | { kind: "gmail_connect"; connected: boolean }
+  | { kind: "bank_select"; banks: string[] }
+  | { kind: "password"; password: string | null; skip: boolean }
+  | { kind: "whatsapp_phone"; phone: string | null; skip: boolean }
+  | { kind: "retry" };
+
+export type OnboardingMessage = {
+  seq: number;
+  role: "agent" | "user" | "system";
+  kind: "text" | "form" | "progress" | "summary";
+  text: string | null;
+  form_id: string | null;
+  form: FormSpec | null;
+  answered: boolean;
+  data: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export type OnboardingView = {
+  step: OnboardingStep;
+  status: OnboardingStatus;
+  messages: OnboardingMessage[];
+};
+
+export type GmailConnectionStatus =
+  | "initiated"
+  | "active"
+  | "failed"
+  | "expired"
+  | "disconnected";
+
+export type GmailConnectionState = {
+  status: GmailConnectionStatus;
+  email_address: string | null;
+  connected_at: string | null;
+};
+
+export type GmailConnectStart = { redirect_url: string };
