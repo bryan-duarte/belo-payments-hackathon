@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from clients.accounts import AccountsClient
+from clients.advisor import AdvisorClient
 from clients.agent import AgentClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
@@ -17,6 +18,7 @@ from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings, Settings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
+from modules.advisor import AdvisorDependencies, AdvisorService, SuggestionsRepository
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
 from modules.auth import AuthService, UsersRepository
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
@@ -51,6 +53,7 @@ class Clients:
     policy: PolicyClient
     payments: PaymentsClient
     agent: AgentClient
+    advisor: AdvisorClient
 
 
 async def build_clients(
@@ -95,8 +98,24 @@ async def build_clients(
         ),
     )
     agent_service = AgentService(agent_dependencies, guardrails, registry)
+    auth = AuthClient(auth_service)
+    agent = AgentClient(agent_service)
+    cards = CardsClient(CardsService(belo_gateway))
+    advisor = AdvisorClient(
+        AdvisorService(
+            AdvisorDependencies(
+                repository=SuggestionsRepository(pools.product.sessionmaker),
+                accounts=accounts,
+                cards=cards,
+                agent=agent,
+                events=events,
+                auth=auth,
+            ),
+            settings.advisor,
+        )
+    )
     return Clients(
-        auth=AuthClient(auth_service),
+        auth=auth,
         llm=llm,
         prompts=prompts,
         guardrails=guardrails,
@@ -105,10 +124,11 @@ async def build_clients(
         memory=MemoryClient(MemoryService()),
         belo_gateway=belo_gateway,
         accounts=accounts,
-        cards=CardsClient(CardsService(belo_gateway)),
+        cards=cards,
         policy=policy,
         payments=payments,
-        agent=AgentClient(agent_service),
+        agent=agent,
+        advisor=advisor,
     )
 
 

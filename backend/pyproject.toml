@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "apscheduler>=3.11,<4",
     "bcrypt>=5.0.0",
     "deepagents>=0.7.42",
     "fastapi>=0.165.0",

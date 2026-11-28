@@ -43,6 +43,9 @@ class AuthService:
             raise UserMissingError
         return CurrentUser(user_id=user.user_id, email=user.email)
 
+    async def list_user_ids(self) -> list[UUID]:
+        return await self._repository.list_ids()
+
     async def ensure_user_with_password(self, email: str, password: str) -> CurrentUser:
         normalized_email = email.lower()
         existing = await self._repository.get_by_email(normalized_email)

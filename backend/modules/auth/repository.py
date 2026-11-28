@@ -34,6 +34,10 @@ class UsersRepository:
             result = await session.execute(select(UserRow).where(UserRow.email == email))
             return _to_credentials(result.scalar_one_or_none())
 
+    async def list_ids(self) -> list[UUID]:
+        async with self._sessionmaker() as session:
+            return list((await session.scalars(select(UserRow.id).order_by(UserRow.id))).all())
+
     async def get_by_id(self, user_id: UUID) -> UserCredentials | None:
         async with self._sessionmaker() as session:
             result = await session.execute(select(UserRow).where(UserRow.id == user_id))

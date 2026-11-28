@@ -70,6 +70,16 @@ class AgentSettings(BaseSettings):
     max_model_calls: int = Field(default=15, ge=1)
 
 
+class AdvisorSettings(BaseSettings):
+    model_config = _area("ADVISOR")
+
+    schedule_enabled: bool = True
+    daily_hour_utc: int = Field(default=12, ge=0, le=23)
+    daily_minute_utc: int = Field(default=0, ge=0, le=59)
+    window_days: int = Field(default=60, ge=7, le=90)
+    upcoming_bill_days: int = Field(default=7, ge=1, le=30)
+
+
 class CorsSettings(BaseSettings):
     model_config = _area("CORS")
 
@@ -91,6 +101,7 @@ class Settings(BaseSettings):
     llm: LlmSettings = Field(default_factory=LlmSettings)
     guardrails: GuardrailsSettings = Field(default_factory=GuardrailsSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
+    advisor: AdvisorSettings = Field(default_factory=AdvisorSettings)
     cors: CorsSettings = Field(default_factory=CorsSettings)
     demo: DemoSettings = Field(default_factory=DemoSettings)
     log_format: Literal["console", "json"] = "console"
