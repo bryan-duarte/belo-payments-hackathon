@@ -27,6 +27,9 @@ class AdvisorClient:
         """Satisfies the inbox `SuggestionSource` Protocol."""
         return await self._service.list_open_inbox_items(owner_id)
 
+    async def get(self, owner_id: UUID, suggestion_id: UUID) -> Suggestion:
+        return await self._service.get(owner_id, suggestion_id)
+
     async def accept(self, owner_id: UUID, suggestion_id: UUID) -> Suggestion:
         return await self._service.accept(owner_id, suggestion_id)
 

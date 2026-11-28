@@ -108,6 +108,12 @@ class AdvisorService:
     ) -> list[Suggestion]:
         return await self._deps.repository.list(owner_id, status)
 
+    async def get(self, owner_id: UUID, suggestion_id: UUID) -> Suggestion:
+        suggestion = await self._deps.repository.get(owner_id, suggestion_id)
+        if suggestion is None:
+            raise SuggestionNotFoundError(str(suggestion_id))
+        return suggestion
+
     async def list_open_inbox_items(self, owner_id: UUID) -> list[InboxItem]:
         """Open suggestions shaped for the inbox (the CER-65 `SuggestionSource` seam)."""
         suggestions = await self._deps.repository.list(owner_id, SuggestionStatus.OPEN)

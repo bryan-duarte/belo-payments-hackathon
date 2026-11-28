@@ -27,6 +27,7 @@ from modules.accounts import AccountsService
 from modules.advisor import (
     AdvisorDependencies,
     AdvisorService,
+    SuggestionNotFoundError,
     SuggestionsRepository,
     SuggestionStateError,
 )
@@ -267,3 +268,12 @@ async def test_open_suggestions_feed_the_inbox(pools: Pools, owner_id: UUID) -> 
     assert all(item.kind is InboxItemKind.SUGGESTION for item in items)
     high = {s.id for s in result.created[1:] if s.severity is SuggestionSeverity.HIGH}
     assert {item.id for item in items if item.needs_you} == high
+
+
+async def test_get_returns_one_suggestion_for_its_owner(pools: Pools, owner_id: UUID) -> None:
+    harness = Harness(pools, owner_id)
+    result = await harness.service.scan(owner_id, ScanTrigger.MANUAL)
+    first = result.created[0]
+    assert await harness.service.get(owner_id, first.id) == first
+    with pytest.raises(SuggestionNotFoundError):
+        await harness.service.get(uuid4(), first.id)

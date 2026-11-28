@@ -17,4 +17,8 @@
 - [x] Tests for detectors, idempotency, accept, dismiss, lock and scheduler
 - [x] Write this plan
 - [x] **Commit.** `docs(plans): add cer-61 proactive advisor plan` ← after steps 7-8
-- [ ] Before merge: rebase the migration `down_revision` onto the latest head
+- [x] Merge main (CER-65 inbox), repoint the migration onto `d34836ed0166`
+- [x] Feed open suggestions into the inbox (`AdvisorClient.list_open` as the `SuggestionSource`)
+- [x] Console: "Scan now" button, suggestion thread with Accept and Dismiss, `GET /advisor/suggestions/{id}`
+- [x] Screenshot evidence in [EVIDENCE.md](EVIDENCE.md)
+- [ ] Before merge: repoint the migration again if another product migration lands first

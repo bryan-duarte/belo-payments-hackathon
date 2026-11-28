@@ -41,11 +41,11 @@ The challenge asks for an agent that is useful without being reckless. Determini
 ## Impact
 
 - New module `advisor` (detectors, repository, scheduler, service), contracts, client and router.
-- One migration on top of `bb237deca4e2`. Merge order is 64, 62, 66, 63, 61, 65, so `down_revision` is rebased onto the latest head before merge.
+- One migration on top of `d34836ed0166` (the CER-65 head). Merge order is 64, 62, 66, 63, 61, 65, so `down_revision` is rebased onto the latest head before merge.
 - `AuthClient.list_user_ids` is added so the scheduled job knows whom to scan.
 - One new dependency: `apscheduler>=3.11,<4`.
 
 ## Out of scope
 
 - LLM-written insights. The text is templated; a later issue can ask Claude to rephrase it.
-- Inbox UI and the "Scan now" button. CER-65 renders `suggestion.created` as an item kind and calls the endpoints above.
+- Nothing else. After CER-65 merged, this issue also plugs `AdvisorClient` into the inbox as its `SuggestionSource` and adds the console UI: a "Scan now" button and a suggestion thread with Accept and Dismiss. See [EVIDENCE.md](EVIDENCE.md).

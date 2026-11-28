@@ -11,6 +11,8 @@ import type {
   OperationStatus,
   RunDetail,
   RunView,
+  ScanResult,
+  Suggestion,
   TokenResponse,
 } from "@/lib/types";
 
@@ -146,4 +148,15 @@ export const api = {
   updatePolicy: (update: AgentPolicyUpdate) =>
     send<AgentPolicy>("PUT", "/policy", update),
   accounts: () => request<AccountBalance[]>("/accounts"),
+  scanNow: () => send<ScanResult>("POST", "/advisor/scan", {}),
+  suggestion: (suggestionId: string) =>
+    request<Suggestion>(`/advisor/suggestions/${suggestionId}`),
+  acceptSuggestion: (suggestionId: string) =>
+    send<Suggestion>("POST", `/advisor/suggestions/${suggestionId}/accept`, {}),
+  dismissSuggestion: (suggestionId: string) =>
+    send<Suggestion>(
+      "POST",
+      `/advisor/suggestions/${suggestionId}/dismiss`,
+      {},
+    ),
 };

@@ -20,6 +20,13 @@ async def list_suggestions(
     return await clients.advisor.list_suggestions(user.user_id, status)
 
 
+@advisor_router.get("/suggestions/{suggestion_id}")
+async def get_suggestion(
+    suggestion_id: UUID, user: CurrentUserDep, clients: ClientsDep
+) -> Suggestion:
+    return await clients.advisor.get(user.user_id, suggestion_id)
+
+
 @advisor_router.post("/suggestions/{suggestion_id}/accept")
 async def accept_suggestion(
     suggestion_id: UUID, user: CurrentUserDep, clients: ClientsDep
