@@ -12,7 +12,11 @@ config = context.config
 LANGGRAPH_CHECKPOINT_TABLE_PREFIX = "checkpoint"
 PRODUCT_SECTION = "product"
 AGENT_SECTION = "agent"
-PRODUCT_MODEL_MODULES = ("modules.auth.models", "modules.belo_gateway.models")
+PRODUCT_MODEL_MODULES = (
+    "modules.auth.models",
+    "modules.belo_gateway.models",
+    "modules.policy.models",
+)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

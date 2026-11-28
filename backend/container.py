@@ -7,6 +7,7 @@ from clients.cards import CardsClient
 from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
+from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from core.background import ExecutionRegistry
@@ -24,6 +25,7 @@ from modules.guardrails import (
 )
 from modules.llm_gateway import LlmGatewayService
 from modules.memory import MemoryService
+from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
 from modules.realtime import InMemorySseBackend, RealtimeService
 
@@ -39,6 +41,7 @@ class Clients:
     belo_gateway: BeloGatewayClient
     accounts: AccountsClient
     cards: CardsClient
+    policy: PolicyClient
 
 
 async def build_clients(
@@ -60,6 +63,7 @@ async def build_clients(
         belo_gateway=belo_gateway,
         accounts=AccountsClient(AccountsService(belo_gateway)),
         cards=CardsClient(CardsService(belo_gateway)),
+        policy=PolicyClient(PolicyService(PolicyRepository(pools.product.sessionmaker))),
     )
 
 
