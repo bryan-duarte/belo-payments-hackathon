@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -121,3 +122,6 @@ class StatementProgress(StrictModel):
     statement_id: UUID
     bank_slug: str
     status: StatementStatus
+
+
+StatementProgressHandler = Callable[[StatementProgress], Awaitable[None]]
