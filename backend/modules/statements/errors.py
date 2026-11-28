@@ -26,9 +26,5 @@ class StatementTooLargeError(StatementsError):
     pass
 
 
-class PdfParserUnavailableError(StatementsError):
-    pass
-
-
 class StatementNotRetryableError(StatementsError):
     pass

@@ -1,5 +1,4 @@
 from modules.statements.errors import (
-    PdfParserUnavailableError,
     StatementNotFoundError,
     StatementNotRetryableError,
     StatementParseError,
@@ -14,7 +13,6 @@ from modules.statements.service import StatementsDependencies, StatementsService
 
 __all__ = [
     "PdfMarkdownParser",
-    "PdfParserUnavailableError",
     "StatementNotFoundError",
     "StatementNotRetryableError",
     "StatementParseError",

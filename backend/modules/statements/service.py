@@ -325,7 +325,10 @@ class StatementsService:
                 statement_id=str(statement.id),
                 error=type(error).__name__,
             )
-            await self._repository.mark(statement.id, StatementStatus.FAILED, type(error).__name__)
+            reason = (
+                error.reason if isinstance(error, StatementParseError) else type(error).__name__
+            )
+            await self._repository.mark(statement.id, StatementStatus.FAILED, reason)
             return StatementStatus.FAILED
 
     async def _advance(self, statement: StoredStatement) -> StatementStatus:
