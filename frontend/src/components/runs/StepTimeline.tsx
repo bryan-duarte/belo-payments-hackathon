@@ -1,0 +1,103 @@
+import type { RunEvent } from "@/lib/types";
+
+type Step = {
+  key: string;
+  label: string;
+  detail?: string;
+  isPending?: boolean;
+};
+
+const TOOL_LABELS: Record<string, string> = {
+  list_accounts: "Read your balances",
+  get_rules: "Read your rules",
+  request_payment: "Asked the rules engine to pay",
+};
+
+const HIDDEN_EVENTS = new Set(["llm_call", "tool_finished", "thinking"]);
+
+function textOf(event: RunEvent, key: string): string {
+  const fieldValue = event.payload[key];
+  return typeof fieldValue === "string" ? fieldValue : "";
+}
+
+function todoSummary(event: RunEvent): string {
+  const todos = event.payload.todos;
+  if (!Array.isArray(todos)) return "";
+  return todos
+    .map((todo) => (typeof todo?.content === "string" ? todo.content : ""))
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function finishedCallIds(events: RunEvent[]): Map<string, boolean> {
+  const outcomes = new Map<string, boolean>();
+  for (const event of events) {
+    if (event.type === "tool_finished") {
+      outcomes.set(textOf(event, "call_id"), event.payload.ok === true);
+    }
+  }
+  return outcomes;
+}
+
+function toolStep(event: RunEvent, outcomes: Map<string, boolean>): Step {
+  const tool = textOf(event, "tool");
+  const outcome = outcomes.get(textOf(event, "call_id"));
+  const status =
+    outcome === undefined ? "working" : outcome ? "done" : "returned an error";
+  return {
+    key: String(event.seq),
+    label: TOOL_LABELS[tool] ?? tool,
+    detail: status,
+    isPending: outcome === undefined,
+  };
+}
+
+function toStep(event: RunEvent, outcomes: Map<string, boolean>): Step | null {
+  const key = String(event.seq);
+  switch (event.type) {
+    case "run_started":
+      return { key, label: "Run started" };
+    case "todos":
+      return { key, label: "Planned the steps", detail: todoSummary(event) };
+    case "tool_started":
+      return toolStep(event, outcomes);
+    case "operation":
+      return { key, label: "The rules engine decided" };
+    case "agent_summary":
+      return { key, label: "Agent summary", detail: textOf(event, "text") };
+    case "limit_exceeded":
+      return {
+        key,
+        label: "Stopped at a safety limit",
+        detail: textOf(event, "limit"),
+      };
+    case "run_finished":
+      return { key, label: "Run finished", detail: textOf(event, "summary") };
+    default:
+      return null;
+  }
+}
+
+export function StepTimeline({ events }: { events: RunEvent[] }) {
+  const outcomes = finishedCallIds(events);
+  const steps = events
+    .filter((event) => !HIDDEN_EVENTS.has(event.type))
+    .map((event) => toStep(event, outcomes))
+    .filter((step): step is Step => step !== null);
+  return (
+    <ol aria-live="polite" className="flex flex-col gap-3">
+      {steps.map((step) => (
+        <li key={step.key} className="flex animate-enter gap-3 text-sm">
+          <span
+            aria-hidden
+            className={`mt-1.5 size-2 shrink-0 rounded-full ${step.isPending ? "border border-ink" : "bg-ink"}`}
+          />
+          <div className="flex flex-col">
+            <span className="font-medium">{step.label}</span>
+            {step.detail && <span className="text-muted">{step.detail}</span>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}

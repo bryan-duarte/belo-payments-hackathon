@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Source_Serif_4 } from "next/font/google";
+import { Suspense } from "react";
 import { ConsoleShell } from "@/components/console/ConsoleShell";
 import "./globals.css";
 
@@ -21,7 +22,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${sourceSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
-        <ConsoleShell>{children}</ConsoleShell>
+        <Suspense fallback={null}>
+          <ConsoleShell>{children}</ConsoleShell>
+        </Suspense>
       </body>
     </html>
   );
