@@ -17,6 +17,7 @@ from modules.advisor.errors import SuggestionNotFoundError, SuggestionStateError
 from modules.agent.errors import RunNotFoundError, RunNotLiveError
 from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import BeloUnavailableError, CardNotFoundError
+from modules.calendar.errors import CalendarItemNotFoundError, CalendarItemStateError
 from modules.demo_access.errors import OpenSignupDisabledError
 from modules.financial_memory.errors import MemoryGenerationError
 from modules.guardrails.errors import GuardrailRejectionError
@@ -44,6 +45,7 @@ from modules.whatsapp_gateway.errors import WhatsAppPhoneInvalidError, WhatsAppP
 logger = get_logger(__name__)
 
 WEBHOOK_DISPATCHER_TASK_ID = UUID("00000000-0000-0000-0000-00000000a066")
+CALENDAR_DISPATCHER_TASK_ID = UUID("00000000-0000-0000-0000-00000000ca1e")
 
 DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "invalid credentials"),
@@ -76,6 +78,8 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     StatementTooLargeError: (status.HTTP_413_CONTENT_TOO_LARGE, "the pdf is too large"),
     PdfParserUnavailableError: (status.HTTP_502_BAD_GATEWAY, "pdf parser is unavailable"),
     MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "financial memory failed"),
+    CalendarItemNotFoundError: (status.HTTP_404_NOT_FOUND, "calendar item not found"),
+    CalendarItemStateError: (status.HTTP_409_CONFLICT, "calendar item cannot do that now"),
 }
 
 
@@ -97,6 +101,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await clients.agent.sweep_orphans()
         registry.spawn(uuid4(), clients.audit.run_relay())
         registry.spawn(WEBHOOK_DISPATCHER_TASK_ID, clients.webhooks.run_dispatcher())
+        if settings.calendar.enabled:
+            registry.spawn(CALENDAR_DISPATCHER_TASK_ID, clients.calendar.run_dispatcher())
         await clients.belo_connection.sweep_expired_states()
         await clients.statements.sweep_unfinished()
         app.state.clients = clients

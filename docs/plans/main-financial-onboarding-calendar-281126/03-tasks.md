@@ -80,20 +80,20 @@
 - [ ] **Commit.** `feat(financial-memory): expose the profile and the generation run` ← after steps 13-14
 
 ### [Calendar: items, planner, API and dispatcher](04-implementation/06-calendar/spec.md)
-- [ ] Add the table
-- [ ] Add the repository
-- [ ] **Commit.** `feat(calendar): store calendar items` ← after steps 1-2
-- [ ] Write the rules
-- [ ] Write the planner
-- [ ] Write the research query
-- [ ] **Commit.** `feat(calendar): plan items from the financial profile` ← after steps 3-5
-- [ ] Write the projection
-- [ ] Add the router
-- [ ] **Commit.** `feat(calendar): expose the calendar window and item actions` ← after steps 6-7
-- [ ] Write the claim
-- [ ] Write the dispatcher
-- [ ] Start the dispatcher
-- [ ] **Commit.** `feat(calendar): dispatch due items as agent runs` ← after steps 8-10
+- [x] Add the table
+- [x] Add the repository
+- [x] **Commit.** `feat(calendar): store calendar items` ← after steps 1-2
+- [x] Write the rules
+- [x] Write the planner
+- [x] Write the research query
+- [x] **Commit.** `feat(calendar): plan items from the financial profile` ← after steps 3-5
+- [x] Write the projection
+- [x] Add the router
+- [x] **Commit.** `feat(calendar): expose the calendar window and item actions` ← after steps 6-7
+- [x] Write the claim
+- [x] Write the dispatcher
+- [x] Start the dispatcher
+- [x] **Commit.** `feat(calendar): dispatch due items as agent runs` ← after steps 8-10
 
 ### [Scheduled agents: research and Belo orders](04-implementation/07-agent-tasks/spec.md)
 - [ ] Add the columns

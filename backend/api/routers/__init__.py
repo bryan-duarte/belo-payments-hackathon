@@ -7,6 +7,7 @@ from api.routers.agent import agent_router
 from api.routers.audit import audit_router
 from api.routers.auth import auth_router
 from api.routers.belo import belo_callback_router, belo_router
+from api.routers.calendar import calendar_router
 from api.routers.cards import cards_router
 from api.routers.financial_profile import financial_profile_router
 from api.routers.gmail import gmail_router
@@ -34,6 +35,7 @@ PROTECTED_ROUTERS = (
     gmail_router,
     statements_router,
     financial_profile_router,
+    calendar_router,
 )
 
 api_router = APIRouter()
