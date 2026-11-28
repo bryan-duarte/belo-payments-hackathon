@@ -3,19 +3,19 @@
 ## Task Breakdown
 
 ### [Foundation: settings, crypto, Decisions gateway, content check](04-implementation/01-foundation/spec.md)
-- [ ] Add the dependencies
-- [ ] Add the settings groups
-- [ ] Document the keys
-- [ ] **Commit.** `build(backend): add composio and pypdf dependencies with settings groups` ← after steps 1-3
-- [ ] Move `TokenCipher`
-- [ ] **Commit.** `refactor(core): move the fernet token cipher to core` ← after step 4
-- [ ] Write the contracts
-- [ ] Write the service
-- [ ] Wire the client
-- [ ] **Commit.** `feat(decisions): add a typed openai decisions gateway` ← after steps 5-7
-- [ ] Add `check_content`
-- [ ] Add the domain event types
-- [ ] **Commit.** `feat(guardrails): check ingested content for injection and fraud` ← after steps 8-9
+- [x] Add the dependencies
+- [x] Add the settings groups
+- [x] Document the keys
+- [x] **Commit.** `build(backend): add composio and pypdf dependencies with settings groups` ← after steps 1-3
+- [x] Move `TokenCipher`
+- [x] **Commit.** `refactor(core): move the fernet token cipher to core` ← after step 4
+- [x] Write the contracts
+- [x] Write the service
+- [x] Wire the client
+- [x] **Commit.** `feat(decisions): add a typed openai decisions gateway` ← after steps 5-7
+- [x] Add `check_content`
+- [x] Add the domain event types
+- [x] **Commit.** `feat(guardrails): check ingested content for injection and fraud` ← after steps 8-9
 
 ### [Gmail gateway (Composio)](04-implementation/02-gmail-gateway/spec.md)
 - [ ] Add the table
