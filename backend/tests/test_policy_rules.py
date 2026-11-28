@@ -81,7 +81,15 @@ def test_unconfigured_currency_blocks_and_skips_limit_rules() -> None:
     usdc_balance = Money(amount=Decimal("150"), currency=Currency.USDC)
     evaluation = decide(_input("10", currency=Currency.USDC, balance=usdc_balance))
     assert evaluation.verdict is Verdict.BLOCK
-    assert {result.rule_id for result in evaluation.results} == {"P01", "P02", "P03", "P05"}
+    assert {result.rule_id for result in evaluation.results} == {
+        "P01",
+        "P02",
+        "P03",
+        "P05",
+        "P09",
+        "P10",
+        "P11",
+    }
 
 
 def test_blocked_counterparty_blocks_case_insensitively() -> None:

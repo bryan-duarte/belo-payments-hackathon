@@ -44,6 +44,7 @@ TRANSFER_FAILURE_REASONS = {
     TransferFailure.ACCOUNT_NOT_FOUND: UNKNOWN_ACCOUNT_REASON,
     TransferFailure.CURRENCY_MISMATCH: UNKNOWN_ACCOUNT_REASON,
 }
+RISK_HISTORY_DAYS = 30
 APPROVALS_EVENT_TYPE = "operation_updated"
 VERDICT_STATUSES = {
     Verdict.REVIEW: OperationStatus.PENDING_APPROVAL,
@@ -203,13 +204,16 @@ class PaymentsService:
         )
         if balance is None:
             return await self._block_by_system(operation, policy, UNKNOWN_ACCOUNT_REASON)
+        owner_id = operation.owner_id
+        currency = operation.request.amount.currency
         decision_input = DecisionInput(
             request=operation.request,
             policy=policy,
             balance=balance,
-            month_spent=await self._repository.month_spent(
-                operation.owner_id, operation.request.amount.currency
-            ),
+            month_spent=await self._repository.month_spent(owner_id, currency),
+            day_spent=await self._repository.day_spent(owner_id, currency),
+            history=tuple(await self._accounts.transactions(owner_id, RISK_HISTORY_DAYS)),
+            requested_at=operation.created_at,
             waived_effects=waived,
         )
         evaluation = await self._policy.evaluate(decision_input)
