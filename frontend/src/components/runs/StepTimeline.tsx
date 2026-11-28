@@ -29,6 +29,15 @@ function todoSummary(event: RunEvent): string {
     .join(" · ");
 }
 
+function recalledMemories(event: RunEvent): string {
+  const memories = event.payload.memories;
+  if (!Array.isArray(memories)) return "";
+  return memories
+    .map((memory) => (typeof memory?.text === "string" ? memory.text : ""))
+    .filter(Boolean)
+    .join(" · ");
+}
+
 function toolSuccessByCallId(events: RunEvent[]): Map<string, boolean> {
   const toolSuccessByCall = new Map<string, boolean>();
   for (const event of events) {
@@ -66,6 +75,12 @@ function toStep(
   switch (event.type) {
     case "run_started":
       return { key, label: "Run started" };
+    case "memories_recalled":
+      return {
+        key,
+        label: "Remembered what you told me",
+        detail: recalledMemories(event),
+      };
     case "todos":
       return { key, label: "Planned the steps", detail: todoSummary(event) };
     case "tool_started":

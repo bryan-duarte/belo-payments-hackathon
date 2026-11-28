@@ -4,6 +4,9 @@ import type {
   AgentPolicy,
   AgentPolicyUpdate,
   GuardrailViolation,
+  MemoryCreate,
+  MemoryRecord,
+  MemoryUpdate,
   OperationRecord,
   OperationStatus,
   RunDetail,
@@ -102,7 +105,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 function send<T>(
-  method: "POST" | "PUT",
+  method: "POST" | "PUT" | "PATCH",
   path: string,
   payload: object,
 ): Promise<T> {
@@ -132,4 +135,12 @@ export const api = {
   updatePolicy: (update: AgentPolicyUpdate) =>
     send<AgentPolicy>("PUT", "/policy", update),
   accounts: () => request<AccountBalance[]>("/accounts"),
+  memories: () => request<MemoryRecord[]>("/memories"),
+  createMemory: (memory: MemoryCreate) =>
+    send<MemoryRecord>("POST", "/memories", memory),
+  updateMemory: (memoryId: string, update: MemoryUpdate) =>
+    send<MemoryRecord>("PATCH", `/memories/${memoryId}`, update),
+  deleteMemory: async (memoryId: string): Promise<void> => {
+    await authorizedFetch(`/memories/${memoryId}`, { method: "DELETE" });
+  },
 };
