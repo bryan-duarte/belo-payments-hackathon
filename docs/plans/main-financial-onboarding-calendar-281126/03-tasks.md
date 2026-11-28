@@ -96,22 +96,22 @@
 - [x] **Commit.** `feat(calendar): dispatch due items as agent runs` ← after steps 8-10
 
 ### [Scheduled agents: research and Belo orders](04-implementation/07-agent-tasks/spec.md)
-- [ ] Add the columns
-- [ ] Add `start_task_run`
-- [ ] Bind the launcher
-- [ ] **Commit.** `feat(agent): give runs a purpose and a calendar link` ← after steps 1-3
-- [ ] Change `stream_agent`
-- [ ] Write `toolset_for`
-- [ ] Add the limits per purpose
-- [ ] **Commit.** `refactor(agent): build tools per run purpose` ← after steps 4-6
-- [ ] Write `mcp_tools`
-- [ ] Write `record_findings`
-- [ ] Write the research prompt
-- [ ] **Commit.** `feat(agent): research discounts with tavily and gmail mcp` ← after steps 7-9
-- [ ] Write `get_bill` and `check_bill`
-- [ ] Write `prepare_belo_order`
-- [ ] Finish the runs
-- [ ] **Commit.** `feat(agent): prepare belo payment orders for due bills` ← after steps 10-12
+- [x] Add the columns
+- [x] Add `start_task_run`
+- [x] Bind the launcher
+- [x] **Commit.** `feat(agent): give runs a purpose and a calendar link` ← after steps 1-3
+- [x] Change `stream_agent`
+- [x] Write `toolset_for`
+- [x] Add the limits per purpose
+- [x] **Commit.** `refactor(agent): build tools per run purpose` ← after steps 4-6
+- [x] Write `mcp_tools`
+- [x] Write `record_findings`
+- [x] Write the research prompt
+- [x] **Commit.** `feat(agent): research discounts with tavily and gmail mcp` ← after steps 7-9
+- [x] Write `get_bill` and `check_bill`
+- [x] Write `prepare_belo_order`
+- [x] Finish the runs
+- [x] **Commit.** `feat(agent): prepare belo payment orders for due bills` ← after steps 10-12
 
 ### [Bill intake: Gmail and WhatsApp webhooks](04-implementation/08-bill-intake/spec.md)
 - [ ] Add the table
