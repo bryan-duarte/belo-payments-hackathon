@@ -22,6 +22,7 @@ const STATUS_TAGS: Record<
   running: { label: "Running", tone: "outline" },
   completed: { label: "Completed", tone: "filled" },
   failed: { label: "Failed", tone: "sunken" },
+  stopped: { label: "Stopped", tone: "sunken" },
 };
 
 export function StatusTag({ status }: { status: OperationStatus | RunStatus }) {

@@ -1,4 +1,3 @@
-import asyncio
 import json
 from decimal import Decimal, InvalidOperation
 
@@ -32,7 +31,6 @@ class BeloAgentTools:
         self._state = state
         self._deps = deps
         self._events = events
-        self._payment_lock = asyncio.Lock()
 
     async def list_accounts(self) -> str:
         balances = await self._deps.accounts.balances(self._state.owner_id)
@@ -51,7 +49,7 @@ class BeloAgentTools:
         reason: str,
         confidence: float,
     ) -> str:
-        async with self._payment_lock:
+        async with self._state.payment_lock:
             if self._state.operation is not None:
                 return _final({"error": "payment_already_requested"})
             try:

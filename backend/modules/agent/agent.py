@@ -22,6 +22,7 @@ from core.agents import message_text, thread_config
 from modules.agent.events import RunEventRecorder, ThinkingBuffer
 from modules.agent.limits import AgentRunLimits
 from modules.agent.state import RunState
+from modules.agent.steering import SteeringMiddleware
 from modules.agent.tools import BELO_TOOL_NAMES
 
 BELO_AGENT_GRAPH_NAME = "belo_agent"
@@ -56,7 +57,9 @@ def build_belo_agent(
     system_prompt: str,
     checkpointer: BaseCheckpointSaver | None,
     limits: AgentRunLimits,
+    steering: SteeringMiddleware | None = None,
 ) -> CompiledStateGraph:
+    extra_middleware = [steering] if steering is not None else []
     return create_deep_agent(
         model=model,
         tools=tools,
@@ -69,6 +72,7 @@ def build_belo_agent(
             ModelCallLimitMiddleware(
                 run_limit=limits.max_model_calls, exit_behavior=LIMIT_EXIT_BEHAVIOR
             ),
+            *extra_middleware,
         ],
         checkpointer=checkpointer,
         name=BELO_AGENT_GRAPH_NAME,

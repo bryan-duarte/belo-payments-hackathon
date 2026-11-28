@@ -4,3 +4,7 @@ class AgentError(Exception):
 
 class RunNotFoundError(AgentError):
     pass
+
+
+class RunNotLiveError(AgentError):
+    pass

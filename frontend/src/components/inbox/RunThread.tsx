@@ -1,0 +1,288 @@
+"use client";
+
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { PendingOperation } from "@/components/approvals/PendingOperation";
+import {
+  ERROR_CLASS,
+  GHOST_BUTTON_CLASS,
+  INPUT_CLASS,
+  PRIMARY_BUTTON_CLASS,
+} from "@/components/console/styles";
+import { ThreadEntry, threadEntries } from "@/components/inbox/ThreadEntries";
+import { OperationCard } from "@/components/runs/OperationCard";
+import { StatusTag } from "@/components/runs/StatusTag";
+import { ApiError, api, GuardrailBlockedError } from "@/lib/api";
+import { formatTimestamp } from "@/lib/format";
+import {
+  LIVE_RUN_STATUSES,
+  type OperationRecord,
+  type RunDetail,
+  type RunEvent,
+} from "@/lib/types";
+import { useRunStream } from "@/lib/useRunStream";
+
+const MAX_STEER_LENGTH = 1000;
+
+function controlErrorMessage(error: unknown): string {
+  if (error instanceof GuardrailBlockedError) {
+    return error.violations[0]?.message ?? error.message;
+  }
+  if (error instanceof ApiError && error.status === 409) {
+    return "The run already finished.";
+  }
+  return "Could not reach the agent. Try again.";
+}
+
+function operationFromEvents(events: RunEvent[]): OperationRecord | null {
+  const operationEvent = events.findLast((event) => event.type === "operation");
+  const operation = operationEvent?.payload.operation;
+  return operation ? (operation as OperationRecord) : null;
+}
+
+function auditStats(events: RunEvent[]) {
+  let modelCalls = 0;
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let toolCalls = 0;
+  for (const event of events) {
+    if (event.type === "llm_call") {
+      modelCalls += 1;
+      inputTokens += Number(event.payload.input_tokens ?? 0);
+      outputTokens += Number(event.payload.output_tokens ?? 0);
+    }
+    if (event.type === "tool_started") toolCalls += 1;
+  }
+  const first = events.at(0);
+  const last = events.at(-1);
+  const seconds =
+    first && last
+      ? (new Date(last.at).getTime() - new Date(first.at).getTime()) / 1000
+      : 0;
+  return { modelCalls, inputTokens, outputTokens, toolCalls, seconds };
+}
+
+function AuditPanel({ events }: { events: RunEvent[] }) {
+  const stats = auditStats(events);
+  const cells = [
+    ["Duration", `${stats.seconds.toFixed(1)} s`],
+    ["Tool calls", String(stats.toolCalls)],
+    ["Model calls", String(stats.modelCalls)],
+    ["Tokens in / out", `${stats.inputTokens} / ${stats.outputTokens}`],
+  ];
+  return (
+    <section className="flex flex-col gap-3 border-line border-t pt-4">
+      <h3 className="font-medium text-muted text-xs uppercase tracking-wide">
+        Audit
+      </h3>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {cells.map(([label, value]) => (
+          <div key={label} className="flex flex-col">
+            <dt className="text-muted text-xs">{label}</dt>
+            <dd className="font-mono text-sm">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <details className="text-xs">
+        <summary className="cursor-pointer select-none text-muted">
+          Every event ({events.length})
+        </summary>
+        <ol className="mt-2 flex max-h-72 flex-col gap-1 overflow-auto rounded bg-sunken p-2 font-mono">
+          {events.map((event) => (
+            <li key={event.seq} className="break-all">
+              <span className="text-muted">
+                #{event.seq} {formatTimestamp(event.at)}
+              </span>{" "}
+              {event.type} {JSON.stringify(event.payload).slice(0, 300)}
+            </li>
+          ))}
+        </ol>
+      </details>
+    </section>
+  );
+}
+
+function RunControls({
+  runId,
+  onChanged,
+}: {
+  runId: string;
+  onChanged: () => void;
+}) {
+  const [steer, setSteer] = useState("");
+  const [busy, setBusy] = useState<"steer" | "stop" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function sendSteer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = steer.trim();
+    if (!message) return;
+    setBusy("steer");
+    setError(null);
+    try {
+      await api.steerRun(runId, message);
+      setSteer("");
+      setNotice("Sent. The agent reads it before its next step.");
+      onChanged();
+    } catch (steerError) {
+      setError(controlErrorMessage(steerError));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function stop() {
+    setBusy("stop");
+    setError(null);
+    try {
+      await api.stopRun(runId, steer.trim() || null);
+      setNotice("Stopping. A payment already in progress finishes first.");
+      onChanged();
+    } catch (stopError) {
+      setError(controlErrorMessage(stopError));
+      setBusy(null);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={sendSteer}
+      className="sticky bottom-0 flex flex-col gap-2 border-line border-t bg-canvas pt-3 pb-1"
+    >
+      <label htmlFor={`steer-${runId}`} className="sr-only">
+        Steer the agent
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          id={`steer-${runId}`}
+          value={steer}
+          maxLength={MAX_STEER_LENGTH}
+          disabled={busy !== null}
+          onChange={(event) => setSteer(event.target.value)}
+          placeholder="Steer the agent, e.g. “Use the ARS account instead”"
+          className={INPUT_CLASS}
+        />
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="submit"
+            disabled={busy !== null || steer.trim().length < 2}
+            className={PRIMARY_BUTTON_CLASS}
+          >
+            {busy === "steer" ? "Sending..." : "Steer"}
+          </button>
+          <button
+            type="button"
+            onClick={stop}
+            disabled={busy !== null}
+            className={GHOST_BUTTON_CLASS}
+          >
+            <span aria-hidden className="mr-2 size-2.5 bg-current" />
+            {busy === "stop" ? "Stopping..." : "Stop"}
+          </button>
+        </div>
+      </div>
+      {notice && !error && <p className="text-muted text-xs">{notice}</p>}
+      {error && (
+        <p role="alert" className={ERROR_CLASS}>
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function RunThread({
+  runId,
+  owner,
+  refreshKey,
+  onChanged,
+}: {
+  runId: string;
+  owner: string;
+  refreshKey: number;
+  onChanged: () => void;
+}) {
+  const { events, isDone, error: streamError } = useRunStream(runId);
+  const [run, setRun] = useState<RunDetail | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [decidedOperation, setDecidedOperation] =
+    useState<OperationRecord | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: isDone and refreshKey re-fetch the run when it ends or the inbox changes
+  useEffect(() => {
+    api
+      .run(runId)
+      .then((detail) => {
+        setRun(detail);
+        setLoadError(null);
+      })
+      .catch(() => setLoadError("Could not load this run."));
+  }, [runId, isDone, refreshKey]);
+
+  const isLive = run !== null && LIVE_RUN_STATUSES.has(run.status) && !isDone;
+  const entries = threadEntries(events, owner);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every new event while the run is live
+  useEffect(() => {
+    if (isLive) bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [events.length, isLive]);
+
+  if (loadError) {
+    return (
+      <p role="alert" className={ERROR_CLASS}>
+        {loadError}
+      </p>
+    );
+  }
+
+  const operation =
+    decidedOperation ?? run?.operation ?? operationFromEvents(events);
+
+  function handleDecided(outcome: OperationRecord) {
+    setDecidedOperation(outcome);
+    onChanged();
+  }
+  return (
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-col gap-2">
+        <span className="font-medium text-muted text-xs uppercase tracking-wide">
+          Agent run
+        </span>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="font-serif text-[28px] leading-tight">
+            {run ? run.instruction : "Loading..."}
+          </h2>
+          {run && <StatusTag status={run.status} />}
+        </div>
+        {run?.summary && !isLive && <p className="text-sm">{run.summary}</p>}
+      </header>
+      <div aria-live="polite" className="flex flex-col gap-3">
+        {entries.length === 0 && !streamError && (
+          <p className="text-muted text-sm">Waiting for the agent...</p>
+        )}
+        {entries.map((entry) => (
+          <ThreadEntry key={entry.key} entry={entry} isLive={isLive} />
+        ))}
+        {streamError && (
+          <p role="alert" className={ERROR_CLASS}>
+            {streamError}
+          </p>
+        )}
+      </div>
+      {operation &&
+        (operation.status === "pending_approval" ? (
+          <PendingOperation
+            operation={operation}
+            onDecided={handleDecided}
+            onFailed={onChanged}
+          />
+        ) : (
+          <OperationCard operation={operation} />
+        ))}
+      {events.length > 0 && <AuditPanel events={events} />}
+      {isLive && <RunControls runId={runId} onChanged={onChanged} />}
+      <div ref={bottomRef} />
+    </div>
+  );
+}
