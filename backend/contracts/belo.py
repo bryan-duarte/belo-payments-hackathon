@@ -1,8 +1,9 @@
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
+from uuid import UUID
 
-from contracts._base import StrictModel
+from contracts._base import ApiModel, StrictModel
 from contracts.money import Currency, Money
 
 
@@ -60,3 +61,40 @@ class TransferFailure(StrEnum):
 class TransferResult(StrictModel):
     receipt: TransferReceipt | None
     failure: TransferFailure | None
+
+
+class BeloConnectionStatus(StrEnum):
+    CONNECTED = "connected"
+    NEEDS_RECONNECT = "needs_reconnect"
+    DISCONNECTED = "disconnected"
+
+
+class BeloConnectionState(ApiModel):
+    status: BeloConnectionStatus
+    scopes: list[str]
+    can_operate: bool | None
+    connected_at: datetime | None
+
+
+class BeloConnectStart(ApiModel):
+    authorize_url: str
+
+
+class BeloConnectFailure(StrEnum):
+    ACCESS_DENIED = "access_denied"
+    EXPIRED_STATE = "expired_state"
+    ISSUER_MISMATCH = "issuer_mismatch"
+    EXCHANGE_FAILED = "exchange_failed"
+    OAUTH_ERROR = "oauth_error"
+
+
+class BeloConnectResult(StrictModel):
+    owner_id: UUID | None
+    failure: BeloConnectFailure | None
+
+
+class BeloTokens(StrictModel):
+    access_token: str
+    refresh_token: str | None
+    expires_at: datetime | None
+    scopes: list[str]
