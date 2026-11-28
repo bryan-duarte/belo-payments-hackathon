@@ -82,6 +82,14 @@ class DemoSettings(BaseSettings):
 
     user_email: str = "demo@belo.dev"
     user_password: SecretStr | None = None
+    open_signup: bool = False
+
+
+class RealtimeSettings(BaseSettings):
+    model_config = _area("REALTIME")
+
+    backend: Literal["memory", "postgres"] = "postgres"
+    retention_hours: int = Field(default=24, ge=1)
 
 
 class BeloSettings(BaseSettings):
@@ -123,5 +131,6 @@ class Settings(BaseSettings):
     agent: AgentSettings = Field(default_factory=AgentSettings)
     cors: CorsSettings = Field(default_factory=CorsSettings)
     demo: DemoSettings = Field(default_factory=DemoSettings)
+    realtime: RealtimeSettings = Field(default_factory=RealtimeSettings)
     belo: BeloSettings = Field(default_factory=BeloSettings)
     log_format: Literal["console", "json"] = "console"

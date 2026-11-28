@@ -6,10 +6,12 @@ from api.routers.agent import agent_router
 from api.routers.auth import auth_router
 from api.routers.belo import belo_callback_router, belo_router
 from api.routers.cards import cards_router
+from api.routers.inbox import inbox_router
 from api.routers.operations import operations_router
 from api.routers.policy import policy_router
 
 PROTECTED_ROUTERS = (
+    inbox_router,
     agent_router,
     operations_router,
     policy_router,

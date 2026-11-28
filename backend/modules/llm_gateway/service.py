@@ -14,7 +14,6 @@ from modules.llm_gateway.errors import ModelNotConfiguredError, StructuredExtrac
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
 MODEL_KINDS = get_args(ModelKind)
-DETERMINISTIC_TEMPERATURE = 0
 JSON_MODE_ATTEMPTS = 2
 
 logger = get_logger(__name__)
@@ -93,7 +92,6 @@ class LlmGatewayService:
         return ChatAnthropic(
             model=model_name,
             api_key=self._settings.anthropic_api_key,
-            temperature=DETERMINISTIC_TEMPERATURE,
             max_tokens=self._settings.max_tokens,
             timeout=self._settings.timeout_s,
             max_retries=self._settings.max_retries,

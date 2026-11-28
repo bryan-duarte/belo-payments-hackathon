@@ -1,14 +1,25 @@
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from uuid import UUID
 
 from clients.guardrails import GuardrailsClient
 from clients.realtime import RealtimeSubscription
-from contracts.agent import RunDetail, RunEvent, RunEventType, RunView
+from contracts.agent import (
+    LIVE_RUN_STATUSES,
+    RunControlAction,
+    RunControlCommand,
+    RunDetail,
+    RunEvent,
+    RunEventType,
+    RunView,
+)
 from contracts.guardrails import GuardrailCheckRequest
+from contracts.realtime import RealtimeEvent
 from core.background import ExecutionRegistry
 from core.logging_config import get_logger
 from modules.agent.dependencies import AgentRunDependencies
-from modules.agent.events import run_channel
+from modules.agent.errors import RunNotLiveError
+from modules.agent.events import RunEventRecorder, control_channel, run_channel
 from modules.agent.runner import run_execution
 
 logger = get_logger(__name__)
@@ -38,6 +49,42 @@ class AgentService:
         )
         logger.info("agent_run_started", run_id=str(run.id), owner_id=str(owner_id))
         return run
+
+    async def stop_run(
+        self, owner_id: UUID, run_id: UUID, actor: str, reason: str | None
+    ) -> RunView:
+        run = await self._live_run(owner_id, run_id)
+        await self._send_control(run_id, RunControlAction.STOP, actor, reason)
+        logger.info("agent_run_stop_requested", run_id=str(run_id), actor=actor)
+        return run
+
+    async def steer_run(self, owner_id: UUID, run_id: UUID, actor: str, message: str) -> RunView:
+        run = await self._live_run(owner_id, run_id)
+        await self._guardrails.require_allowed(GuardrailCheckRequest(context=message))
+        recorder = RunEventRecorder(run_id, self._repository, self._deps.realtime)
+        await recorder.steer_requested(message, actor)
+        await self._send_control(run_id, RunControlAction.STEER, actor, message)
+        logger.info("agent_run_steered", run_id=str(run_id), actor=actor)
+        return run
+
+    async def _live_run(self, owner_id: UUID, run_id: UUID) -> RunView:
+        run = await self._repository.get_run(owner_id, run_id)
+        if run.status not in LIVE_RUN_STATUSES:
+            raise RunNotLiveError(str(run_id))
+        return run
+
+    async def _send_control(
+        self, run_id: UUID, action: RunControlAction, actor: str, message: str | None
+    ) -> None:
+        command = RunControlCommand(action=action, actor=actor, message=message)
+        await self._deps.realtime.publish(
+            RealtimeEvent(
+                channel=control_channel(run_id),
+                type=action.value,
+                payload=command.model_dump(mode="json"),
+                at=datetime.now(UTC),
+            )
+        )
 
     async def get_run(self, owner_id: UUID, run_id: UUID) -> RunDetail:
         run = await self._repository.get_run(owner_id, run_id)

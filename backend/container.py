@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import timedelta
+from functools import partial
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -9,8 +10,10 @@ from clients.auth import AuthClient
 from clients.belo_connection import BeloConnectionClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
+from clients.demo_access import DemoAccessClient
 from clients.events import EventsClient
 from clients.guardrails import GuardrailsClient
+from clients.inbox import InboxClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
@@ -19,7 +22,7 @@ from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from core.background import ExecutionRegistry
 from core.config import BeloSettings, GuardrailsSettings, Settings
-from core.db import Checkpointers, Pools
+from core.db import Checkpointers, Pools, to_sync_dsn
 from modules.accounts import AccountsService
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, AgentService
 from modules.auth import AuthService, UsersRepository
@@ -32,6 +35,7 @@ from modules.belo_gateway import (
     TokenCipher,
 )
 from modules.cards import CardsService
+from modules.demo_access import DemoAccessService
 from modules.events import EventBusService
 from modules.guardrails import (
     GuardrailBackend,
@@ -39,17 +43,25 @@ from modules.guardrails import (
     OpenAIDecisionsBackend,
     PassThroughBackend,
 )
+from modules.inbox import InboxService, NoSuggestions
 from modules.llm_gateway import LlmGatewayService
 from modules.memory import MemoryService
 from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
 from modules.prompts import PROMPTS, PromptsService
-from modules.realtime import InMemorySseBackend, RealtimeService
+from modules.realtime import (
+    InMemorySseBackend,
+    PostgresNotifyBackend,
+    RealtimeBackend,
+    RealtimeService,
+)
+from scripts.seed_demo_bank import seed_bank_for
 
 
 @dataclass(frozen=True)
 class Clients:
     auth: AuthClient
+    demo_access: DemoAccessClient
     llm: LlmGatewayClient
     prompts: PromptsClient
     guardrails: GuardrailsClient
@@ -63,16 +75,24 @@ class Clients:
     policy: PolicyClient
     payments: PaymentsClient
     agent: AgentClient
+    inbox: InboxClient
 
 
 async def build_clients(
     settings: Settings, pools: Pools, checkpointers: Checkpointers, registry: ExecutionRegistry
 ) -> Clients:
-    auth_service = AuthService(UsersRepository(pools.product.sessionmaker), settings.jwt)
+    auth = AuthClient(AuthService(UsersRepository(pools.product.sessionmaker), settings.jwt))
+    demo_access = DemoAccessClient(
+        DemoAccessService(
+            settings.demo.open_signup,
+            auth,
+            seed_bank=partial(seed_bank_for, sessionmaker=pools.product.sessionmaker),
+        )
+    )
     belo_gateway = BeloGatewayClient(
         BeloGatewayService(SimulatedBeloBackend(pools.product.sessionmaker))
     )
-    realtime = RealtimeClient(RealtimeService(InMemorySseBackend()))
+    realtime = RealtimeClient(RealtimeService(_realtime_backend(settings, pools)))
     events = EventsClient(EventBusService(realtime))
     llm = LlmGatewayClient(LlmGatewayService(settings.llm))
     prompts = PromptsClient(PromptsService(PROMPTS))
@@ -106,9 +126,11 @@ async def build_clients(
             max_model_calls=settings.agent.max_model_calls,
         ),
     )
-    agent_service = AgentService(agent_dependencies, guardrails, registry)
+    agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
+    inbox = InboxClient(InboxService(agent, payments, events, NoSuggestions()))
     return Clients(
-        auth=AuthClient(auth_service),
+        auth=auth,
+        demo_access=demo_access,
         llm=llm,
         prompts=prompts,
         guardrails=guardrails,
@@ -123,7 +145,8 @@ async def build_clients(
         cards=CardsClient(CardsService(belo_gateway)),
         policy=policy,
         payments=payments,
-        agent=AgentClient(agent_service),
+        agent=agent,
+        inbox=inbox,
     )
 
 
@@ -144,3 +167,13 @@ def _guardrail_backend(settings: GuardrailsSettings) -> GuardrailBackend:
     if settings.backend == "pass_through":
         return PassThroughBackend()
     return OpenAIDecisionsBackend.from_settings(settings)
+
+
+def _realtime_backend(settings: Settings, pools: Pools) -> RealtimeBackend:
+    if settings.realtime.backend == "memory":
+        return InMemorySseBackend()
+    return PostgresNotifyBackend(
+        pools.product.sessionmaker,
+        listen_dsn=to_sync_dsn(settings.db.product_url),
+        retention=timedelta(hours=settings.realtime.retention_hours),
+    )
