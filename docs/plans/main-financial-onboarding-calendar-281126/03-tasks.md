@@ -40,22 +40,22 @@
 - [x] **Commit.** `feat(whatsapp): receive kapso document webhooks` ← after steps 3-4
 
 ### [Statement pipeline](04-implementation/04-statements/spec.md)
-- [ ] Add the three tables
-- [ ] Add the repository
-- [ ] Add the bank catalog
-- [ ] **Commit.** `feat(statements): store banks, statements and transactions` ← after steps 1-3
-- [ ] Write `pdf_crypto`
-- [ ] Write `FirecrawlParser`
-- [ ] Write the extraction
-- [ ] **Commit.** `feat(statements): decrypt and parse statement pdfs` ← after steps 4-6
-- [ ] Write the discovery
-- [ ] Write the password hint
-- [ ] Write `ingest` and `submit_password`
-- [ ] **Commit.** `feat(statements): discover statements in gmail and ask for passwords` ← after steps 7-9
-- [ ] Add the upload path
-- [ ] Add retry and the sweep
-- [ ] Publish the event
-- [ ] **Commit.** `feat(statements): upload, retry and restart recovery` ← after steps 10-12
+- [x] Add the three tables
+- [x] Add the repository
+- [x] Add the bank catalog
+- [x] **Commit.** `feat(statements): store banks, statements and transactions` ← after steps 1-3
+- [x] Write `pdf_crypto`
+- [x] Write `FirecrawlParser`
+- [x] Write the extraction
+- [x] **Commit.** `feat(statements): decrypt and parse statement pdfs` ← after steps 4-6
+- [x] Write the discovery
+- [x] Write the password hint
+- [x] Write `ingest` and `submit_password`
+- [x] **Commit.** `feat(statements): discover statements in gmail and ask for passwords` ← after steps 7-9
+- [x] Add the upload path
+- [x] Add retry and the sweep
+- [x] Publish the event
+- [x] **Commit.** `feat(statements): upload, retry and restart recovery` ← after steps 10-12
 
 ### [Financial memory generator](04-implementation/05-financial-memory/spec.md)
 - [ ] Add the agent DB tables
