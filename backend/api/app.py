@@ -31,6 +31,7 @@ from modules.policy.errors import PolicyVersionConflictError
 from modules.statements.errors import (
     PdfParserUnavailableError,
     StatementNotFoundError,
+    StatementNotRetryableError,
     StatementParseError,
     StatementTooLargeError,
     UnknownBankError,
@@ -68,6 +69,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     WebhookSignatureError: (status.HTTP_401_UNAUTHORIZED, "invalid webhook signature"),
     UnknownBankError: (status.HTTP_404_NOT_FOUND, "bank not found"),
     StatementNotFoundError: (status.HTTP_404_NOT_FOUND, "statement not found"),
+    StatementNotRetryableError: (status.HTTP_409_CONFLICT, "statement is not waiting for a retry"),
     WrongPdfPasswordError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "wrong pdf password"),
     StatementParseError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "the file is not a readable pdf"),
     StatementTooLargeError: (status.HTTP_413_CONTENT_TOO_LARGE, "the pdf is too large"),

@@ -28,3 +28,7 @@ class StatementTooLargeError(StatementsError):
 
 class PdfParserUnavailableError(StatementsError):
     pass
+
+
+class StatementNotRetryableError(StatementsError):
+    pass

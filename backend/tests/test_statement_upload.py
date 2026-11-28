@@ -12,7 +12,11 @@ from clients.statements import StatementsClient
 from contracts.auth import CurrentUser
 from contracts.statements import WORKING_STATUSES, StatementSource, StatementStatus, StatementView
 from core.db import Pools
-from modules.statements import StatementParseError, StatementTooLargeError
+from modules.statements import (
+    StatementNotRetryableError,
+    StatementParseError,
+    StatementTooLargeError,
+)
 from tests.fake_statement_pipeline import MAX_PDF_BYTES, StatementPipeline, build_pipeline
 from tests.statement_pdfs import blank_pdf
 
@@ -70,6 +74,8 @@ async def test_an_uploaded_pdf_reaches_needs_password_then_retry_extracts_it(
         assert retried.status_code == 202
         [extracted] = await _settled(pipeline, owner_id)
         assert extracted.status == StatementStatus.EXTRACTED
+        with pytest.raises(StatementNotRetryableError):
+            await pipeline.service.retry(owner_id, waiting.id)
 
         deleted = await http.delete("/banks/bci/password")
         assert deleted.status_code == 204
@@ -93,6 +99,7 @@ async def test_ingest_bytes_runs_inline_and_returns_the_final_view(
     assert view.status == StatementStatus.EXTRACTED
     assert again.id == view.id
     assert pipeline.llm.extractions == 1
+    assert len(pipeline.parser.parsed) == 1
 
 
 async def test_upload_refuses_large_files_and_non_pdfs(pipeline: StatementPipeline) -> None:

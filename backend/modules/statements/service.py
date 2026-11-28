@@ -34,6 +34,7 @@ from modules.statements import banks, discovery, extraction, pdf_crypto
 from modules.statements.banks import KnownBank
 from modules.statements.errors import (
     StatementNotFoundError,
+    StatementNotRetryableError,
     StatementParseError,
     StatementTooLargeError,
     UnknownBankError,
@@ -73,6 +74,12 @@ class StatementsDependencies:
     parser: FirecrawlParser
     registry: ExecutionRegistry
     max_pdf_bytes: int
+
+
+@dataclass(frozen=True)
+class StoredPdf:
+    statement_id: UUID
+    is_new: bool
 
 
 class StatementsService:
@@ -189,27 +196,30 @@ class StatementsService:
         source: StatementSource,
         source_ref: str | None = None,
     ) -> StatementView:
-        statement_id = await self._store_pdf(owner_id, bank_slug, pdf, filename, source, source_ref)
-        [view] = await self.ingest(owner_id, [statement_id])
+        stored_pdf = await self._store_pdf(owner_id, bank_slug, pdf, filename, source, source_ref)
+        if not stored_pdf.is_new:
+            return await self._view(owner_id, stored_pdf.statement_id)
+        [view] = await self.ingest(owner_id, [stored_pdf.statement_id])
         return view
 
     async def upload(
         self, owner_id: UUID, bank_slug: str, pdf: bytes, filename: str
     ) -> StatementView:
-        statement_id = await self._store_pdf(
+        stored_pdf = await self._store_pdf(
             owner_id, bank_slug, pdf, filename, StatementSource.UPLOAD, None
         )
-        return await self._start_ingest(owner_id, statement_id)
+        if not stored_pdf.is_new:
+            return await self._view(owner_id, stored_pdf.statement_id)
+        return await self._start_ingest(owner_id, stored_pdf.statement_id)
 
     async def retry(self, owner_id: UUID, statement_id: UUID) -> StatementView:
-        statement = await self._repository.get(owner_id, statement_id)
-        if statement is None:
+        if await self._repository.get(owner_id, statement_id) is None:
             raise StatementNotFoundError
-        if statement.status in RETRYABLE_STATUSES:
-            restart_status = (
-                StatementStatus.FOUND if statement.pdf_enc is None else StatementStatus.DOWNLOADED
-            )
-            await self._repository.mark(statement_id, restart_status)
+        is_claimed = await self._repository.claim_retry(
+            owner_id, statement_id, list(RETRYABLE_STATUSES)
+        )
+        if not is_claimed:
+            raise StatementNotRetryableError
         return await self._start_ingest(owner_id, statement_id)
 
     async def delete_password(self, owner_id: UUID, bank_slug: str) -> None:
@@ -243,7 +253,7 @@ class StatementsService:
         filename: str,
         source: StatementSource,
         source_ref: str | None,
-    ) -> UUID:
+    ) -> StoredPdf:
         await self._bank(owner_id, bank_slug)
         if len(pdf) > self._deps.max_pdf_bytes:
             raise StatementTooLargeError
@@ -262,15 +272,20 @@ class StatementsService:
         statement_id = await self._repository.add_downloaded(
             new_statement, sha256, _encode_pdf(self._deps.cipher, pdf)
         )
-        existing_id = statement_id or await self._repository.id_by_sha256(owner_id, sha256)
+        if statement_id is not None:
+            return StoredPdf(statement_id=statement_id, is_new=True)
+        existing_id = await self._repository.id_by_sha256(owner_id, sha256)
         if existing_id is None:
             raise StatementNotFoundError
-        return existing_id
+        return StoredPdf(statement_id=existing_id, is_new=False)
 
     async def _start_ingest(self, owner_id: UUID, statement_id: UUID) -> StatementView:
         self._deps.registry.spawn(
             uuid4(), self._ingest_one(owner_id, statement_id, None), owner_id=owner_id
         )
+        return await self._view(owner_id, statement_id)
+
+    async def _view(self, owner_id: UUID, statement_id: UUID) -> StatementView:
         [view] = await self._repository.views(owner_id, [statement_id])
         return view
 

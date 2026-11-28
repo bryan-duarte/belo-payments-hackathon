@@ -1,6 +1,7 @@
 from modules.statements.errors import (
     PdfParserUnavailableError,
     StatementNotFoundError,
+    StatementNotRetryableError,
     StatementParseError,
     StatementsError,
     StatementTooLargeError,
@@ -15,6 +16,7 @@ __all__ = [
     "FirecrawlParser",
     "PdfParserUnavailableError",
     "StatementNotFoundError",
+    "StatementNotRetryableError",
     "StatementParseError",
     "StatementTooLargeError",
     "StatementsDependencies",

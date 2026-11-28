@@ -4,7 +4,7 @@ from decimal import Decimal
 from itertools import batched
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -205,6 +205,28 @@ class StatementsRepository:
         self, statement_id: UUID, status: StatementStatus, error: str | None = None
     ) -> None:
         await self._update_statement(statement_id, {"status": status.value, "error": error})
+
+    async def claim_retry(
+        self, owner_id: UUID, statement_id: UUID, retryable: list[StatementStatus]
+    ) -> bool:
+        restart_status = case(
+            (StatementRow.pdf_enc.is_(None), StatementStatus.FOUND.value),
+            else_=StatementStatus.DOWNLOADED.value,
+        )
+        statement = (
+            update(StatementRow)
+            .where(
+                StatementRow.id == statement_id,
+                StatementRow.owner_id == owner_id,
+                StatementRow.status.in_([status.value for status in retryable]),
+            )
+            .values(status=restart_status, error=None)
+            .returning(StatementRow.id)
+        )
+        async with self._sessionmaker() as session:
+            claimed_id = (await session.execute(statement)).scalar_one_or_none()
+            await session.commit()
+            return claimed_id is not None
 
     async def save_extraction(
         self,
