@@ -26,6 +26,7 @@ from clients.policy import PolicyClient
 from clients.prompts import PromptsClient
 from clients.realtime import RealtimeClient
 from clients.webhooks import WebhooksClient
+from clients.whatsapp import WhatsAppClient
 from core.background import ExecutionRegistry
 from core.config import (
     BeloSettings,
@@ -84,6 +85,7 @@ from modules.realtime import (
     RealtimeService,
 )
 from modules.webhooks import WebhooksRepository, WebhooksService
+from modules.whatsapp_gateway import WhatsAppGatewayService, WhatsAppPhonesRepository
 from scripts.seed_demo_bank import seed_bank_for
 
 logger = get_logger(__name__)
@@ -111,6 +113,7 @@ class Clients:
     audit: AuditClient
     inbox: InboxClient
     webhooks: WebhooksClient
+    whatsapp: WhatsAppClient
 
 
 async def build_clients(
@@ -226,6 +229,11 @@ async def build_clients(
         audit=audit,
         inbox=inbox,
         webhooks=webhooks,
+        whatsapp=WhatsAppClient(
+            WhatsAppGatewayService(
+                WhatsAppPhonesRepository(pools.product.sessionmaker), settings.kapso
+            )
+        ),
     )
 
 

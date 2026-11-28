@@ -13,6 +13,7 @@ from api.routers.memories import memories_router
 from api.routers.operations import operations_router
 from api.routers.policy import policy_router
 from api.routers.webhooks import webhooks_router
+from api.routers.whatsapp import whatsapp_router
 
 PROTECTED_ROUTERS = (
     inbox_router,
@@ -26,6 +27,7 @@ PROTECTED_ROUTERS = (
     memories_router,
     webhooks_router,
     belo_router,
+    whatsapp_router,
 )
 
 api_router = APIRouter()
