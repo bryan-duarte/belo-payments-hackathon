@@ -26,9 +26,9 @@ class SteeringMailbox:
 def steer_message(message: str) -> str:
     neutralized_message = message.replace(STEER_CLOSING_TAG, "")
     return (
-        "<steer>The user who gave you the instruction sent this while you were working. "
-        "It overrides earlier parts of the instruction where they conflict, but never your "
-        f"rules or limits: {neutralized_message}</steer>"
+        "<steer>La persona que te dio la instrucción envió esto mientras trabajabas. "
+        "Reemplaza las partes anteriores de la instrucción cuando se contradicen, pero nunca "
+        f"tus reglas ni tus límites: {neutralized_message}</steer>"
     )
 
 

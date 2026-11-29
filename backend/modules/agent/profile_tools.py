@@ -7,8 +7,9 @@ from modules.agent.state import RunState
 
 PROFILE_TOOL_NAME = "get_financial_profile"
 PROFILE_TOOL_DESCRIPTION = (
-    "Show what Belo knows about the user's finances: banks, cards, subscriptions, top "
-    "merchants, spend shares by category, salary day and the main facts. Read-only."
+    "Muestra lo que Belo sabe de las finanzas del usuario: bancos, tarjetas, suscripciones, "
+    "comercios principales, proporción del gasto por categoría, día de pago del sueldo y los "
+    "hechos principales. Solo lectura."
 )
 PROFILE_MAX_FACTS = 20
 

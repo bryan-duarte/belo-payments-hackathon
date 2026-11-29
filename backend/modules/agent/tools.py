@@ -11,17 +11,18 @@ from modules.agent.events import RunEventRecorder
 from modules.agent.state import RunState
 
 TOOL_DESCRIPTIONS = {
-    "list_accounts": "List the user's Belo accounts with their currency and available balance.",
-    "list_transactions": "List the user's Belo transactions of the last `days` days (1-90), "
-    "newest first.",
-    "get_rules": "Show the user's agent rules: allowed operations, limits per currency, "
-    "blocked counterparties, limits per counterparty, the risk threshold and the minimum "
-    "confidence.",
-    "request_payment": "Request ONE payment from one of the user's accounts. The rules engine "
-    "decides whether it runs; you never move money yourself. `amount` is a decimal string such "
-    "as '40.00' and `currency` must match the account's currency. `confidence` is how sure you "
-    "are, from 0 to 1, that this exact payment (payee, amount, account) is what the user asked "
-    "for; below the user's minimum, a person must approve it.",
+    "list_accounts": "Lista las cuentas Belo del usuario con su moneda y su saldo disponible.",
+    "list_transactions": "Lista los movimientos Belo del usuario de los últimos `days` días "
+    "(1-90), del más nuevo al más antiguo.",
+    "get_rules": "Muestra las reglas del agente que fijó el usuario: operaciones permitidas, "
+    "límites por moneda, destinatarios bloqueados, límites por destinatario, el umbral de riesgo "
+    "y la confianza mínima.",
+    "request_payment": "Solicita UN pago desde una de las cuentas del usuario. El motor de reglas "
+    "decide si se ejecuta; tú nunca mueves dinero. `amount` es un string decimal con punto, como "
+    "'40.00', y `currency` debe coincidir con la moneda de la cuenta. `confidence` es qué tan "
+    "seguro estás, de 0 a 1, de que este pago exacto (destinatario, monto, cuenta) es lo que "
+    "pidió el usuario; bajo el mínimo del usuario, una persona debe aprobarlo. Escribe `reason` "
+    "en español de Chile.",
 }
 BELO_TOOL_NAMES = frozenset(TOOL_DESCRIPTIONS)
 MIN_HISTORY_DAYS = 1

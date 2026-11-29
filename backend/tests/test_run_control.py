@@ -76,7 +76,7 @@ async def test_stop_ends_a_live_run_as_stopped(
     run = await deps.repository.get_run(owner_id, run_id)
     events = await deps.repository.list_events(run_id)
     assert run.status is RunStatus.STOPPED
-    assert run.summary == "Stopped by @ada: Wrong account"
+    assert run.summary == "Detenido por @ada: Wrong account"
     assert [event.type for event in events][-2:] == [
         RunEventType.RUN_STOPPED,
         RunEventType.RUN_FINISHED,

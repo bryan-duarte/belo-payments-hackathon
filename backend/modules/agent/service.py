@@ -27,7 +27,7 @@ from modules.agent.runner import run_execution
 
 logger = get_logger(__name__)
 
-RESTART_SUMMARY = "The server restarted during this run."
+RESTART_SUMMARY = "El servidor se reinició durante esta tarea."
 RUN_LIST_LIMIT = 50
 
 
@@ -175,8 +175,8 @@ def calendar_instruction(item: CalendarItem) -> str:
         query = item.details.get("query")
         if not query:
             raise ValueError("a research item has no query")
-        return f"{item.title}.\nResearch query: {json.dumps(query, ensure_ascii=False)}"
-    return f"{item.title}: check the bill and prepare the Belo payment order."
+        return f"{item.title}.\nConsulta de investigación: {json.dumps(query, ensure_ascii=False)}"
+    return f"{item.title}: revisa la cuenta y prepara la orden de pago Belo."
 
 
 async def _replay_then_follow(
