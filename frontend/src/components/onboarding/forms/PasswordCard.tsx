@@ -1,6 +1,7 @@
 "use client";
 
 import { type SubmitEvent, useState } from "react";
+import { PasswordHints } from "@/components/console/PasswordHints";
 import {
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
@@ -16,6 +17,7 @@ import {
 } from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { api } from "@/lib/api";
+import type { SenderPasswordHint } from "@/lib/ledgerTypes";
 import type { OnboardingView, PasswordForm } from "@/lib/onboardingTypes";
 
 const PASSWORD_MAX_LENGTH = 128;
@@ -51,21 +53,7 @@ export function PasswordCard({ formId, form, onView }: Props) {
         icon="lock"
         title={`Clave del estado de cuenta de ${form.bank_name}`}
       />
-      {(form.hint || form.expected_format) && (
-        <div className="flex flex-col gap-1 rounded-xl bg-cloud px-4 py-3">
-          {form.hint && (
-            <>
-              <p className="eyebrow">Del correo de {form.bank_name}</p>
-              <p className="text-[15px] text-inkstone">“{form.hint}”</p>
-            </>
-          )}
-          {form.expected_format && (
-            <p className="text-[13px] text-slate">
-              Formato esperado: {form.expected_format}
-            </p>
-          )}
-        </div>
-      )}
+      <PasswordHints bankName={form.bank_name} hints={passwordHints(form)} />
       <div className={FIELD_CLASS}>
         <label htmlFor={inputId} className={LABEL_CLASS}>
           Clave del PDF de {form.bank_name}
@@ -107,4 +95,18 @@ export function PasswordCard({ formId, form, onView }: Props) {
       </div>
     </form>
   );
+}
+
+/** Forms saved before per-sender hints carry only `hint` and `expected_format`. */
+function passwordHints(form: PasswordForm): SenderPasswordHint[] {
+  if (form.hints && form.hints.length > 0) return form.hints;
+  if (!form.hint && !form.expected_format) return [];
+  return [
+    {
+      sender: "",
+      sender_name: null,
+      rule: form.hint,
+      expected_format: form.expected_format,
+    },
+  ];
 }

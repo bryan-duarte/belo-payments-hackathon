@@ -284,15 +284,21 @@ class StepHandlers:
 
     async def _ask_password(self, ctx: StepContext, bank_slug: str) -> OnboardingStep:
         bank_name = ctx.bank_name(bank_slug)
-        hint = await ctx.deps.statements.hint_for(ctx.owner_id, bank_slug)
-        await ctx.say(OnboardingStep.PASSWORDS, {"bank": bank_name, "hint": hint.rule})
+        hints = await ctx.deps.statements.password_hints(ctx.owner_id, bank_slug)
+        first = next((hint for hint in hints if hint.rule or hint.expected_format), None)
+        rules = [hint.rule for hint in hints if hint.rule]
+        await ctx.say(
+            OnboardingStep.PASSWORDS,
+            {"bank": bank_name, "hint": rules[0] if len(rules) == 1 else None, "hints": rules},
+        )
         await ctx.ask(
             PasswordForm(
                 bank_slug=bank_slug,
                 bank_name=bank_name,
-                hint=hint.rule,
-                expected_format=hint.expected_format,
+                hint=first.rule if first else None,
+                expected_format=first.expected_format if first else None,
                 allow_skip=True,
+                hints=hints,
             )
         )
         return OnboardingStep.PASSWORDS

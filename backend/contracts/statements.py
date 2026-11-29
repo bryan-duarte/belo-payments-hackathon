@@ -44,11 +44,21 @@ class BankRef(StrictModel):
     display_name: str
 
 
+class SenderPasswordHint(StrictModel):
+    """What one sender of a bank says about the PDF password. Never the password itself."""
+
+    sender: str
+    sender_name: str | None
+    rule: str | None
+    expected_format: str | None
+
+
 class BankProfileView(ApiModel):
     slug: str
     display_name: str
     has_password: bool
     password_hint: str | None
+    password_hints: list[SenderPasswordHint] = Field(default_factory=list)
 
 
 class PasswordHint(StrictModel):
@@ -132,6 +142,7 @@ class StatementEmail(StrictModel):
     received_at: datetime
     attachment: MailAttachment
     hint: PasswordHint | None
+    sender: str | None = None
 
 
 class StatementProgress(StrictModel):

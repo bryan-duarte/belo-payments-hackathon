@@ -8,6 +8,7 @@ from contracts.statements import (
     BankProfileView,
     ExternalTransaction,
     PasswordHint,
+    SenderPasswordHint,
     StatementDetail,
     StatementEmail,
     StatementPdf,
@@ -77,6 +78,9 @@ class StatementsClient:
 
     async def hint_for(self, owner_id: UUID, bank_slug: str) -> PasswordHint:
         return await self._service.hint_for(owner_id, bank_slug)
+
+    async def password_hints(self, owner_id: UUID, bank_slug: str) -> list[SenderPasswordHint]:
+        return await self._service.password_hints(owner_id, bank_slug)
 
     async def list_statements(self, owner_id: UUID) -> list[StatementView]:
         return await self._service.list_statements(owner_id)

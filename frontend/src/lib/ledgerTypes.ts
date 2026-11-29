@@ -35,11 +35,20 @@ export type StatementUploadReceipt = {
 /** The PDFs of one bank in a multi-bank upload. */
 export type BankFiles = { bank: string; files: File[] };
 
+/** What one sender of a bank says about the PDF password. Never the password itself. */
+export type SenderPasswordHint = {
+  sender: string;
+  sender_name: string | null;
+  rule: string | null;
+  expected_format: string | null;
+};
+
 export type BankProfile = {
   slug: string;
   display_name: string;
   has_password: boolean;
   password_hint: string | null;
+  password_hints?: SenderPasswordHint[];
 };
 
 export type LedgerTransaction = {
