@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KindIcon, StatusPill } from "@/components/calendar/EntryChip";
+import { StatusPill, TypeIcon } from "@/components/calendar/EntryChip";
+import { itemEntryType } from "@/components/calendar/entryTypes";
 import { plainPreview } from "@/components/console/AgentText";
 import { BackButton } from "@/components/console/BackButton";
 import {
@@ -269,7 +270,7 @@ export function ItemPanel({
         <BackButton label="Volver al calendario" onClick={onClose} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
-            <KindIcon kind={item.kind} />
+            <TypeIcon type={itemEntryType(item.kind, item.status)} />
             <span className="eyebrow">{KIND_LABELS[item.kind]}</span>
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -290,7 +291,7 @@ export function ItemPanel({
           {NEEDS_YOU_STATUSES.has(item.status) && (
             <span className="sr-only">Te necesita:</span>
           )}
-          <StatusPill status={item.status} />
+          <StatusPill status={item.status} kind={item.kind} />
           {subline && (
             <span className="inline-block text-[13px] text-slate first-letter:uppercase">
               {subline}

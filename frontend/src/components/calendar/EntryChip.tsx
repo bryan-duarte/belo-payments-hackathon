@@ -1,13 +1,18 @@
 import {
-  type CalendarEntry,
-  type CalendarItemKind,
-  type CalendarItemStatus,
-  NEEDS_YOU_STATUSES,
-  STATUS_LABELS,
+  ENTRY_TYPE_FILL,
+  ENTRY_TYPE_TEXT,
+  type EntryType,
+  entryStatusText,
+  entryType,
+  itemStatusText,
+} from "@/components/calendar/entryTypes";
+import type {
+  CalendarEntry,
+  CalendarItemKind,
+  CalendarItemStatus,
 } from "@/lib/calendarTypes";
-import { formatMoney } from "@/lib/format";
 
-// Monoline 16px kind icons. Stroke follows the text color.
+// Monoline kind paths, reused by the type icons below.
 const KIND_PATHS: Record<CalendarItemKind, string> = {
   research: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 2-4-4",
   subscription:
@@ -17,36 +22,6 @@ const KIND_PATHS: Record<CalendarItemKind, string> = {
     "M5.5 5.5h13A2.5 2.5 0 0 1 21 8v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16V8a2.5 2.5 0 0 1 2.5-2.5ZM3 10h18M7 15h4",
   offer: "M3.5 12.5v-8h8l9 9-8 8-9-9ZM8 8.5h.01",
 };
-
-const MARKER_LABELS: Record<CalendarEntry["marker"], string> = {
-  run: "Ejecución del agente",
-  planned: "Día de pago",
-  due: "Vencimiento",
-  charge: "Cobro",
-  offer: "Oferta",
-};
-
-export function KindIcon({ kind }: { kind: CalendarItemKind }) {
-  return (
-    <span
-      aria-hidden
-      className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-cloud text-inkstone"
-    >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="size-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d={KIND_PATHS[kind]} />
-      </svg>
-    </span>
-  );
-}
 
 // DESIGN.md console status table: done is filled, waiting is outlined,
 // failed is a cloud fill, and only "needs your action" uses violet.
@@ -61,30 +36,87 @@ const STATUS_TONES: Record<CalendarItemStatus, string> = {
   failed: "bg-cloud text-inkstone",
 };
 
-export function StatusPill({ status }: { status: CalendarItemStatus }) {
+export function StatusPill({
+  status,
+  kind,
+}: {
+  status: CalendarItemStatus;
+  kind: CalendarItemKind;
+}) {
   return (
     <span
       className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium text-xs ${STATUS_TONES[status]}`}
     >
-      {STATUS_LABELS[status]}
+      {itemStatusText(kind, status)}
     </span>
   );
 }
 
-export function needsYou(entry: CalendarEntry): boolean {
-  return NEEDS_YOU_STATUSES.has(entry.status);
+// Monoline 16px type icons: the shape tells the type even without color.
+const TYPE_PATHS: Record<EntryType, string> = {
+  need: "M12 3.5 21 19.5H3ZM12 10v4.2M12 17h.01",
+  due: "M6 3.5h9l3.5 3.5v13.5H6ZM14.5 3.5v4h4M9 12h6M9 15.5h4",
+  pay: "M6 5h12a2.5 2.5 0 0 1 2.5 2.5v10A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5v-10A2.5 2.5 0 0 1 6 5ZM3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4",
+  charge: KIND_PATHS.subscription,
+  offer: KIND_PATHS.offer,
+  review: KIND_PATHS.research,
+  done: "m5 12.5 4.5 4.5L19 7.5",
+};
+
+const TYPE_ICON_SIZES = {
+  sm: "size-5 rounded-md [&>svg]:size-3",
+  md: "size-8 rounded-[10px] [&>svg]:size-4",
+} as const;
+
+export function TypeIcon({
+  type,
+  size = "md",
+  bare = false,
+}: {
+  type: EntryType;
+  size?: keyof typeof TYPE_ICON_SIZES;
+  /** No fill of its own: the chip behind it already carries the color. */
+  bare?: boolean;
+}) {
+  const tone = bare
+    ? type === "need"
+      ? "text-white"
+      : ENTRY_TYPE_TEXT[type]
+    : `${ENTRY_TYPE_FILL[type]} ${ENTRY_TYPE_TEXT[type]}`;
+  return (
+    <span
+      aria-hidden
+      className={`flex shrink-0 items-center justify-center ${TYPE_ICON_SIZES[size]} ${tone}`}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={TYPE_PATHS[type]} />
+      </svg>
+    </span>
+  );
 }
 
-/** A past run is done even when its item is scheduled again. */
-export function entryStatus(entry: CalendarEntry): string {
-  if (entry.marker === "run" && entry.run_id !== null) return "Ejecutado";
-  return STATUS_LABELS[entry.status];
-}
-
-export function entryStatusLine(entry: CalendarEntry): string {
-  const parts = [MARKER_LABELS[entry.marker], entryStatus(entry)];
-  if (entry.amount) parts.push(formatMoney(entry.amount));
-  return parts.join(" · ");
+/** Status in words, tinted with the type color. */
+export function TypeStatus({ entry }: { entry: CalendarEntry }) {
+  const type = entryType(entry);
+  const tone =
+    type === "need"
+      ? "bg-violet text-white"
+      : `${ENTRY_TYPE_FILL[type]} ${ENTRY_TYPE_TEXT[type]}`;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium text-xs ${tone}`}
+    >
+      {entryStatusText(entry)}
+    </span>
+  );
 }
 
 export function entryKey(entry: CalendarEntry): string {

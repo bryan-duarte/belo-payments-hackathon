@@ -430,6 +430,22 @@ In the console, usability and clarity win over the landing aesthetic. When a lan
 - Pill shape for buttons, tags and status badges.
 - Monoline, monocolor icons at 1.5-2px stroke.
 
+### Calendar item types (exception)
+
+The calendar is the one console surface that uses data colors beyond violet, because telling item types apart at a glance is its job. Each type has an icon, a label and a soft-fill color, and the label is always present (chip text, screen-reader prefix or legend), so color is never the only signal:
+
+| Type | Label | Color token | Icon |
+|------|-------|-------------|------|
+| Needs you | Te necesita | violet (filled) | warning triangle |
+| Bill due | Vence | `due` #c2410c on `due-soft` | document |
+| Scheduled payment | Pago programado | `pay` #0b7a60 on `pay-soft` | calendar check |
+| Subscription charge | Cobro automático | `charge` #9a5b00 on `charge-soft` | cycle arrows |
+| Offer | Oferta | `offer` #a8307d on `offer-soft` | tag |
+| Agent review | Revisión del agente | `review` #4b5563 on `review-soft` | magnifier |
+| Paid | Pagado | Cloud fill, Smoke text, struck through | check |
+
+These tokens are for calendar entries only, never for chrome, buttons or other screens. Violet keeps its meaning: only "Te necesita" uses it. Source: `frontend/src/components/calendar/entryTypes.ts`.
+
 ### What flexes
 
 | Aspect | Landing | Console |
