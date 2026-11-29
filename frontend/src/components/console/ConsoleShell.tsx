@@ -3,26 +3,63 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
+import { Wordmark } from "@/components/brand/Wordmark";
+import { NavIcon, type NavIconName } from "@/components/console/NavIcon";
 import { api, signOut, tokenStore } from "@/lib/api";
+import { formatAmount } from "@/lib/format";
+import type { AccountBalance, BeloConnection, CurrentUser } from "@/lib/types";
 
 const LOGIN_PATH = "/login";
 const ONBOARDING_PATH = "/onboarding";
 
-const NAV_ITEMS = [
-  { href: "/calendar", label: "Calendar" },
-  { href: "/inbox", label: "Inbox" },
-  { href: "/runs", label: "Runs" },
-  { href: "/approvals", label: "Approvals" },
-  { href: "/rules", label: "Rules" },
-  { href: "/history", label: "History" },
-  { href: "/memories", label: "Memory" },
-  { href: "/webhooks", label: "Webhooks" },
-  { href: "/belo", label: "Belo account" },
-  { href: ONBOARDING_PATH, label: "Setup" },
+type BadgeKey = "inbox" | "approvals";
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: NavIconName;
+  badge?: BadgeKey;
+};
+
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Today",
+    items: [
+      { href: "/calendar", label: "Calendar", icon: "calendar" },
+      { href: "/inbox", label: "Inbox", icon: "inbox", badge: "inbox" },
+      {
+        href: "/approvals",
+        label: "Approvals",
+        icon: "approvals",
+        badge: "approvals",
+      },
+    ],
+  },
+  {
+    label: "Agents",
+    items: [{ href: "/history", label: "History", icon: "history" }],
+  },
+  {
+    label: "Control",
+    items: [
+      { href: "/rules", label: "Rules", icon: "rules" },
+      { href: "/memories", label: "Memory", icon: "memory" },
+    ],
+  },
+  {
+    label: "Settings",
+    items: [
+      { href: "/webhooks", label: "Webhooks", icon: "webhooks" },
+      { href: "/belo", label: "Belo account", icon: "belo" },
+      { href: ONBOARDING_PATH, label: "Setup", icon: "setup" },
+    ],
+  },
 ];
 
+type Badges = Record<BadgeKey, number>;
+
 const NAV_LINK_CLASS =
-  "flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "relative flex min-h-10 shrink-0 items-center gap-3 whitespace-nowrap rounded-[10px] px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
 
 function isCurrentSection(pathname: string | null, href: string): boolean {
   if (pathname === null) return false;
@@ -30,40 +67,175 @@ function isCurrentSection(pathname: string | null, href: string): boolean {
 }
 
 function navLinkClass(isCurrent: boolean): string {
-  const tone = isCurrent ? "bg-ink text-white" : "text-ink hover:bg-sunken";
+  const tone = isCurrent
+    ? "bg-violet-soft text-inkstone md:before:absolute md:before:-left-4 md:before:top-2 md:before:bottom-2 md:before:w-0.5 md:before:rounded-full md:before:bg-violet"
+    : "text-graphite hover:bg-cloud";
   return `${NAV_LINK_CLASS} ${tone}`;
 }
 
-function NavLinks({ pathname }: { pathname: string | null }) {
+function CountBadge({ count, label }: { count: number; label: string }) {
+  if (count === 0) return null;
+  return (
+    <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-inkstone px-1.5 font-bold text-[11px] text-white leading-5">
+      {count}
+      <span className="sr-only"> {label}</span>
+    </span>
+  );
+}
+
+function NavLinks({
+  pathname,
+  badges,
+}: {
+  pathname: string | null;
+  badges: Badges;
+}) {
   return (
     <nav
       aria-label="Console"
-      className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:overflow-visible md:px-0"
+      className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:gap-5 md:overflow-visible md:px-0"
     >
-      {NAV_ITEMS.map((item) => {
-        const isCurrent = isCurrentSection(pathname, item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isCurrent ? "page" : undefined}
-            className={navLinkClass(isCurrent)}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label} className="flex gap-1 md:flex-col">
+          <p className="eyebrow hidden px-3 pb-1 md:block">{group.label}</p>
+          {group.items.map((item) => {
+            const isCurrent = isCurrentSection(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isCurrent ? "page" : undefined}
+                className={navLinkClass(isCurrent)}
+              >
+                <NavIcon name={item.icon} />
+                {item.label}
+                {item.badge ? (
+                  <CountBadge
+                    count={badges[item.badge]}
+                    label="waiting for you"
+                  />
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }
 
-function CurrentNavLinks() {
-  return <NavLinks pathname={usePathname()} />;
+function CurrentNavLinks({ badges }: { badges: Badges }) {
+  return <NavLinks pathname={usePathname()} badges={badges} />;
+}
+
+function BeloCard({
+  connection,
+  balances,
+}: {
+  connection: BeloConnection | null;
+  balances: AccountBalance[] | null;
+}) {
+  if (connection === null) {
+    return (
+      <div
+        aria-busy="true"
+        className="h-28 animate-pulse rounded-2xl bg-cloud"
+      />
+    );
+  }
+  if (connection.status !== "connected") {
+    const label =
+      connection.status === "needs_reconnect"
+        ? "Belo needs a reconnect"
+        : "Belo is not connected";
+    return (
+      <Link
+        href="/belo"
+        className="flex flex-col gap-1 rounded-2xl border border-mist p-3 text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-violet"
+      >
+        <span className="font-medium">{label}</span>
+        <span className="text-slate text-xs">Connect it to pay bills</span>
+      </Link>
+    );
+  }
+  const usd = balances?.find((balance) => balance.currency === "USD");
+  const others = (balances ?? []).filter((balance) => balance !== usd);
+  return (
+    <Link
+      href="/belo"
+      className="flex flex-col gap-2 rounded-2xl border border-mist p-3 transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-violet"
+    >
+      <span className="flex items-center gap-1.5 text-slate text-xs">
+        <span aria-hidden className="size-1.5 rounded-full bg-inkstone" />
+        Belo connected
+      </span>
+      {usd ? (
+        <span className="flex flex-col">
+          <span className="text-slate text-xs">USD available</span>
+          <span className="font-bold text-xl tabular-nums">
+            {formatAmount(usd.available)}
+          </span>
+        </span>
+      ) : null}
+      {others.length > 0 ? (
+        <dl className="flex flex-col gap-0.5 text-xs">
+          {others.map((balance) => (
+            <div key={balance.account_id} className="flex justify-between">
+              <dt className="text-slate">{balance.currency}</dt>
+              <dd className="tabular-nums">
+                {formatAmount(balance.available)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </Link>
+  );
+}
+
+function initials(user: CurrentUser): string {
+  const source = user.nickname ?? user.email;
+  return (
+    source
+      .replace(/[^a-zA-Z]/g, "")
+      .slice(0, 2)
+      .toUpperCase() || "U"
+  );
+}
+
+function UserRow({ user }: { user: CurrentUser | null }) {
+  return (
+    <div className="flex items-center gap-3 px-1">
+      <span
+        aria-hidden
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-cloud font-bold text-xs"
+      >
+        {user ? initials(user) : ""}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-medium text-sm">
+          {user?.nickname ? `@${user.nickname}` : (user?.email ?? "")}
+        </span>
+        <button
+          type="button"
+          onClick={signOut}
+          className="w-fit text-left text-slate text-xs transition-colors hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet"
+        >
+          Sign out
+        </button>
+      </span>
+    </div>
+  );
 }
 
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [isSignedIn, setIsSignedIn] = useState(false);
+  const [badges, setBadges] = useState<Badges>({ inbox: 0, approvals: 0 });
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [connection, setConnection] = useState<BeloConnection | null>(null);
+  const [balances, setBalances] = useState<AccountBalance[] | null>(null);
 
   useEffect(() => {
     const hasToken = tokenStore.get() !== null;
@@ -91,31 +263,67 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     };
   }, [router]);
 
+  useEffect(() => {
+    if (!isSignedIn) return;
+    let isCancelled = false;
+    api
+      .me()
+      .then((me) => !isCancelled && setUser(me))
+      .catch(() => {});
+    api
+      .beloConnection()
+      .then((value) => !isCancelled && setConnection(value))
+      .catch(() => {});
+    api
+      .accounts()
+      .then((value) => !isCancelled && setBalances(value))
+      .catch(() => !isCancelled && setBalances([]));
+    return () => {
+      isCancelled = true;
+    };
+  }, [isSignedIn]);
+
+  // Refresh the badge counts when the user moves between sections.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the refresh trigger
+  useEffect(() => {
+    if (!isSignedIn) return;
+    let isCancelled = false;
+    Promise.all([
+      api.inbox().catch(() => null),
+      api.operations("pending_approval").catch(() => null),
+    ]).then(([inbox, pending]) => {
+      if (isCancelled) return;
+      setBadges({
+        inbox: inbox?.counts.needs_you ?? 0,
+        approvals: pending?.length ?? 0,
+      });
+    });
+    return () => {
+      isCancelled = true;
+    };
+  }, [isSignedIn, pathname]);
+
   return (
     <div
       hidden={!isSignedIn}
       className="min-h-screen flex-col md:flex-row [&:not([hidden])]:flex"
     >
-      <aside className="flex min-w-0 shrink-0 flex-col gap-6 border-line border-b px-4 py-5 md:w-56 md:border-r md:border-b-0">
+      <aside className="flex min-w-0 shrink-0 flex-col gap-5 border-mist border-b px-4 py-4 md:sticky md:top-0 md:h-screen md:w-60 md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:py-6">
         <Link
           href="/calendar"
-          className="flex items-center gap-2 px-3 font-bold"
+          className="px-3 focus-visible:outline-2 focus-visible:outline-violet"
         >
-          <span aria-hidden className="size-2 rounded-full bg-ink" />
-          Belo Agent
+          <Wordmark />
         </Link>
-        <Suspense fallback={<NavLinks pathname={null} />}>
-          <CurrentNavLinks />
+        <Suspense fallback={<NavLinks pathname={null} badges={badges} />}>
+          <CurrentNavLinks badges={badges} />
         </Suspense>
-        <button
-          type="button"
-          onClick={signOut}
-          className="mt-auto hidden min-h-10 items-center rounded-lg px-3 text-left text-muted text-sm transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ink md:flex"
-        >
-          Sign out
-        </button>
+        <div className="mt-auto hidden flex-col gap-4 md:flex">
+          <BeloCard connection={connection} balances={balances} />
+          <UserRow user={user} />
+        </div>
       </aside>
-      <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-5 py-8 md:px-10 has-[>[data-wide]]:max-w-none has-[>[data-wide]]:p-0">
+      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-5 py-8 md:px-10 has-[>[data-wide]]:max-w-none has-[>[data-wide]]:p-0">
         {children}
       </main>
     </div>
