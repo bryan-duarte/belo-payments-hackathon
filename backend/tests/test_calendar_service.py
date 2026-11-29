@@ -70,7 +70,12 @@ def _service(pools: Pools) -> tuple[CalendarService, CalendarRepository]:
     return service, repository
 
 
-async def _weekly_research(repository: CalendarRepository, owner_id: UUID, start: datetime):
+async def _weekly_research(
+    repository: CalendarRepository,
+    owner_id: UUID,
+    start: datetime,
+    details: dict | None = None,
+):
     return await repository.upsert(
         owner_id,
         CalendarItemDraft(
@@ -81,6 +86,7 @@ async def _weekly_research(repository: CalendarRepository, owner_id: UUID, start
             frequency_days=7,
             source="planner",
             fingerprint="research#mcdonalds",
+            details={"query": {"merchant": "McDonald's"}} if details is None else details,
         ),
     )
 
@@ -121,9 +127,11 @@ async def test_patching_the_frequency_moves_the_next_occurrences(pools: Pools) -
     ]
 
 
-async def test_a_due_research_item_starts_one_run_and_moves_its_next_date(pools: Pools) -> None:
+async def test_a_due_research_item_starts_one_run_and_moves_its_next_date(
+    pools: Pools, user_id: UUID
+) -> None:
     service, repository = _service(pools)
-    owner_id = uuid4()
+    owner_id = user_id
     due = datetime.now(UTC) - timedelta(hours=1)
     item = await _weekly_research(repository, owner_id, due)
     assert await service.dispatch_due() == 0
@@ -136,6 +144,31 @@ async def test_a_due_research_item_starts_one_run_and_moves_its_next_date(pools:
     assert stored.next_run_at is not None and stored.next_run_at > datetime.now(UTC)
     await service.dispatch_due()
     assert [launched.id for launched in launcher.launched].count(item.id) == 1
+
+
+async def test_a_due_item_of_an_unknown_owner_is_never_claimed(pools: Pools) -> None:
+    service, repository = _service(pools)
+    ghost_owner_id = uuid4()
+    due = datetime.now(UTC) - timedelta(hours=1)
+    item = await _weekly_research(repository, ghost_owner_id, due)
+    launcher = FakeLauncher()
+    service.bind_launcher(launcher)
+    await service.dispatch_due()
+    assert item.id not in {launched.id for launched in launcher.launched}
+
+
+async def test_a_due_research_item_without_a_query_fails_instead_of_running(
+    pools: Pools, user_id: UUID
+) -> None:
+    service, repository = _service(pools)
+    owner_id = user_id
+    due = datetime.now(UTC) - timedelta(hours=1)
+    item = await _weekly_research(repository, owner_id, due, details={})
+    launcher = FakeLauncher()
+    service.bind_launcher(launcher)
+    await service.dispatch_due()
+    assert item.id not in {launched.id for launched in launcher.launched}
+    assert (await service.item(owner_id, item.id)).status is CalendarItemStatus.FAILED
 
 
 async def test_a_card_statement_run_waits_for_its_result(pools: Pools) -> None:

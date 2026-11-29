@@ -167,8 +167,10 @@ def calendar_run_purpose(item: CalendarItem) -> RunPurpose:
 
 def calendar_instruction(item: CalendarItem) -> str:
     if item.kind is CalendarItemKind.RESEARCH:
-        query = json.dumps(item.details.get("query", {}), ensure_ascii=False)
-        return f"{item.title}.\nResearch query: {query}"
+        query = item.details.get("query")
+        if not query:
+            raise ValueError("a research item has no query")
+        return f"{item.title}.\nResearch query: {json.dumps(query, ensure_ascii=False)}"
     return f"{item.title}: check the bill and prepare the Belo payment order."
 
 

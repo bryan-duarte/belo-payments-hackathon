@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select, update
+from sqlalchemy import case, column, exists, func, or_, select, table, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -11,6 +11,8 @@ from modules.calendar.models import CalendarItemRow
 
 REPLANNED_FIELDS = ("title", "subject_key", "payee", "amount", "currency", "due_date", "details")
 """A replan refreshes these. The schedule fields keep a user edit and a run in progress."""
+USERS = table("users", column("id"))
+"""Only the id of the auth table, so the calendar module does not import the auth module."""
 
 
 class CalendarRepository:
@@ -74,7 +76,7 @@ class CalendarRepository:
         return to_item(row)
 
     async def claim_due(self, limit: int, lease: timedelta) -> list[CalendarItem]:
-        """Lease due items. `SKIP LOCKED` keeps two dispatchers off the same row."""
+        """Lease due items of known users. `SKIP LOCKED` keeps two dispatchers off the same row."""
         row = CalendarItemRow
         due = (
             select(row.id)
@@ -82,6 +84,7 @@ class CalendarRepository:
                 row.status == CalendarItemStatus.SCHEDULED.value,
                 row.next_run_at <= func.now(),
                 or_(row.lease_until.is_(None), row.lease_until < func.now()),
+                exists().where(USERS.c.id == row.owner_id),
             )
             .order_by(row.next_run_at)
             .limit(limit)
