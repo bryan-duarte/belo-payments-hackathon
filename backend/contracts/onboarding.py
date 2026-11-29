@@ -10,7 +10,7 @@ from contracts._base import ApiModel, StrictModel
 BANK_NAME_MAX_LENGTH = 64
 PHONE_MAX_LENGTH = 32
 PASSWORD_MAX_LENGTH = 128
-MAX_CHOSEN_BANKS = 6
+MAX_CHOSEN_BANKS = 10
 
 
 class OnboardingStep(StrEnum):
@@ -44,11 +44,28 @@ class GmailConnectForm(StrictModel):
     kind: Literal["gmail_connect"] = "gmail_connect"
 
 
+class BankChoice(StrictModel):
+    """`label` is shown inside its country; `value` is the unique name the answer sends."""
+
+    label: str
+    value: str
+
+
+class BankCountry(StrictModel):
+    code: str
+    name: str
+    banks: list[BankChoice]
+    digital: list[BankChoice]
+
+
 class BankSelectForm(StrictModel):
     kind: Literal["bank_select"] = "bank_select"
     options: list[str]
     allow_other: bool
     allow_upload: bool
+    countries: list[BankCountry] = Field(default_factory=list)
+    default_countries: list[str] = Field(default_factory=list)
+    max_banks: int = MAX_CHOSEN_BANKS
 
 
 class PasswordForm(StrictModel):

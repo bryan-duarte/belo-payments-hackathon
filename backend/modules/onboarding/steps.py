@@ -9,6 +9,7 @@ from contracts.events import DomainEvent, DomainEventType
 from contracts.financial_memory import FinancialProfile, GenerationMode, GenerationReport
 from contracts.gmail import GmailConnectionStatus
 from contracts.onboarding import (
+    MAX_CHOSEN_BANKS,
     BankSelectForm,
     GmailConnectForm,
     MessageKind,
@@ -26,20 +27,11 @@ from contracts.realtime import RealtimeEvent
 from contracts.statements import StatementProgress, StatementSource, StatementStatus
 from core.category_labels import category_label
 from core.logging_config import get_logger
-from modules.onboarding import templates
+from modules.onboarding import bank_catalog, templates
 from modules.onboarding.dependencies import OnboardingDependencies
 
 logger = get_logger(__name__)
 
-KNOWN_BANKS = (
-    "Banco Falabella",
-    "BCI",
-    "Santander",
-    "Banco de Chile",
-    "BancoEstado",
-    "Itaú",
-    "Scotiabank",
-)
 DONE_LINKS = (
     {"label": "Calendario", "href": "/calendar"},
     {"label": "Memorias", "href": "/memories"},
@@ -294,7 +286,14 @@ class StepHandlers:
 
 
 def _bank_form() -> BankSelectForm:
-    return BankSelectForm(options=list(KNOWN_BANKS), allow_other=True, allow_upload=True)
+    return BankSelectForm(
+        options=bank_catalog.all_bank_values(),
+        allow_other=True,
+        allow_upload=True,
+        countries=list(bank_catalog.BANK_COUNTRIES),
+        default_countries=[bank_catalog.HOME_COUNTRY],
+        max_banks=MAX_CHOSEN_BANKS,
+    )
 
 
 def _upload_form(ctx: StepContext) -> UploadForm:
@@ -348,7 +347,6 @@ def _iso(day: date | None) -> str | None:
 
 
 __all__ = [
-    "KNOWN_BANKS",
     "ONBOARDING_MESSAGE_EVENT",
     "StepContext",
     "StepHandlers",

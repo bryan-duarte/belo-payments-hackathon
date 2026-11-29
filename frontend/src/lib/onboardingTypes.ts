@@ -14,11 +14,22 @@ export type OnboardingStep =
 export type OnboardingStatus = "in_progress" | "completed";
 
 export type GmailConnectForm = { kind: "gmail_connect" };
+export type BankChoice = { label: string; value: string };
+export type BankCountry = {
+  code: string;
+  name: string;
+  banks: BankChoice[];
+  digital: BankChoice[];
+};
 export type BankSelectForm = {
   kind: "bank_select";
   options: string[];
   allow_other: boolean;
   allow_upload: boolean;
+  // Absent on forms stored before the country step existed.
+  countries?: BankCountry[];
+  default_countries?: string[];
+  max_banks?: number;
 };
 export type PasswordForm = {
   kind: "password";
