@@ -26,6 +26,7 @@ from contracts.statements import (
     MAX_UPLOAD_BANKS,
     MAX_UPLOAD_FILES,
     WORKING_STATUSES,
+    StatementSource,
     StatementStatus,
     StatementUpload,
     StatementView,
@@ -259,3 +260,67 @@ async def test_cartolas_upload_asks_the_bank_password_then_backfills_memories(
             break
         await asyncio.sleep(POLL_INTERVAL_SECONDS)
     assert rig.memory.generated == [GenerationMode.BACKFILL, GenerationMode.BACKFILL]
+
+
+async def test_a_bank_keeps_every_password_that_opened_one_of_its_pdfs(
+    rig: OnboardingRig,
+) -> None:
+    owner_id = uuid4()
+    account_password, card_password = "12345678-9", "12345678"
+    uploads = rig.service.statement_uploads
+    await uploads.upload(
+        owner_id,
+        [
+            _upload("Banco Falabella", "cartola-cuenta.pdf", password=account_password),
+            _upload("Banco Falabella", "estado-cmr.pdf", password=card_password),
+        ],
+    )
+    await _settled_statements(rig, owner_id)
+
+    await uploads.unlock(owner_id, "falabella", SecretStr(card_password))
+    statuses = {view.filename: view.status for view in await _settled_statements(rig, owner_id)}
+    assert statuses == {
+        "cartola-cuenta.pdf": StatementStatus.NEEDS_PASSWORD,
+        "estado-cmr.pdf": StatementStatus.EXTRACTED,
+    }
+
+    await uploads.unlock(owner_id, "falabella", SecretStr(account_password))
+    await uploads.unlock(owner_id, "falabella", SecretStr(account_password))
+    await uploads.upload(
+        owner_id,
+        [
+            _upload("Banco Falabella", "cartola-cuenta-dic.pdf", password=account_password),
+            _upload("Banco Falabella", "estado-cmr-dic.pdf", password=card_password),
+        ],
+    )
+    statements = await _settled_statements(rig, owner_id)
+    assert {view.status for view in statements} == {StatementStatus.EXTRACTED}
+    [bank] = await rig.pipeline.service.banks(owner_id)
+    assert bank.has_password
+
+    await rig.pipeline.service.delete_password(owner_id, "falabella")
+    await uploads.upload(
+        owner_id, [_upload("Banco Falabella", "estado-cmr-ene.pdf", password=card_password)]
+    )
+    statuses = {view.filename: view.status for view in await _settled_statements(rig, owner_id)}
+    assert statuses["estado-cmr-ene.pdf"] is StatementStatus.NEEDS_PASSWORD
+
+
+async def test_gmail_statements_are_not_limited_by_the_upload_caps(rig: OnboardingRig) -> None:
+    owner_id = uuid4()
+    statements = rig.pipeline.service
+    gmail_banks = [*FIVE_BANKS, "Scotiabank"]
+    await statements.ensure_banks(owner_id, gmail_banks)
+    gmail_count = MAX_UPLOAD_FILES + 2
+    for index in range(gmail_count):
+        bank_slug = statements.bank_slug(gmail_banks[index % len(gmail_banks)])
+        await statements.ingest_bytes(
+            owner_id,
+            bank_slug,
+            blank_pdf() + f"\n%gmail-{index}".encode(),
+            f"gmail-{index}.pdf",
+            StatementSource.GMAIL,
+        )
+
+    assert len(await statements.list_statements(owner_id)) == gmail_count
+    await statements.check_upload_limits(owner_id, FIVE_BANKS, MAX_UPLOAD_FILES)

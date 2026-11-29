@@ -196,12 +196,12 @@ function LockedBankRow({
             disabled={isSending}
             placeholder="Clave del PDF"
             onChange={(event) => setPassword(event.target.value)}
-            className={`${INPUT_CLASS} sm:w-48`}
+            className={`${INPUT_CLASS} min-w-0 flex-1 sm:w-48 sm:flex-none`}
           />
           <button
             type="submit"
             disabled={isSending || !password.trim()}
-            className={PRIMARY_BUTTON_CLASS}
+            className={`${PRIMARY_BUTTON_CLASS} shrink-0`}
           >
             {isSending ? "Abriendo..." : "Abrir"}
           </button>

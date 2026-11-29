@@ -38,5 +38,13 @@
 ## Windows
 
 - `financial_memory.WINDOW_DAYS = 730`.
-- `OnboardingSettings.statement_months` upper bound 12 -> 24 (default stays 6).
+- `OnboardingSettings.statement_months` is unchanged (the Gmail thread owns discovery).
 - `accounts.BELO_HISTORY_DAYS` (Belo movements, not statements) stays 365.
+
+## Several passwords per bank
+
+- `bank_profiles.password_enc` holds one Fernet token per saved password, joined by a space.
+- `StatementsService.save_password` checks the new password against every waiting PDF of the
+  bank, adds it when new, and marks the waiting PDFs `downloaded` for another read.
+- `_readable_pdf` and `statement_pdf` try each saved password.
+- `delete_password` sets the column to null, which clears every password.

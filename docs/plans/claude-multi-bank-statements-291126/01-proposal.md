@@ -20,7 +20,9 @@ only 365 days.
 4. The Cartolas page gets a "Subir cartolas" panel with the same uploader, backed by
    `POST /statements/uploads`. Locked banks show an inline password field
    (`POST /banks/{slug}/password`). After the ingest, a backfill refreshes financial memories.
-5. Financial memory window: 365 -> 730 days. The Gmail discovery setting may go up to 24 months.
+5. Financial memory window: 365 -> 730 days. The Gmail discovery window stays as is.
+6. A bank keeps every PDF password that worked (Banco Falabella account cartolas and CMR card
+   statements use different RUT forms) and tries each before asking.
 
 ## Out of scope
 
