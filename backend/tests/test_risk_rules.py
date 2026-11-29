@@ -136,9 +136,9 @@ def test_new_counterparty_with_a_spike_asks_for_review() -> None:
     explanation = explain(
         evaluation.verdict, evaluation.results, decision_input.request, DecisionActor.AGENT
     )
-    assert "Risk 0.65 is at or above your 0.60 threshold" in explanation
-    assert "First payment to QPX*DIGITAL SVCS 7781" in explanation
-    assert "3.1x your 30-day average payment of 16.00 USD." in explanation
+    assert "El riesgo 0.65 está igual o sobre tu umbral de 0.60" in explanation
+    assert "Primer pago a QPX*DIGITAL SVCS 7781" in explanation
+    assert "3,1 veces tu pago promedio de 30 días, de 16,00 USD." in explanation
 
 
 def test_double_the_average_counts_half() -> None:
@@ -176,7 +176,7 @@ def test_low_agent_confidence_asks_for_review() -> None:
     decision_input = _input("16", confidence="0.4")
     result = _rule(decision_input, "P11")
     assert result.effect is RuleEffect.REVIEW
-    assert "only 40% sure" in result.reason
+    assert "solo 40% de confianza" in result.reason
     assert decide(decision_input).verdict is Verdict.REVIEW
 
 
@@ -196,7 +196,7 @@ def test_daily_limit_reviews_when_exceeded() -> None:
     decision_input = _input("16", day_spent="20", policy=_policy(limits=limits))
     result = _rule(decision_input, "P08")
     assert result.effect is RuleEffect.REVIEW
-    assert result.reason == "Exceeds your daily limit of 30.00 USD."
+    assert result.reason == "Supera tu límite diario de 30,00 USD."
 
 
 def test_counterparty_cap_matches_names_loosely() -> None:
@@ -206,7 +206,7 @@ def test_counterparty_cap_matches_names_loosely() -> None:
     decision_input = _input("16", policy=_policy(counterparty_limits=(cap,)))
     result = _rule(decision_input, "P09")
     assert result.effect is RuleEffect.REVIEW
-    assert "limit for Netflix" in result.reason
+    assert "límite de 10,00 USD para Netflix" in result.reason
 
 
 def test_approval_waives_every_new_review_rule() -> None:

@@ -118,7 +118,7 @@ class WebhooksService:
             "type": WEBHOOK_TEST_EVENT_TYPE,
             "owner_id": str(owner_id),
             "subject_id": None,
-            "summary": "This is a test from Belo Agent. Your webhook is connected.",
+            "summary": "Esta es una prueba de Belo Agent. Tu webhook está conectado.",
             "payload": {},
             "occurred_at": datetime.now(UTC).isoformat(),
         }

@@ -40,7 +40,7 @@ async def test_pending_payment_shows_as_approval_before_its_run(
     first, second = inbox.items
     assert first.kind is InboxItemKind.APPROVAL
     assert first.needs_you
-    assert first.title == "80.00 USD to Netflix"
+    assert first.title == "80,00 USD a Netflix"
     assert second.kind is InboxItemKind.RUN
     assert second.id == first.run_id
     assert inbox.counts.needs_you == 1

@@ -86,7 +86,7 @@ async def test_payments_publish_operation_events(pools: Pools, owner_id: UUID) -
     ]
     executed = recorder.published[-3]
     assert executed.payload["counterparty"] == "Netflix"
-    assert executed.summary.startswith("Paid 40.00 USD to Netflix")
+    assert executed.summary.startswith("Pagaste 40,00 USD a Netflix")
 
 
 async def test_policy_update_publishes_an_event(pools: Pools) -> None:

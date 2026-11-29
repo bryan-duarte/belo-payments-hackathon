@@ -15,26 +15,26 @@ DEV_SCHEMES = frozenset({"http", "https"})
 LOCAL_HOSTNAMES = frozenset({"localhost"})
 
 EVENT_LABELS: dict[str, str] = {
-    DomainEventType.RUN_STARTED: "Agent run started",
-    DomainEventType.RUN_COMPLETED: "Agent run completed",
-    DomainEventType.RUN_FAILED: "Agent run failed",
-    DomainEventType.OPERATION_PENDING_APPROVAL: "Payment waiting for your approval",
-    DomainEventType.OPERATION_EXECUTED: "Payment executed",
-    DomainEventType.OPERATION_BLOCKED: "Payment blocked by your rules",
-    DomainEventType.OPERATION_REJECTED: "Payment rejected",
-    DomainEventType.SUGGESTION_CREATED: "New suggestion from the agent",
-    DomainEventType.POLICY_UPDATED: "Agent rules updated",
-    DomainEventType.GMAIL_CONNECTED: "Gmail connected",
-    DomainEventType.MESSAGE_FLAGGED: "Message held for review",
-    DomainEventType.STATEMENT_INGESTED: "Bank statement read",
-    DomainEventType.MEMORY_GENERATED: "Financial memories updated",
-    DomainEventType.CALENDAR_ITEM_CREATED: "Calendar item created",
-    DomainEventType.CALENDAR_ITEM_DUE: "Calendar item due",
-    DomainEventType.BILL_DETECTED: "Bill detected",
-    DomainEventType.BELO_ORDER_PREPARED: "Belo payment order ready",
-    DomainEventType.BELO_ORDER_PAID: "Belo payment order paid",
-    DomainEventType.ONBOARDING_COMPLETED: "Onboarding completed",
-    WEBHOOK_TEST_EVENT_TYPE: "Test from Belo Agent",
+    DomainEventType.RUN_STARTED: "El agente empezó una tarea",
+    DomainEventType.RUN_COMPLETED: "El agente terminó una tarea",
+    DomainEventType.RUN_FAILED: "Falló una tarea del agente",
+    DomainEventType.OPERATION_PENDING_APPROVAL: "Pago esperando tu aprobación",
+    DomainEventType.OPERATION_EXECUTED: "Pago realizado",
+    DomainEventType.OPERATION_BLOCKED: "Pago bloqueado por tus reglas",
+    DomainEventType.OPERATION_REJECTED: "Pago rechazado",
+    DomainEventType.SUGGESTION_CREATED: "Nueva sugerencia del agente",
+    DomainEventType.POLICY_UPDATED: "Reglas del agente actualizadas",
+    DomainEventType.GMAIL_CONNECTED: "Gmail conectado",
+    DomainEventType.MESSAGE_FLAGGED: "Mensaje retenido para revisión",
+    DomainEventType.STATEMENT_INGESTED: "Estado de cuenta leído",
+    DomainEventType.MEMORY_GENERATED: "Memorias financieras actualizadas",
+    DomainEventType.CALENDAR_ITEM_CREATED: "Evento de calendario creado",
+    DomainEventType.CALENDAR_ITEM_DUE: "Evento de calendario por vencer",
+    DomainEventType.BILL_DETECTED: "Cuenta detectada",
+    DomainEventType.BELO_ORDER_PREPARED: "Orden de pago Belo lista",
+    DomainEventType.BELO_ORDER_PAID: "Orden de pago Belo pagada",
+    DomainEventType.ONBOARDING_COMPLETED: "Configuración inicial completada",
+    WEBHOOK_TEST_EVENT_TYPE: "Prueba de Belo Agent",
 }
 
 
@@ -46,16 +46,16 @@ def validate_url(raw_url: str, *, allow_insecure: bool) -> str:
     try:
         url = httpx.URL(raw_url.strip())
     except httpx.InvalidURL as error:
-        raise InvalidWebhookUrlError("the webhook URL is not valid") from error
+        raise InvalidWebhookUrlError("la URL del webhook no es válida") from error
     allowed_schemes = DEV_SCHEMES if allow_insecure else SECURE_SCHEMES
     if url.scheme not in allowed_schemes:
-        raise InvalidWebhookUrlError("the webhook URL must use https")
+        raise InvalidWebhookUrlError("la URL del webhook debe usar https")
     if not url.host:
-        raise InvalidWebhookUrlError("the webhook URL needs a host")
+        raise InvalidWebhookUrlError("la URL del webhook necesita un host")
     if url.userinfo:
-        raise InvalidWebhookUrlError("the webhook URL cannot carry credentials")
+        raise InvalidWebhookUrlError("la URL del webhook no puede incluir credenciales")
     if not allow_insecure and _is_internal_host(url.host):
-        raise InvalidWebhookUrlError("the webhook URL must point to a public host")
+        raise InvalidWebhookUrlError("la URL del webhook debe apuntar a un host público")
     return str(url)
 
 
@@ -100,7 +100,7 @@ def _slack_body(event: dict[str, object]) -> dict[str, object]:
             {
                 "type": "context",
                 "elements": [
-                    {"type": "mrkdwn", "text": f"`{event_type}` at {event['occurred_at']}"}
+                    {"type": "mrkdwn", "text": f"`{event_type}` a las {event['occurred_at']}"}
                 ],
             },
         ],
