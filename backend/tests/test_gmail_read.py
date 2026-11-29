@@ -127,6 +127,23 @@ async def test_search_returns_parsed_messages(
     await service.disconnect(connected_owner)
 
 
+async def test_search_reads_every_result_page(
+    service: GmailService, provider: FakeGmailProvider, connected_owner: UUID
+) -> None:
+    second = {**STATEMENT_EMAIL, "messageId": "second-page"}
+    provider.output_pages["GMAIL_FETCH_EMAILS"] = [
+        {"messages": [STATEMENT_EMAIL], "nextPageToken": "page-2"},
+        {"messages": [second], "nextPageToken": None},
+    ]
+
+    messages = await service.search(connected_owner, "filename:pdf", 1)
+
+    assert [message.message_id for message in messages] == ["18f2a0c1d2e3f4a5", "second-page"]
+    page_tokens = [arguments.get("page_token") for _, arguments in provider.executions[-2:]]
+    assert page_tokens == [None, "page-2"]
+    await service.disconnect(connected_owner)
+
+
 async def test_search_needs_an_active_connection(service: GmailService) -> None:
     with pytest.raises(GmailNotConnectedError):
         await service.search(uuid4(), "has:attachment")

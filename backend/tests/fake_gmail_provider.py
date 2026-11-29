@@ -12,6 +12,7 @@ class FakeGmailProvider:
     account_status_value: str = "ACTIVE"
     email_address: str = "owner@example.com"
     tool_outputs: dict[str, Any] = field(default_factory=dict)
+    output_pages: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     links: list[str] = field(default_factory=list)
     triggers: list[str] = field(default_factory=list)
     deleted_accounts: list[str] = field(default_factory=list)
@@ -41,6 +42,8 @@ class FakeGmailProvider:
         self.executions.append((slug, arguments))
         if slug == "GMAIL_GET_PROFILE":
             return {"response_data": {"emailAddress": self.email_address}}
+        if self.output_pages.get(slug):
+            return self.output_pages[slug].pop(0)
         return self.tool_outputs[slug]
 
     async def fetch_file(self, url: str, max_bytes: int) -> bytes:

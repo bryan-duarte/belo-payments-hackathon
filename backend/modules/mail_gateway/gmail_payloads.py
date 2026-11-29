@@ -6,6 +6,7 @@ from contracts.gmail import MailAttachment, MailMessage
 EMAIL_ADDRESS_KEY = "emailAddress"
 S3_URL_KEY = "s3url"
 MESSAGES_KEY = "messages"
+NEXT_PAGE_TOKEN_KEYS = ("nextPageToken", "next_page_token")
 MILLISECONDS_PER_SECOND = 1000
 MESSAGE_ID_KEYS = ("messageId", "message_id", "id")
 THREAD_ID_KEYS = ("threadId", "thread_id")
@@ -48,6 +49,11 @@ def message_items(fetch_output: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(messages, list):
         return []
     return [message for message in messages if isinstance(message, dict)]
+
+
+def next_page_token(fetch_output: dict[str, Any]) -> str | None:
+    token = _first_text(fetch_output, NEXT_PAGE_TOKEN_KEYS)
+    return token or None
 
 
 def single_message(fetch_output: dict[str, Any]) -> dict[str, Any]:

@@ -31,8 +31,9 @@ class GmailClient:
     async def disconnect(self, owner_id: UUID) -> None:
         await self._service.disconnect(owner_id)
 
-    async def search(self, owner_id: UUID, query: str, max_results: int) -> list[MailMessage]:
-        return await self._service.search(owner_id, query, max_results)
+    async def search(self, owner_id: UUID, query: str, page_size: int) -> list[MailMessage]:
+        """Every matching message, read page by page."""
+        return await self._service.search(owner_id, query, page_size)
 
     async def get_message(self, owner_id: UUID, message_id: str) -> MailMessage:
         return await self._service.get_message(owner_id, message_id)

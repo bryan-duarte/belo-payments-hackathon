@@ -57,7 +57,7 @@ from modules.statements.repository import (
 
 logger = get_logger(__name__)
 
-SEARCH_MAX_RESULTS = 50
+SEARCH_PAGE_SIZE = 100
 FULL_MESSAGE_CONCURRENCY = 8
 DUPLICATE_ERROR = "duplicate"
 FLAGGED_ERROR = "la revisión de contenido bloqueó el estado de cuenta"
@@ -119,10 +119,11 @@ class StatementsService:
 
     async def discover(self, owner_id: UUID, bank_slug: str, months: int) -> list[StatementEmail]:
         bank = await self._known_bank(owner_id, bank_slug)
+        since = discovery.window_start(datetime.now(UTC).date(), months)
         found = await asyncio.gather(
             *(
-                self._deps.gmail.search(owner_id, query, SEARCH_MAX_RESULTS)
-                for query in discovery.gmail_queries(bank, months)
+                self._deps.gmail.search(owner_id, query, SEARCH_PAGE_SIZE)
+                for query in discovery.gmail_queries(bank, since)
             )
         )
         messages = await self._full_messages(owner_id, discovery.merged(list(found)))
