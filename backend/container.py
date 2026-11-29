@@ -179,6 +179,7 @@ async def build_clients(
         MemoryService(
             MemoryRepository(pools.agent.sessionmaker),
             _memory_judge(settings.memory, settings.guardrails),
+            guardrails,
             llm,
             prompts,
             registry,

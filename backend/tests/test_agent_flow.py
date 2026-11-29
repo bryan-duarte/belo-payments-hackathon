@@ -10,6 +10,7 @@ from clients.belo_gateway import BeloGatewayClient
 from clients.calendar import CalendarClient
 from clients.financial_memory import FinancialMemoryClient
 from clients.gmail import GmailClient
+from clients.guardrails import GuardrailsClient
 from clients.memory import MemoryClient
 from clients.payments import PaymentsClient
 from clients.policy import PolicyClient
@@ -22,7 +23,7 @@ from contracts.memory import MemoryCreate, MemoryKind
 from contracts.money import Currency
 from contracts.payments import OperationStatus
 from core.background import ExecutionRegistry
-from core.config import DbSettings, TavilySettings
+from core.config import DbSettings, GuardrailsSettings, TavilySettings
 from core.db import Checkpointers, Pools
 from modules.accounts import AccountsService
 from modules.agent import AgentRepository, AgentRunDependencies, AgentRunLimits, RunEventRecorder
@@ -30,6 +31,7 @@ from modules.agent.runner import run_execution
 from modules.agent.state import RunState
 from modules.agent.tools import BeloAgentTools
 from modules.belo_gateway import BeloGatewayService, SimulatedBeloBackend
+from modules.guardrails import GuardrailsService, PassThroughBackend
 from modules.memory import MemoryRepository, MemoryService, OffJudge
 from modules.payments import PaymentsRepository, PaymentsService
 from modules.policy import PolicyRepository, PolicyService
@@ -77,6 +79,9 @@ def _dependencies(
         MemoryService(
             MemoryRepository(pools.agent.sessionmaker),
             OffJudge(),
+            GuardrailsClient(
+                GuardrailsService(GuardrailsSettings(backend="pass_through"), PassThroughBackend())
+            ),
             ScriptedLlmGateway(model),
             prompts,
             ExecutionRegistry(),

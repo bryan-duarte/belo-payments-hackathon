@@ -1,9 +1,9 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import AfterValidator, Field, StringConstraints
 
 from contracts._base import ApiModel, StrictModel
 
@@ -11,7 +11,29 @@ MEMORY_TEXT_MIN_CHARS = 3
 MEMORY_TEXT_MAX_CHARS = 280
 COUNTERPARTY_MAX_CHARS = 200
 
+NUL_CHARACTER = "\x00"
+
 HumanAction = Literal["approved", "rejected"]
+
+
+def _reject_nul_character(text: str) -> str:
+    if NUL_CHARACTER in text:
+        raise ValueError("must not contain a NUL character")
+    return text
+
+
+MemoryText = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=MEMORY_TEXT_MIN_CHARS, max_length=MEMORY_TEXT_MAX_CHARS
+    ),
+    AfterValidator(_reject_nul_character),
+]
+Counterparty = Annotated[
+    str,
+    StringConstraints(max_length=COUNTERPARTY_MAX_CHARS),
+    AfterValidator(_reject_nul_character),
+]
 
 
 class MemoryKind(StrEnum):
@@ -42,16 +64,14 @@ class MemoryRecord(ApiModel):
 
 class MemoryCreate(ApiModel):
     kind: MemoryKind
-    text: str = Field(min_length=MEMORY_TEXT_MIN_CHARS, max_length=MEMORY_TEXT_MAX_CHARS)
-    counterparty: str | None = Field(default=None, max_length=COUNTERPARTY_MAX_CHARS)
+    text: MemoryText
+    counterparty: Counterparty | None = None
 
 
 class MemoryUpdate(ApiModel):
     kind: MemoryKind | None = None
-    text: str | None = Field(
-        default=None, min_length=MEMORY_TEXT_MIN_CHARS, max_length=MEMORY_TEXT_MAX_CHARS
-    )
-    counterparty: str | None = Field(default=None, max_length=COUNTERPARTY_MAX_CHARS)
+    text: MemoryText | None = None
+    counterparty: Counterparty | None = None
     active: bool | None = None
 
 
@@ -78,8 +98,8 @@ MAX_DRAFTS_PER_SOURCE = 3
 
 class MemoryDraft(ApiModel):
     kind: MemoryKind
-    text: str = Field(min_length=MEMORY_TEXT_MIN_CHARS, max_length=MEMORY_TEXT_MAX_CHARS)
-    counterparty: str | None = Field(default=None, max_length=COUNTERPARTY_MAX_CHARS)
+    text: MemoryText
+    counterparty: Counterparty | None = None
 
 
 class MemoryDrafts(ApiModel):

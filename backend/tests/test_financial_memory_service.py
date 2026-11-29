@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from uuid import UUID, uuid4
 
 from clients.decisions import DecisionsClient
+from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
 from clients.prompts import PromptsClient
@@ -18,12 +19,14 @@ from contracts.financial_memory import (
 from contracts.memory import MemorySource
 from contracts.statements import BankProfileView, StatementTransaction
 from core.background import ExecutionRegistry
+from core.config import GuardrailsSettings
 from core.db import Pools
 from modules.financial_memory import (
     FinancialMemoryDependencies,
     FinancialMemoryRepository,
     FinancialMemoryService,
 )
+from modules.guardrails import GuardrailsService, PassThroughBackend
 from modules.memory import MemoryRepository, MemoryService, OffJudge
 from modules.prompts import PROMPTS, PromptsService
 from tests.event_recorder import EventRecorder
@@ -106,6 +109,9 @@ def _service(
         MemoryService(
             MemoryRepository(pools.agent.sessionmaker),
             OffJudge(),
+            GuardrailsClient(
+                GuardrailsService(GuardrailsSettings(backend="pass_through"), PassThroughBackend())
+            ),
             llm,
             prompts,
             ExecutionRegistry(),
