@@ -19,7 +19,11 @@ from modules.advisor.errors import SuggestionNotFoundError, SuggestionStateError
 from modules.agent.errors import RunNotFoundError, RunNotLiveError
 from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import BeloUnavailableError, CardNotFoundError
-from modules.calendar.errors import CalendarItemNotFoundError, CalendarItemStateError
+from modules.calendar.errors import (
+    CalendarItemNotFoundError,
+    CalendarItemStateError,
+    PlannedDateOutOfRangeError,
+)
 from modules.demo_access.errors import OpenSignupDisabledError
 from modules.financial_memory.errors import MemoryGenerationError
 from modules.guardrails.errors import GuardrailRejectionError
@@ -87,6 +91,10 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "financial memory failed"),
     CalendarItemNotFoundError: (status.HTTP_404_NOT_FOUND, "calendar item not found"),
     CalendarItemStateError: (status.HTTP_409_CONFLICT, "calendar item cannot do that now"),
+    PlannedDateOutOfRangeError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "the planned date must be between today and the due date",
+    ),
     FormNotOpenError: (status.HTTP_409_CONFLICT, "this form is not open"),
     OnboardingStepError: (status.HTTP_409_CONFLICT, "onboarding cannot take that answer now"),
     UnofferedBankError: (
