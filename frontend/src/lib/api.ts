@@ -31,6 +31,9 @@ import type {
   BeloConnectStart,
   ChainVerification,
   CurrentUser,
+  DemoInfo,
+  DemoScenarioKind,
+  DemoScenarioResult,
   GuardrailViolation,
   InboxView,
   MemoryCreate,
@@ -206,6 +209,17 @@ export const api = {
   nicknameLogin: (nickname: string) =>
     send<TokenResponse>("POST", "/auth/nickname", { nickname }),
   me: () => request<CurrentUser>("/auth/me"),
+  demoLogin: () => send<TokenResponse>("POST", "/auth/demo", {}),
+  demoInfo: () => request<DemoInfo>("/demo/info"),
+  demoScenario: (kind: DemoScenarioKind, billKey?: string) =>
+    send<DemoScenarioResult>("POST", "/demo/scenarios", {
+      kind,
+      bill_key: billKey ?? null,
+    }),
+  demoAuthorizeBelo: (operate: boolean) =>
+    send<BeloConnection>("POST", "/demo/belo/authorize", { operate }),
+  demoConnectWhatsApp: () =>
+    send<WhatsAppState>("POST", "/demo/whatsapp/connect", {}),
   inbox: () => request<InboxView>("/inbox"),
   stopRun: (runId: string, reason: string | null) =>
     send<RunView>("POST", `/agent/runs/${runId}/stop`, { reason }),

@@ -84,6 +84,10 @@ class BillIntakeService:
         for owner_id, document in await self._deps.whatsapp.parse_webhook(body, headers):
             await self._accept(_whatsapp_message(owner_id, document))
 
+    async def receive_simulated(self, message: InboundMessage) -> None:
+        """A message a demo account made arrive. It goes through the same checks as real mail."""
+        await self._accept(message)
+
     async def process(self, message: InboundMessage) -> None:
         try:
             await self._route(message)

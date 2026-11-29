@@ -8,6 +8,7 @@ from contracts.auth import (
     NicknameAccount,
     TokenResponse,
     UserCredentials,
+    demo_email,
     nickname_email,
 )
 from core.config import JwtSettings
@@ -92,6 +93,19 @@ class AuthService:
         user = CurrentUser(user_id=user_id, email=nickname_email(nickname), nickname=nickname)
         return NicknameAccount(user=user, is_new=True)
 
+    async def create_demo_user(self) -> CurrentUser:
+        """A fresh account whose every connection is simulated. Its password is never used."""
+        email = demo_email(f"juez-{secrets.token_hex(4)}")
+        unusable_password_hash = await asyncio.to_thread(
+            security.hash_password, secrets.token_urlsafe(32)
+        )
+        user_id = await self._repository.insert_demo_user(email, unusable_password_hash)
+        logger.info("demo_user_created", user_id=str(user_id))
+        return CurrentUser(user_id=user_id, email=email, is_demo=True)
+
+    async def is_demo(self, user_id: UUID) -> bool:
+        return await self._repository.is_demo(user_id)
+
     def issue_token(self, user_id: UUID) -> TokenResponse:
         return self._issue_token(user_id)
 
@@ -107,4 +121,6 @@ class AuthService:
 
 
 def _current_user(user: UserCredentials) -> CurrentUser:
-    return CurrentUser(user_id=user.user_id, email=user.email, nickname=user.nickname)
+    return CurrentUser(
+        user_id=user.user_id, email=user.email, nickname=user.nickname, is_demo=user.is_demo
+    )

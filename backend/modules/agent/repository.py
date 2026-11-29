@@ -13,9 +13,9 @@ UNFINISHED_STATUSES = (RunStatus.QUEUED.value, RunStatus.RUNNING.value)
 # Offers a run recorded with record_findings, read from its events. NULL when it recorded none.
 OFFERS_FOUND = (
     select(
-        func.sum(
-            func.jsonb_array_length(AgentRunEventRow.payload["offers"]).cast(Integer)
-        ).cast(Integer)
+        func.sum(func.jsonb_array_length(AgentRunEventRow.payload["offers"]).cast(Integer)).cast(
+            Integer
+        )
     )
     .where(
         AgentRunEventRow.run_id == AgentRunRow.id,

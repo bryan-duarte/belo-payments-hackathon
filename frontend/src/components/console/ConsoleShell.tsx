@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { NavIcon, type NavIconName } from "@/components/console/NavIcon";
+import { DemoPanel } from "@/components/demo/DemoPanel";
+import { SimulatedBadge } from "@/components/demo/SimulatedBadge";
 import { api, signOut, tokenStore } from "@/lib/api";
 import { formatAmount } from "@/lib/format";
 import type { AccountBalance, BeloConnection, CurrentUser } from "@/lib/types";
@@ -229,8 +231,15 @@ function UserRow({ user }: { user: CurrentUser | null }) {
         {user ? initials(user) : ""}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium text-sm">
-          {user?.nickname ? `@${user.nickname}` : (user?.email ?? "")}
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-medium text-sm">
+            {user?.is_demo
+              ? "Camila Rojas"
+              : user?.nickname
+                ? `@${user.nickname}`
+                : (user?.email ?? "")}
+          </span>
+          {user?.is_demo && <SimulatedBadge />}
         </span>
         <button
           type="button"
@@ -350,7 +359,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           <UserRow user={user} />
         </div>
       </aside>
-      <main className="min-w-0 flex-1">
+      {user?.is_demo && <DemoPanel />}
+      <main className={`min-w-0 flex-1 ${user?.is_demo ? "pb-24" : ""}`}>
         {isWideSection(pathname) ? (
           children
         ) : (

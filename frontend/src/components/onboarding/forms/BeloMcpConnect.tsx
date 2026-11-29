@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { GHOST_BUTTON_CLASS } from "@/components/console/styles";
+import { SimulatedBadge } from "@/components/demo/SimulatedBadge";
 import { Icon } from "@/components/onboarding/forms/FormCard";
 import { api } from "@/lib/api";
+import { useIsDemo } from "@/lib/demo";
 import type { BeloConnection } from "@/lib/types";
 
 export const BELO_RETURN_KEY = "kalendium_belo_return";
@@ -13,6 +15,7 @@ export function BeloMcpConnect() {
   const [connection, setConnection] = useState<BeloConnection | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isDemo = useIsDemo() === true;
 
   useEffect(() => {
     api
@@ -51,11 +54,14 @@ export function BeloMcpConnect() {
             <span className="rounded-full bg-inkstone px-2 py-0.5 text-[11px] font-medium text-white">
               MCP
             </span>
+            {isDemo && <SimulatedBadge />}
           </span>
           <span className="text-slate">
-            {isConnected
-              ? "El agente ve tus saldos y movimientos a través del Belo MCP."
-              : "Con el Belo MCP el agente ve tus saldos y prepara tus pagos. Cada pago lo apruebas tú en Belo."}
+            {isDemo && !isConnected
+              ? "En la demostración la conexión es simulada: verás la pantalla de permisos de Belo sin entregar tu cuenta real."
+              : isConnected
+                ? "El agente ve tus saldos y movimientos a través del Belo MCP."
+                : "Con el Belo MCP el agente ve tus saldos y prepara tus pagos. Cada pago lo apruebas tú en Belo."}
           </span>
           {error && (
             <span role="alert" className="text-inkstone">
