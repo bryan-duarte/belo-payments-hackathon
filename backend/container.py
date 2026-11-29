@@ -297,7 +297,11 @@ async def build_clients(
     )
     events.subscribe(AUDIT_SUBSCRIBER, audit.capture)
     webhooks = WebhooksClient(
-        WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
+        WebhooksService(
+            WebhooksRepository(pools.product.sessionmaker),
+            settings.webhooks,
+            console_url=settings.belo.console_url,
+        )
     )
     events.subscribe("webhooks", webhooks.handle_event)
     events.subscribe(
