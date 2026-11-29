@@ -17,6 +17,7 @@ import {
   StatementProgressGroup,
   statementEvent,
 } from "@/components/onboarding/StatementProgress";
+import { PoweredByKapso } from "@/components/whatsapp/WhatsAppConnect";
 import { api, signOut } from "@/lib/api";
 import type {
   OnboardingMessage as Message,
@@ -163,6 +164,7 @@ function StepRail({ position }: { position: StepPosition | null }) {
           );
         })}
       </ol>
+      <PoweredByKapso className="self-start" />
     </aside>
   );
 }
