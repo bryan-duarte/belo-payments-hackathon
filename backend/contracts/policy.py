@@ -144,5 +144,10 @@ DEFAULT_POLICY = AgentPolicyUpdate(
             auto_approve_max=Decimal("50000"),
             monthly_budget=Decimal("150000"),
         ),
+        Currency.CLP: CurrencyLimits(
+            per_operation_max=Decimal("800000"),
+            auto_approve_max=Decimal("50000"),
+            monthly_budget=Decimal("1000000"),
+        ),
     },
 )

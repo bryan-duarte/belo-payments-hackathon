@@ -14,4 +14,4 @@ def accounts_service(pools: Pools) -> AccountsService:
 
 async def test_demo_owner_has_three_balances(pools: Pools, owner_id: UUID) -> None:
     balances = await accounts_service(pools).balances(owner_id)
-    assert {balance.account_id for balance in balances} == {"ars-main", "usd-main", "usdc-main"}
+    assert {balance.account_id for balance in balances} == {"clp-main", "usd-main", "usdc-main"}

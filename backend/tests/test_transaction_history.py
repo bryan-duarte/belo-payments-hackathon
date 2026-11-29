@@ -30,7 +30,7 @@ def _card_row(days_ago: int) -> StatementTransaction:
         card_last4="4321",
         posted_at=(datetime.now(UTC) - timedelta(days=days_ago)).date(),
         description="JUMBO",
-        amount=Money(amount=Decimal("45990"), currency=Currency.ARS),
+        amount=Money(amount=Decimal("45990"), currency=Currency.CLP),
         direction=TransactionDirection.DEBIT,
         installment=None,
     )
@@ -50,7 +50,7 @@ async def test_seeded_owner_has_sixty_days_of_history(pools: Pools, owner_id: UU
     assert len(transactions) == len(DEMO_HISTORY)
     assert transactions == sorted(transactions, key=lambda t: t.executed_at, reverse=True)
     credits = {t.counterparty for t in transactions if t.direction is TransactionDirection.CREDIT}
-    assert "Estudio Contable Sur SRL" in credits
+    assert "Andes Consultores SpA" in credits
     unknown = [t for t in transactions if t.category == "unknown"]
     assert [(t.counterparty, t.amount.amount) for t in unknown] == [
         ("QPX*DIGITAL SVCS 7781", Decimal("189.000000"))
