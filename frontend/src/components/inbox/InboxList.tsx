@@ -29,10 +29,45 @@ export function statusLabel(item: InboxItem): string {
 }
 
 // Research runs append the raw query JSON to the instruction; the list shows only the sentence before it.
-const QUERY_SUFFIX = /\.?\s*(?:Research query|Consulta de investigación):[\s\S]*$/;
+const QUERY_SUFFIX =
+  /\.?\s*(?:Research query|Consulta de investigación):[\s\S]*$/;
 
 export function shortTitle(title: string): string {
   return title.replace(QUERY_SUFFIX, "").trim() || title;
+}
+
+export type ResearchOutcome = "found" | "empty";
+
+/** A finished research run either found offers worth reading or came back empty. */
+export function researchOutcome(item: InboxItem): ResearchOutcome | null {
+  if (item.offers_found == null) return null;
+  return item.offers_found > 0 ? "found" : "empty";
+}
+
+export function offersLabel(count: number): string {
+  if (count === 0) return "Sin ofertas";
+  return count === 1 ? "1 oferta" : `${count} ofertas`;
+}
+
+/** Small pill that answers "do I need to open this?" for a research run. */
+export function OffersBadge({
+  count,
+  size = "sm",
+}: {
+  count: number;
+  size?: "sm" | "md";
+}) {
+  const tone =
+    count > 0
+      ? "bg-violet-soft font-medium text-violet"
+      : "bg-cloud text-smoke";
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full text-xs ${size === "md" ? "h-6 px-2.5" : "h-5 px-2"} ${tone}`}
+    >
+      {offersLabel(count)}
+    </span>
+  );
 }
 
 // Monoline 16px marks, one per kind of thread. Stroke follows the text color.
@@ -43,21 +78,28 @@ const MARK_PATHS = {
     "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z",
   notice:
     "M12 9v4m0 3.5v.01M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z",
+  offers:
+    "M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4L12.6 2.6ZM7.5 7.5h.01",
   lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z",
 };
 
 function markPath(item: InboxItem): string {
   if (item.status === "needs_password") return MARK_PATHS.lock;
+  if (researchOutcome(item) === "found") return MARK_PATHS.offers;
   return MARK_PATHS[item.kind];
 }
 
 export function KindMark({ item }: { item: InboxItem }) {
   const isLive = item.status === "running" || item.status === "queued";
-  const tone = item.needs_you
-    ? "bg-violet-soft text-violet"
-    : isLive
-      ? "bg-inkstone text-porcelain"
-      : "bg-cloud text-graphite";
+  const outcome = researchOutcome(item);
+  const tone =
+    item.needs_you || outcome === "found"
+      ? "bg-violet-soft text-violet"
+      : isLive
+        ? "bg-inkstone text-porcelain"
+        : outcome === "empty"
+          ? "bg-cloud text-ash"
+          : "bg-cloud text-graphite";
   return (
     <span
       aria-hidden
@@ -83,6 +125,13 @@ export function KindMark({ item }: { item: InboxItem }) {
   );
 }
 
+function titleTone(item: InboxItem, outcome: ResearchOutcome | null): string {
+  if (item.needs_you) return "font-bold text-inkstone";
+  if (outcome === "found") return "font-semibold text-inkstone";
+  if (outcome === "empty") return "font-normal text-slate";
+  return "font-medium text-inkstone";
+}
+
 export function InboxList({
   items,
   selectedId,
@@ -96,6 +145,7 @@ export function InboxList({
     <ul className="flex flex-col gap-0.5 px-3 py-3 md:py-4">
       {items.map((item) => {
         const isSelected = item.id === selectedId;
+        const outcome = researchOutcome(item);
         return (
           <li key={`${item.kind}:${item.id}`}>
             <button
@@ -107,16 +157,29 @@ export function InboxList({
             >
               <KindMark item={item} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span
-                  className={`line-clamp-1 break-all text-inkstone text-sm ${item.needs_you ? "font-bold" : "font-medium"}`}
-                >
-                  {shortTitle(item.title)}
-                </span>
-                <span className="line-clamp-1 break-all text-[13px] text-slate">
-                  <span className={item.needs_you ? "text-inkstone" : ""}>
-                    {statusLabel(item)}
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`line-clamp-1 break-all text-sm ${titleTone(item, outcome)}`}
+                  >
+                    {shortTitle(item.title)}
                   </span>
-                  {item.subtitle && ` · ${plainPreview(item.subtitle)}`}
+                  {item.offers_found != null && (
+                    <OffersBadge count={item.offers_found} />
+                  )}
+                </span>
+                <span
+                  className={`line-clamp-1 break-all text-[13px] ${outcome === "empty" ? "text-smoke" : "text-slate"}`}
+                >
+                  {outcome ? (
+                    item.subtitle && plainPreview(item.subtitle)
+                  ) : (
+                    <>
+                      <span className={item.needs_you ? "text-inkstone" : ""}>
+                        {statusLabel(item)}
+                      </span>
+                      {item.subtitle && ` · ${plainPreview(item.subtitle)}`}
+                    </>
+                  )}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5 pl-3 text-[13px] tabular-nums">

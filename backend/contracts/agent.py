@@ -77,6 +77,7 @@ class RunView(ApiModel):
     purpose: RunPurpose = RunPurpose.CHAT
     calendar_item_id: UUID | None = None
     title: str | None = None
+    offers_found: int | None = None
 
 
 class RunDetail(RunView):

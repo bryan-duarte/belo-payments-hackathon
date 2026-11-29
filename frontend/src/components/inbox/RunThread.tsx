@@ -10,7 +10,7 @@ import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
-import { shortTitle } from "@/components/inbox/InboxList";
+import { OffersBadge, shortTitle } from "@/components/inbox/InboxList";
 import { ThreadEntry, threadEntries } from "@/components/inbox/ThreadEntries";
 import { OperationCard } from "@/components/runs/OperationCard";
 import { StatusTag } from "@/components/runs/StatusTag";
@@ -272,7 +272,10 @@ export function RunThread({
             />
           )}
           {run && (
-            <span className="pt-0.5">
+            <span className="flex shrink-0 items-center gap-2 pt-0.5">
+              {run.purpose === "research" && run.status === "completed" && (
+                <OffersBadge count={run.offers_found ?? 0} size="md" />
+              )}
               <StatusTag status={run.status} />
             </span>
           )}

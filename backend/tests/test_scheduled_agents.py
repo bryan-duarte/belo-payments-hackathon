@@ -207,7 +207,9 @@ async def test_a_research_run_records_only_offers_from_search_results(
     started = [e.payload["tool"] for e in events if e.type is RunEventType.TOOL_STARTED]
     [findings] = [e.payload for e in events if e.type is RunEventType.FINDINGS_RECORDED]
     window = await calendar.window(owner_id, offer_day, offer_day)
-    assert (await deps.repository.get_run(owner_id, run.id)).status is RunStatus.COMPLETED
+    finished = await deps.repository.get_run(owner_id, run.id)
+    assert finished.status is RunStatus.COMPLETED
+    assert finished.offers_found == 1
     assert started == ["tavily_search", "record_findings"]
     assert [offer["source_url"] for offer in findings["offers"]] == [PROMO_URL]
     assert [(entry.marker, entry.title) for entry in window.entries] == [
