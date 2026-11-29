@@ -1,4 +1,6 @@
 import asyncio
+import calendar
+from datetime import date
 from pathlib import PurePath
 
 from clients.decisions import DecisionsClient
@@ -9,7 +11,7 @@ from modules.statements.banks import KnownBank, search_names
 
 logger = get_logger(__name__)
 
-DAYS_PER_MONTH = 31
+MONTHS_PER_YEAR = 12
 BODY_EXCERPT_CHARS = 1_500
 STATEMENT_KIND = "bank_statement"
 EMAIL_KIND_QUESTION = "email_kind"
@@ -57,18 +59,27 @@ EMAIL_KIND_DECISION = ChoiceQuestion(
 )
 
 
-def gmail_queries(bank: KnownBank, months: int) -> list[str]:
+def window_start(today: date, months: int) -> date:
+    """The same day `months` calendar months ago (clamped to the month's last day)."""
+    month_index = today.year * MONTHS_PER_YEAR + today.month - 1 - months
+    year, month = divmod(month_index, MONTHS_PER_YEAR)
+    day = min(today.day, calendar.monthrange(year, month + 1)[1])
+    return date(year, month + 1, day)
+
+
+def gmail_queries(bank: KnownBank, since: date) -> list[str]:
     """Gmail searches for one bank's statements, run together and merged.
 
+    There is no cap on how many statements are found: the date is the only limit.
     The bank's known senders are only a hint: the name search finds statements sent from
     an address we don't know, and it is the only search for a bank outside the catalog.
     """
-    newer_than = f"newer_than:{months * DAYS_PER_MONTH}d"
+    window = f"after:{since:%Y/%m/%d}"
     names = _any_of(search_names(bank))
-    queries = [f"{names} {_any_of(STATEMENT_TERMS)} {PDF_FILTER} {newer_than}"]
+    queries = [f"{names} {_any_of(STATEMENT_TERMS)} {PDF_FILTER} {window}"]
     if bank.sender_domains:
         senders = " OR ".join(bank.sender_domains)
-        queries.insert(0, f"from:({senders}) {PDF_FILTER} {newer_than}")
+        queries.insert(0, f"from:({senders}) {PDF_FILTER} {window}")
     return queries
 
 

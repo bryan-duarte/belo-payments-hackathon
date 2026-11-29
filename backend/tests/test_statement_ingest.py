@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 import pytest
@@ -8,6 +8,7 @@ from contracts.events import DomainEventType
 from contracts.statements import StatementProgress, StatementStatus
 from core.db import Pools
 from modules.statements import StatementParseError, WrongPdfPasswordError
+from modules.statements.discovery import window_start
 from modules.statements.pdf_markdown import NEEDS_OCR_ERROR
 from tests.fake_statement_pipeline import (
     HINT_RULE,
@@ -49,8 +50,10 @@ async def test_discover_keeps_statements_and_stores_the_password_hint(
 
     assert [email.attachment.filename for email in emails] == ["oct.pdf", "sep.pdf"]
     assert emails[0].hint is not None and emails[0].hint.rule == HINT_RULE
+    since = window_start(datetime.now(UTC).date(), 6)
     assert pipeline.gmail.queries[0] == (
-        "from:(eeccvirtual.cl OR bci.cl OR mail.bci.cl) has:attachment filename:pdf newer_than:186d"
+        "from:(eeccvirtual.cl OR bci.cl OR mail.bci.cl) has:attachment filename:pdf "
+        f"after:{since:%Y/%m/%d}"
     )
     assert len(pipeline.gmail.queries) == 2
     assert pipeline.gmail.fetched == []

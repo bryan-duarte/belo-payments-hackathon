@@ -112,32 +112,47 @@ class GmailService:
         logger.info("gmail_disconnected", owner_id=str(owner_id))
 
     async def search(
-        self, owner_id: UUID, query: str, max_results: int = DEFAULT_SEARCH_RESULTS
+        self, owner_id: UUID, query: str, page_size: int = DEFAULT_SEARCH_RESULTS
     ) -> list[MailMessage]:
+        """Every message that matches the query: it reads all the result pages."""
         connection = await self._active_connection(owner_id)
-        fetch_output = await self._provider.execute(
-            FETCH_EMAILS_TOOL,
-            {
+        found_messages: list[MailMessage] = []
+        skipped_count = 0
+        seen_tokens: set[str] = set()
+        page_token: str | None = None
+        while True:
+            arguments: dict[str, object] = {
                 "query": query,
-                "max_results": max_results,
+                "max_results": page_size,
                 "verbose": True,
                 "include_payload": False,
                 "user_id": CURRENT_MAILBOX_USER,
-            },
-            str(owner_id),
-            connection.connected_account_id,
-        )
-        parsed_messages = [
-            gmail_payloads.parse_message(message_data)
-            for message_data in gmail_payloads.message_items(fetch_output)
-        ]
-        found_messages = [message for message in parsed_messages if message is not None]
-        skipped_count = len(parsed_messages) - len(found_messages)
+            }
+            if page_token:
+                arguments["page_token"] = page_token
+            fetch_output = await self._provider.execute(
+                FETCH_EMAILS_TOOL,
+                arguments,
+                str(owner_id),
+                connection.connected_account_id,
+            )
+            parsed_messages = [
+                gmail_payloads.parse_message(message_data)
+                for message_data in gmail_payloads.message_items(fetch_output)
+            ]
+            page_messages = [message for message in parsed_messages if message is not None]
+            found_messages.extend(page_messages)
+            skipped_count += len(parsed_messages) - len(page_messages)
+            page_token = gmail_payloads.next_page_token(fetch_output)
+            if not page_token or page_token in seen_tokens:
+                break
+            seen_tokens.add(page_token)
         logger.info(
             "gmail_searched",
             owner_id=str(owner_id),
             found=len(found_messages),
             skipped=skipped_count,
+            pages=len(seen_tokens) + 1,
         )
         return found_messages
 

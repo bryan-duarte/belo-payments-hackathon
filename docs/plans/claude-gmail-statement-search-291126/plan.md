@@ -76,3 +76,21 @@ Discovery is code, not a free agent: `discovery.gmail_query` builds one Gmail qu
 - Banco Falabella sends two statement kinds with **different passwords** (cartola: RUT with
   check digit; CMR: RUT without). The app keeps one password per bank, so after onboarding
   only the last one entered is stored.
+
+## Round 2: a full year, no count limit (Bryan, 2026-11-29)
+
+Bryan asked that discovery keep every statement it finds, with one limit only: emails
+from the last year.
+
+- `BELO_ONBOARDING__STATEMENT_MONTHS` defaults to 12 (it was 6; the max stays 12). The
+  `.env.example` and the shared env template say 12 too. A deployed `.env` that still sets
+  6 must be changed by hand.
+- The window is a calendar date, `after:YYYY/MM/DD`, the same day 12 months ago
+  (`discovery.window_start`), instead of `newer_than:<months × 31>d` (which reached 372 days).
+- `GmailService.search` reads every result page (`nextPageToken`), so no search stops at
+  50 results. Pages are 100 messages; a repeated token ends the loop.
+- The Gmail path never goes through the upload cap (24 PDFs), which only applies to files
+  the user uploads.
+
+Verified on Bryan's Gmail (window from 2025/11/29): BCI 12 statements, Falabella 23
+(cartolas and CMR), so 35 statements for his two banks, all kept.

@@ -131,7 +131,7 @@ def build_rig(pools: Pools, sandbox_number: str = SANDBOX_NUMBER) -> OnboardingR
             calendar=CalendarClient(FakeCalendar()),  # type: ignore[arg-type]
             whatsapp=WhatsAppClient(whatsapp),  # type: ignore[arg-type]
             registry=ExecutionRegistry(),
-            statement_months=6,
+            statement_months=12,
             sandbox_number=sandbox_number,
         )
     )

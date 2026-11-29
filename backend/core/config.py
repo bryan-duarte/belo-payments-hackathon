@@ -238,7 +238,7 @@ class CalendarSettings(BaseSettings):
 class OnboardingSettings(BaseSettings):
     model_config = _area("ONBOARDING")
 
-    statement_months: int = Field(default=6, ge=1, le=12)
+    statement_months: int = Field(default=12, ge=1, le=12)
     max_pdf_bytes: int = Field(default=10_000_000, gt=0)
     language: str = "es"
 
