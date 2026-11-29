@@ -59,9 +59,12 @@ class AgentService:
         purpose: RunPurpose,
         instruction: str,
         calendar_item_id: UUID | None,
+        title: str | None = None,
     ) -> RunView:
         """Code builds the instruction, so it skips the instruction guardrail."""
-        run = await self._repository.create_run(owner_id, instruction, purpose, calendar_item_id)
+        run = await self._repository.create_run(
+            owner_id, instruction, purpose, calendar_item_id, title
+        )
         self._registry.spawn(
             run.id,
             run_execution(run.id, owner_id, instruction, self._deps, purpose, calendar_item_id),
@@ -77,7 +80,9 @@ class AgentService:
 
     async def launch_calendar_run(self, item: CalendarItem) -> UUID:
         purpose = calendar_run_purpose(item)
-        run = await self.start_task_run(item.owner_id, purpose, calendar_instruction(item), item.id)
+        run = await self.start_task_run(
+            item.owner_id, purpose, calendar_instruction(item), item.id, item.title
+        )
         return run.id
 
     async def runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:

@@ -27,6 +27,7 @@ class AgentRepository:
         instruction: str,
         purpose: RunPurpose = RunPurpose.CHAT,
         calendar_item_id: UUID | None = None,
+        title: str | None = None,
     ) -> RunView:
         row = AgentRunRow(
             owner_id=owner_id,
@@ -34,6 +35,7 @@ class AgentRepository:
             status=RunStatus.QUEUED,
             purpose=purpose.value,
             calendar_item_id=calendar_item_id,
+            title=title,
         )
         async with self._sessionmaker() as session, session.begin():
             session.add(row)
@@ -154,6 +156,7 @@ def _to_view(row: AgentRunRow) -> RunView:
             "created_at": row.created_at,
             "purpose": row.purpose,
             "calendar_item_id": row.calendar_item_id,
+            "title": row.title,
         }
     )
 
