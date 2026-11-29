@@ -67,21 +67,29 @@ class StatementRow(ProductBase):
     )
 
 
-class StatementTransactionRow(ProductBase):
-    __tablename__ = "statement_transactions"
+class LedgerTransactionRow(ProductBase):
+    """The user's transaction history from every source.
+
+    `source` says where the row came from: a bank statement (`statement_id` is set) or
+    Belo (`source_ref` is the Belo transaction id). The fingerprint dedupes per owner.
+    """
+
+    __tablename__ = "user_transactions"
     __table_args__ = (
-        UniqueConstraint(
-            "owner_id", "fingerprint", name="uq_statement_transactions_owner_fingerprint"
-        ),
-        Index("ix_statement_transactions_owner_posted", "owner_id", "posted_at"),
+        UniqueConstraint("owner_id", "fingerprint", name="uq_user_transactions_owner_fingerprint"),
+        Index("ix_user_transactions_owner_posted", "owner_id", "posted_at"),
+        Index("ix_user_transactions_owner_source", "owner_id", "source"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     owner_id: Mapped[UUID]
-    statement_id: Mapped[UUID] = mapped_column(
+    source: Mapped[str] = mapped_column(server_default="statement")
+    source_ref: Mapped[str | None]
+    statement_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("statements.id", ondelete="CASCADE"), index=True
     )
     bank_slug: Mapped[str]
+    account_ref: Mapped[str | None]
     card_last4: Mapped[str | None]
     posted_at: Mapped[date] = mapped_column(Date)
     description: Mapped[str]
@@ -89,5 +97,6 @@ class StatementTransactionRow(ProductBase):
     currency: Mapped[str]
     direction: Mapped[str]
     installment: Mapped[str | None]
+    category: Mapped[str | None]
     fingerprint: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

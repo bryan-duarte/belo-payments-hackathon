@@ -128,3 +128,108 @@ class StatementProgress(StrictModel):
 
 
 StatementProgressHandler = Callable[[StatementProgress], Awaitable[None]]
+
+
+class TransactionSource(StrEnum):
+    """Where a ledger row came from. Every row of the user's history carries one."""
+
+    STATEMENT = "statement"
+    BELO = "belo"
+
+
+BELO_BANK_SLUG = "belo"
+
+
+class LedgerTransaction(ApiModel):
+    """One row of the user's transaction history, whatever its source."""
+
+    id: UUID
+    source: TransactionSource
+    source_ref: str | None
+    statement_id: UUID | None
+    bank_slug: str
+    account_ref: str | None
+    card_last4: str | None
+    posted_at: date
+    description: str
+    amount: Money
+    direction: TransactionDirection
+    installment: str | None
+    category: str | None
+
+
+class TransactionQuery(StrictModel):
+    """Filters for the history. Every filter is optional and they combine with AND."""
+
+    since: date | None = None
+    until: date | None = None
+    text: str | None = None
+    source: TransactionSource | None = None
+    direction: TransactionDirection | None = None
+    bank_slug: str | None = None
+    currency: Currency | None = None
+    min_amount: Decimal | None = None
+    max_amount: Decimal | None = None
+    statement_id: UUID | None = None
+    limit: int = 200
+
+
+class TransactionTotal(ApiModel):
+    currency: Currency
+    direction: TransactionDirection
+    amount: Decimal
+    count: int
+
+
+class DescriptionTotal(ApiModel):
+    description: str
+    currency: Currency
+    amount: Decimal
+    count: int
+
+
+class SourceCount(ApiModel):
+    source: TransactionSource
+    count: int
+
+
+class TransactionSearch(ApiModel):
+    """The matching rows (newest first, capped at the limit) and totals over all matches."""
+
+    transactions: list[LedgerTransaction]
+    matched_count: int
+    first_date: date | None
+    last_date: date | None
+    totals: list[TransactionTotal]
+    top_descriptions: list[DescriptionTotal]
+    sources: list[SourceCount]
+
+
+class StatementDetail(ApiModel):
+    statement: StatementView
+    bank_name: str
+    period_start: date | None
+    received_at: datetime | None
+    has_pdf: bool
+    transactions: list[LedgerTransaction]
+
+
+class ExternalTransaction(StrictModel):
+    """A row from a source other than a statement, ready to store in the ledger."""
+
+    source: TransactionSource
+    source_ref: str
+    account_ref: str | None
+    posted_at: date
+    description: str
+    amount: Money
+    direction: TransactionDirection
+    category: str | None
+
+
+class StatementPdf(StrictModel):
+    """`is_locked` is true when the PDF still needs the bank password to open."""
+
+    content: bytes
+    filename: str
+    is_locked: bool

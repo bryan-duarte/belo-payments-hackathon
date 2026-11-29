@@ -24,6 +24,8 @@ Pasos:
 1. Llama a write_todos con tres pasos: Leer la cuenta, Revisar la cuenta, Preparar la orden.
 2. Llama a get_bill, después a check_bill y después a prepare_belo_order, de a una.
 3. Si una herramienta devuelve un error, llama a la herramienta indicada en next_tool.
+   Si quieres contexto de pagos anteriores al mismo destinatario, puedes llamar a
+   search_transaction_history con text igual al destinatario. No reemplaza a check_bill.
 4. Deja de llamar herramientas cuando un resultado tenga "final": true.
 
 Reglas estrictas:

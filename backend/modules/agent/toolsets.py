@@ -10,6 +10,7 @@ from core.logging_config import get_logger
 from modules.agent.bill_tools import BillOrderTools
 from modules.agent.dependencies import AgentRunDependencies
 from modules.agent.events import RunEventRecorder
+from modules.agent.history_tools import HistoryTools
 from modules.agent.mcp_tools import open_mcp_tools, tavily_endpoint, track_source_urls
 from modules.agent.profile_tools import profile_tool
 from modules.agent.research_tools import findings_tool
@@ -36,7 +37,7 @@ async def toolset_for(
     events: RunEventRecorder,
 ) -> AsyncIterator[Toolset]:
     """The tools of one run. Remote tools stay open until the run ends."""
-    profile = [profile_tool(state, deps)]
+    profile = [profile_tool(state, deps), *HistoryTools(state, deps).as_tools()]
     match purpose:
         case RunPurpose.CHAT:
             yield _toolset(BeloAgentTools(state, deps, events).as_tools() + profile)

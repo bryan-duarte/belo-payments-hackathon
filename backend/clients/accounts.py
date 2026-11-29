@@ -21,3 +21,6 @@ class AccountsClient:
 
     async def find_balance(self, owner_id: UUID, account_id: str) -> Money | None:
         return await self._service.find_balance(owner_id, account_id)
+
+    async def sync_belo_history(self, owner_id: UUID) -> int:
+        return await self._service.sync_belo_history(owner_id)

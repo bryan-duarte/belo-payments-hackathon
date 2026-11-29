@@ -174,6 +174,7 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Pdf-Locked"],
     )
     app.add_exception_handler(RequestValidationError, _reject_invalid_request)
     app.add_exception_handler(GuardrailRejectionError, _reject_unsafe_input)
