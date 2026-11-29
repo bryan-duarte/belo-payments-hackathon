@@ -2,45 +2,75 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   entryKey,
-  entryStatusLine,
-  KindIcon,
-  StatusPill,
+  TypeIcon,
+  TypeStatus,
 } from "@/components/calendar/EntryChip";
+import {
+  ENTRY_TYPE_LABELS,
+  entryType,
+  needsYou,
+  shortMoney,
+  sortEntries,
+  sumMoney,
+} from "@/components/calendar/entryTypes";
 import { entriesByDay } from "@/components/calendar/MonthGrid";
-import {
-  CARD_CLASS,
-  GHOST_BUTTON_CLASS,
-  PAGE_HEADING_CLASS,
-} from "@/components/console/styles";
+import { CARD_CLASS, GHOST_BUTTON_CLASS } from "@/components/console/styles";
 import { dayLabel } from "@/lib/calendarDates";
-import {
-  type CalendarEntry,
-  type CalendarItemStatus,
-  KIND_LABELS,
-} from "@/lib/calendarTypes";
+import type { CalendarEntry } from "@/lib/calendarTypes";
 
 const SKELETON_ROWS = ["first", "second", "third"];
 
-function uniqueItems(entries: CalendarEntry[], status?: CalendarItemStatus) {
-  const matching = status
-    ? entries.filter((entry) => entry.status === status)
-    : entries;
-  return new Set(matching.map((entry) => entry.item_id)).size;
+function uniqueItems(entries: CalendarEntry[]) {
+  return new Set(entries.map((entry) => entry.item_id)).size;
 }
 
-function Stat({ label, value }: { label: string; value: number | null }) {
+function Stat({
+  label,
+  value,
+  isUrgent = false,
+}: {
+  label: string;
+  value: string | number | null;
+  isUrgent?: boolean;
+}) {
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-cloud px-4 py-4 md:px-5">
-      <dt className="text-[13px] text-slate">{label}</dt>
-      <dd className="font-display font-semibold text-2xl text-inkstone leading-8 tabular-nums">
+    <div
+      className={`flex min-w-0 flex-col gap-1 rounded-2xl px-3.5 py-3 ${isUrgent ? "bg-violet-soft" : "bg-cloud"}`}
+    >
+      <dt className="text-[12px] text-slate leading-4">{label}</dt>
+      <dd
+        className={`truncate font-display font-semibold text-lg leading-7 tabular-nums ${isUrgent ? "text-violet" : "text-inkstone"}`}
+      >
         {value === null ? (
-          <span aria-hidden className="block h-8 w-10 rounded-md bg-mist" />
+          <span aria-hidden className="block h-7 w-10 rounded-md bg-mist" />
         ) : (
           value
         )}
       </dd>
     </div>
   );
+}
+
+function summary(entries: CalendarEntry[]) {
+  const toPay = sumMoney(
+    entries
+      .filter(
+        (entry) =>
+          entry.marker === "due" &&
+          entryType(entry) !== "done" &&
+          entry.amount !== null,
+      )
+      .map((entry) => entry.amount as NonNullable<CalendarEntry["amount"]>),
+  );
+  return {
+    toPay: toPay ? shortMoney(toPay) : "$0",
+    needs: uniqueItems(entries.filter(needsYou)),
+    scheduled: uniqueItems(
+      entries.filter(
+        (entry) => entry.marker === "planned" && entryType(entry) === "pay",
+      ),
+    ),
+  };
 }
 
 function AgendaSkeleton() {
@@ -114,14 +144,13 @@ export function Agenda({
   const days = [...entriesByDay(entries)].sort(([left], [right]) =>
     left.localeCompare(right),
   );
-  const count = (status?: CalendarItemStatus) =>
-    isLoading ? null : uniqueItems(entries, status);
+  const totals = isLoading ? null : summary(entries);
   return (
-    <section aria-label="Agenda" className="flex flex-col gap-8">
+    <section aria-label="Agenda" className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-2">
           <span className="eyebrow">{eyebrow}</span>
-          <h2 className={`${PAGE_HEADING_CLASS} first-letter:uppercase`}>
+          <h2 className="font-display font-semibold text-inkstone text-xl leading-7 tracking-[-0.01em] first-letter:uppercase">
             {title}
           </h2>
         </div>
@@ -135,10 +164,16 @@ export function Agenda({
           </button>
         )}
       </header>
-      <dl className="grid grid-cols-3 gap-3">
-        <Stat label="Elementos" value={count()} />
-        <Stat label="Listos para pagar" value={count("awaiting_payment")} />
-        <Stat label="Fallidos" value={count("failed")} />
+      <dl className="grid grid-cols-2 gap-2">
+        <div className="col-span-2 grid">
+          <Stat label="Por pagar" value={totals?.toPay ?? null} />
+        </div>
+        <Stat
+          label="Te necesitan"
+          value={totals?.needs ?? null}
+          isUrgent={(totals?.needs ?? 0) > 0}
+        />
+        <Stat label="Programados" value={totals?.scheduled ?? null} />
       </dl>
       {isLoading && <AgendaSkeleton />}
       {!isLoading && days.length === 0 && <EmptyAgenda />}
@@ -150,10 +185,9 @@ export function Agenda({
                 {dayLabel(day)}
               </h3>
               <ul className="flex flex-col">
-                {dayEntries.map((entry) => {
+                {sortEntries(dayEntries).map((entry) => {
                   const isSelected = entry.item_id === selectedItemId;
-                  const isPastRun =
-                    entry.marker === "run" && entry.run_id !== null;
+                  const type = entryType(entry);
                   return (
                     <li
                       key={entryKey(entry)}
@@ -165,19 +199,19 @@ export function Agenda({
                         onClick={() => onSelect(entry.item_id)}
                         className="-mx-3 flex min-h-16 w-[calc(100%+1.5rem)] items-center gap-3 rounded-[10px] px-3 py-3 text-left text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet aria-pressed:bg-violet-soft"
                       >
-                        <KindIcon kind={entry.kind} />
+                        <TypeIcon type={type} />
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="truncate font-medium text-inkstone">
-                            <span className="sr-only">
-                              {KIND_LABELS[entry.kind]}:{" "}
-                            </span>
                             {entry.title}
                           </span>
-                          <span className="truncate text-[13px] text-slate">
-                            {entryStatusLine(entry)}
+                          <span className="text-[13px] text-slate">
+                            {ENTRY_TYPE_LABELS[type]}
+                            {entry.amount
+                              ? ` · ${shortMoney(entry.amount)}`
+                              : ""}
                           </span>
                         </span>
-                        {!isPastRun && <StatusPill status={entry.status} />}
+                        <TypeStatus entry={entry} />
                       </button>
                     </li>
                   );

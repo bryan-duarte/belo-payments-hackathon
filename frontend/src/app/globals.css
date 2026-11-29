@@ -18,6 +18,18 @@
   --color-obsidian: #000000;
   /* Product data only (chart lines), never chrome. */
   --color-chart: #1aab8b;
+  /* Calendar item types (DESIGN.md "Calendar item types"). Data color for
+     calendar entries only, never chrome; violet stays "Te necesita". */
+  --color-due: #c2410c;
+  --color-due-soft: #fdeee6;
+  --color-pay: #0b7a60;
+  --color-pay-soft: #e2f4ee;
+  --color-charge: #9a5b00;
+  --color-charge-soft: #fbf0dc;
+  --color-offer: #a8307d;
+  --color-offer-soft: #f9e7f3;
+  --color-review: #4b5563;
+  --color-review-soft: #eef0f3;
 
   /* Older names, kept as aliases of the new values. */
   --color-canvas: #ffffff;

@@ -3,9 +3,11 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Agenda } from "@/components/calendar/Agenda";
+import { type EntryType, entryType } from "@/components/calendar/entryTypes";
 import { ItemPanel } from "@/components/calendar/ItemPanel";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import { NeedsYou } from "@/components/calendar/NeedsYou";
+import { TypeFilter } from "@/components/calendar/TypeFilter";
 import {
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
@@ -43,21 +45,6 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
   );
 }
 
-function Legend() {
-  return (
-    <ul className="flex gap-4 pt-1 text-[13px] text-slate">
-      <li className="flex items-center gap-1.5">
-        <i aria-hidden className="size-1.5 rounded-full bg-violet" />
-        Te necesita
-      </li>
-      <li className="flex items-center gap-1.5">
-        <i aria-hidden className="size-1.5 rounded-full bg-graphite" />
-        Planificado
-      </li>
-    </ul>
-  );
-}
-
 export function CalendarScreen() {
   const router = useRouter();
   const pathname = usePathname();
@@ -71,6 +58,16 @@ export function CalendarScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [focusDay, setFocusDay] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [hiddenTypes, setHiddenTypes] = useState<ReadonlySet<EntryType>>(
+    () => new Set(),
+  );
+  const toggleType = (type: EntryType) =>
+    setHiddenTypes((current) => {
+      const next = new Set(current);
+      if (next.has(type)) next.delete(type);
+      else next.add(type);
+      return next;
+    });
 
   const weeks = monthMatrix(year, monthIndex);
   const start = isoDay(weeks[0][0]);
@@ -119,7 +116,13 @@ export function CalendarScreen() {
   const monthStart = isoDay(new Date(year, monthIndex, 1));
   const monthEnd = isoDay(new Date(year, monthIndex + 1, 0));
   const agendaFrom = todayKey > monthStart ? todayKey : monthStart;
-  const allEntries = calendarWindow?.entries ?? [];
+  const loadedEntries = calendarWindow?.entries ?? [];
+  // Settled entries ("Pagado") follow their bill's filter: hiding "Vence"
+  // also hides bills that are already paid.
+  const allEntries = loadedEntries.filter((entry) => {
+    const type = entryType(entry);
+    return !hiddenTypes.has(type === "done" ? "due" : type);
+  });
   const agendaEntries = focusDay
     ? allEntries.filter((entry) => entry.on === focusDay)
     : allEntries.filter(
@@ -137,82 +140,77 @@ export function CalendarScreen() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[320px_minmax(0,1fr)]">
-      <aside
-        aria-label="Mes"
-        className="flex flex-col gap-6 border-mist border-b px-4 py-8 md:px-8 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-10"
-      >
-        <h1 className={PAGE_HEADING_CLASS}>Calendario</h1>
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
+    <div className="flex min-h-screen flex-col gap-5 px-4 py-8 md:px-8 lg:py-10">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h1 className={PAGE_HEADING_CLASS}>Calendario</h1>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Mes anterior"
+              onClick={() => moveMonth(-1)}
+              className={ICON_BUTTON_CLASS}
+            >
+              <Chevron direction="left" />
+            </button>
             <p
               aria-live="polite"
-              className="whitespace-nowrap font-display font-semibold text-base text-inkstone first-letter:uppercase"
+              className="min-w-[9.5rem] whitespace-nowrap text-center font-display font-semibold text-inkstone text-lg first-letter:uppercase"
             >
               {monthLabel(year, monthIndex)}
             </p>
-            <div className="-mr-2 flex items-center">
-              <button
-                type="button"
-                aria-label="Mes anterior"
-                onClick={() => moveMonth(-1)}
-                className={ICON_BUTTON_CLASS}
-              >
-                <Chevron direction="left" />
-              </button>
-              <button
-                type="button"
-                onClick={goToday}
-                className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 font-medium text-inkstone text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
-              >
-                Hoy
-              </button>
-              <button
-                type="button"
-                aria-label="Mes siguiente"
-                onClick={() => moveMonth(1)}
-                className={ICON_BUTTON_CLASS}
-              >
-                <Chevron direction="right" />
-              </button>
-            </div>
+            <button
+              type="button"
+              aria-label="Mes siguiente"
+              onClick={() => moveMonth(1)}
+              className={ICON_BUTTON_CLASS}
+            >
+              <Chevron direction="right" />
+            </button>
           </div>
+        </div>
+        <button type="button" onClick={goToday} className={GHOST_BUTTON_CLASS}>
+          Hoy
+        </button>
+      </header>
+      {loadError && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className={ERROR_CLASS}>
+            {loadError}
+          </p>
+          <button
+            type="button"
+            onClick={() => setRefreshKey((key) => key + 1)}
+            className={GHOST_BUTTON_CLASS}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+      <NeedsYou
+        entries={loadedEntries}
+        selectedItemId={selectedItemId}
+        onSelect={selectItem}
+      />
+      <TypeFilter hiddenTypes={hiddenTypes} onToggle={toggleType} />
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section aria-label="Mes" className="min-w-0">
           <MonthGrid
             weeks={weeks}
             monthIndex={monthIndex}
             entries={allEntries}
             today={todayKey}
             selectedDay={focusDay}
-            isLoading={isLoading}
-            onShowDay={showDay}
-          />
-          <Legend />
-        </div>
-        <div className="border-mist border-t pt-6">
-          <NeedsYou
-            entries={allEntries}
             selectedItemId={selectedItemId}
             isLoading={isLoading}
-            onSelect={selectItem}
+            onShowDay={showDay}
+            onSelectItem={selectItem}
           />
-        </div>
-      </aside>
-      <div className="flex min-w-0 flex-col gap-6 px-4 py-8 md:px-12 lg:py-10">
-        <div className="flex w-full max-w-[960px] flex-col gap-6">
-          {loadError && (
-            <div className="flex flex-wrap items-center gap-3">
-              <p role="alert" className={ERROR_CLASS}>
-                {loadError}
-              </p>
-              <button
-                type="button"
-                onClick={() => setRefreshKey((key) => key + 1)}
-                className={GHOST_BUTTON_CLASS}
-              >
-                Reintentar
-              </button>
-            </div>
-          )}
+        </section>
+        <aside
+          aria-label="Detalle"
+          className="flex min-w-0 flex-col gap-6 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto"
+        >
           {selectedItemId ? (
             <ItemPanel
               key={selectedItemId}
@@ -231,7 +229,7 @@ export function CalendarScreen() {
               onReset={focusDay ? () => setFocusDay(null) : null}
             />
           )}
-        </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,13 +1,10 @@
-import { KindIcon, needsYou } from "@/components/calendar/EntryChip";
+import { TypeIcon } from "@/components/calendar/EntryChip";
+import { needsYou, shortMoney } from "@/components/calendar/entryTypes";
 import { dayLabel } from "@/lib/calendarDates";
-import {
-  type CalendarEntry,
-  KIND_LABELS,
-  STATUS_LABELS,
-} from "@/lib/calendarTypes";
+import { type CalendarEntry, STATUS_LABELS } from "@/lib/calendarTypes";
 
 /** First entry per item that waits on the user (ready to pay or failed). */
-function urgentItems(entries: CalendarEntry[]): CalendarEntry[] {
+export function urgentItems(entries: CalendarEntry[]): CalendarEntry[] {
   const byItem = new Map<string, CalendarEntry>();
   for (const entry of [...entries].sort((left, right) =>
     left.on.localeCompare(right.on),
@@ -19,55 +16,47 @@ function urgentItems(entries: CalendarEntry[]): CalendarEntry[] {
   return [...byItem.values()];
 }
 
+/** Violet strip above the month: the only things that wait on the person. */
 export function NeedsYou({
   entries,
   selectedItemId,
-  isLoading,
   onSelect,
 }: {
   entries: CalendarEntry[];
   selectedItemId: string | null;
-  isLoading: boolean;
   onSelect: (itemId: string) => void;
 }) {
   const items = urgentItems(entries);
+  if (items.length === 0) return null;
   return (
     <section
       aria-labelledby="needs-you-heading"
-      className="flex flex-col gap-3"
+      className="flex flex-wrap items-center gap-2 rounded-2xl bg-violet-soft p-2 pl-4"
     >
-      <h2 id="needs-you-heading" className="eyebrow flex items-center gap-2">
-        Te necesita
-        {!isLoading && items.length > 0 && (
-          <span className="rounded-full bg-violet-soft px-1.5 text-[11px] text-violet tabular-nums tracking-normal">
-            {items.length}
-          </span>
-        )}
+      <h2
+        id="needs-you-heading"
+        className="mr-1 font-semibold text-sm text-violet"
+      >
+        {items.length === 1
+          ? "1 cosa te necesita"
+          : `${items.length} cosas te necesitan`}
       </h2>
-      {isLoading && (
-        <span aria-hidden className="h-12 rounded-[10px] bg-cloud" />
-      )}
-      {!isLoading && items.length === 0 && (
-        <p className="text-slate text-sm">Nada te espera en estas semanas.</p>
-      )}
-      <ul className="-mx-2 flex flex-col gap-0.5">
+      <ul className="flex min-w-0 flex-wrap gap-1.5">
         {items.map((entry) => (
-          <li key={entry.item_id}>
+          <li key={entry.item_id} className="min-w-0">
             <button
               type="button"
               aria-pressed={entry.item_id === selectedItemId}
               onClick={() => onSelect(entry.item_id)}
-              className="flex min-h-12 w-full items-center gap-3 rounded-[10px] p-2 text-left text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet aria-pressed:bg-violet-soft"
+              className="flex min-h-9 max-w-full items-center gap-2 rounded-full bg-porcelain py-1 pr-3.5 pl-1 text-left text-[13px] transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet aria-pressed:ring-2 aria-pressed:ring-violet"
             >
-              <KindIcon kind={entry.kind} />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-medium text-inkstone">
-                  <span className="sr-only">{KIND_LABELS[entry.kind]}: </span>
-                  {entry.title}
-                </span>
-                <span className="truncate text-[13px] text-slate">
-                  {dayLabel(entry.on)} · {STATUS_LABELS[entry.status]}
-                </span>
+              <TypeIcon type="need" size="sm" />
+              <span className="min-w-0 truncate font-medium text-inkstone">
+                {entry.title}
+              </span>
+              <span className="shrink-0 text-slate">
+                {STATUS_LABELS[entry.status]} · {dayLabel(entry.on)}
+                {entry.amount ? ` · ${shortMoney(entry.amount)}` : ""}
               </span>
             </button>
           </li>
