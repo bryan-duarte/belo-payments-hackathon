@@ -128,7 +128,13 @@ export default function GmailCallbackPage() {
   return (
     <div className="flex min-h-screen flex-col bg-porcelain">
       <header className="mx-auto flex h-16 w-full max-w-[calc(24rem+2.5rem)] items-center px-5">
-        <Wordmark className="text-inkstone" />
+        <Link
+          href="/"
+          aria-label="Ir al inicio de Kalendium"
+          className="flex shrink-0 items-center rounded-md text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+        >
+          <Wordmark />
+        </Link>
       </header>
       <main className="flex flex-1 items-center justify-center px-5 py-10">
         <div className={`${CARD_CLASS} w-full max-w-sm`}>

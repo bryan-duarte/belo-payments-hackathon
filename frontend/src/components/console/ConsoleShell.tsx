@@ -327,6 +327,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/calendar"
+            aria-label="Ir al inicio de la consola (Calendario)"
             className="px-3 focus-visible:outline-2 focus-visible:outline-violet"
           >
             <Wordmark />

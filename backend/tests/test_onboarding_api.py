@@ -98,6 +98,8 @@ async def test_two_followers_see_the_same_progress_lines(rig: OnboardingRig) -> 
     assert [message.seq for message in first] == [message.seq for message in second]
     progress = [message.text for message in first if message.kind == "progress"]
     assert progress.count("BCI: movimientos leídos") == 2
+    read_data = [message.data for message in first if message.text == "BCI: movimientos leídos"]
+    assert read_data == [{"event": "status", "bank": "BCI", "status": "extracted"}] * 2
     assert len({message.seq for message in first}) == len(first)
 
 

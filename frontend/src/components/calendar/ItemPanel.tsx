@@ -27,6 +27,7 @@ import {
   type Offer,
 } from "@/lib/calendarTypes";
 import { formatMoney, formatTimestamp } from "@/lib/format";
+import { useCurrentPath, withFrom } from "@/lib/navigation";
 import type { RunView } from "@/lib/types";
 
 const FREQUENCY_DAYS = [7, 14, 30];
@@ -61,6 +62,7 @@ function dateLine(item: CalendarItem): string | null {
 }
 
 function RunHistory({ runs }: { runs: RunView[] | null }) {
+  const from = useCurrentPath();
   if (runs === null) {
     return <span aria-hidden className="h-14 rounded-[10px] bg-cloud" />;
   }
@@ -74,7 +76,7 @@ function RunHistory({ runs }: { runs: RunView[] | null }) {
       {runs.map((run) => (
         <li key={run.id} className="border-mist border-t first:border-t-0">
           <Link
-            href={`/inbox?item=${run.id}`}
+            href={withFrom(`/inbox?item=${run.id}`, from)}
             className="-mx-3 flex min-h-14 items-center justify-between gap-4 rounded-[10px] px-3 py-3 text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet"
           >
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -172,6 +174,7 @@ export function ItemPanel({
   onChanged: () => void;
 }) {
   const router = useRouter();
+  const from = useCurrentPath();
   const [item, setItem] = useState<CalendarItem | null>(null);
   const [runs, setRuns] = useState<RunView[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -218,7 +221,7 @@ export function ItemPanel({
     isRunStarting.current = true;
     try {
       const started = await act(() => api.runCalendarItem(itemId));
-      if (started) router.push(`/inbox?item=${started.run_id}`);
+      if (started) router.push(withFrom(`/inbox?item=${started.run_id}`, from));
     } finally {
       isRunStarting.current = false;
     }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type SubmitEvent, useCallback, useEffect, useState } from "react";
-import { BackButton } from "@/components/console/BackButton";
+import { BackTrail } from "@/components/console/BackTrail";
 import {
   CARD_CLASS,
   ERROR_CLASS,
@@ -42,6 +42,7 @@ import type {
   StatementUploadReceipt,
   StatementView,
 } from "@/lib/ledgerTypes";
+import { useBackTarget } from "@/lib/navigation";
 import type { UploadOptions } from "@/lib/onboardingTypes";
 
 const PASSWORD_MAX_LENGTH = 128;
@@ -457,6 +458,10 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 function StatementDetailView({ statementId }: { statementId: string }) {
+  const origin = useBackTarget();
+  const parentHref = origin?.href ?? "/statements";
+  const parentLabel =
+    origin?.section === "transactions" ? "Movimientos" : "Cartolas";
   const [detail, setDetail] = useState<StatementDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pdfNote, setPdfNote] = useState<string | null>(null);
@@ -496,7 +501,11 @@ function StatementDetailView({ statementId }: { statementId: string }) {
   if (loadError) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <BackButton href="/statements" label="Cartolas" />
+        <BackTrail
+          parentHref={parentHref}
+          parentLabel={parentLabel}
+          current={null}
+        />
         <p role="alert" className={ERROR_CLASS}>
           {loadError}
         </p>
@@ -510,7 +519,11 @@ function StatementDetailView({ statementId }: { statementId: string }) {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
-        <BackButton href="/statements" label="Cartolas" />
+        <BackTrail
+          parentHref={parentHref}
+          parentLabel={parentLabel}
+          current={statement ? statementTitle(statement) : null}
+        />
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className={PAGE_HEADING_CLASS}>

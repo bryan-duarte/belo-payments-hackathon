@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Agenda } from "@/components/calendar/Agenda";
 import { type EntryType, entryType } from "@/components/calendar/entryTypes";
 import { ItemPanel } from "@/components/calendar/ItemPanel";
@@ -94,23 +94,50 @@ export function CalendarScreen() {
   }, [start, end, refreshKey]);
 
   const navigate = useCallback(
-    (month: string, itemId: string | null) => {
+    (month: string, itemId: string | null, mode: "push" | "replace") => {
       const query = new URLSearchParams({ month });
       if (itemId) query.set("item", itemId);
-      router.replace(`${pathname}?${query}`, { scroll: false });
+      router[mode](`${pathname}?${query}`, { scroll: false });
     },
     [router, pathname],
   );
 
+  // True while the open item was opened with a new history entry, so closing it steps back
+  // and the browser or phone back gesture closes the item instead of leaving Calendario.
+  const wasPushedRef = useRef(false);
   const currentMonth = monthKey(year, monthIndex);
-  const selectItem = (itemId: string | null) => navigate(currentMonth, itemId);
+  const selectItem = (itemId: string | null) => {
+    if (itemId === null) {
+      if (wasPushedRef.current) {
+        wasPushedRef.current = false;
+        router.back();
+      } else {
+        navigate(currentMonth, null, "replace");
+      }
+      return;
+    }
+    if (selectedItemId) {
+      navigate(currentMonth, itemId, "replace");
+    } else {
+      wasPushedRef.current = true;
+      navigate(currentMonth, itemId, "push");
+    }
+  };
   const moveMonth = (delta: number) => {
     setFocusDay(null);
-    navigate(monthKey(...addMonths(year, monthIndex, delta)), selectedItemId);
+    navigate(
+      monthKey(...addMonths(year, monthIndex, delta)),
+      selectedItemId,
+      "replace",
+    );
   };
   const goToday = () => {
     setFocusDay(null);
-    navigate(monthKey(today.getFullYear(), today.getMonth()), selectedItemId);
+    navigate(
+      monthKey(today.getFullYear(), today.getMonth()),
+      selectedItemId,
+      "replace",
+    );
   };
 
   const monthStart = isoDay(new Date(year, monthIndex, 1));

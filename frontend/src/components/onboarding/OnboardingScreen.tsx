@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { ERROR_CLASS } from "@/components/console/styles";
@@ -12,8 +13,13 @@ import {
   type StepPosition,
   stepPosition,
 } from "@/components/onboarding/OnboardingSteps";
-import { api } from "@/lib/api";
+import {
+  StatementProgressGroup,
+  statementEvent,
+} from "@/components/onboarding/StatementProgress";
+import { api, signOut } from "@/lib/api";
 import type {
+  OnboardingMessage as Message,
   OnboardingStatus,
   OnboardingStep,
   OnboardingView,
@@ -21,6 +27,31 @@ import type {
 import { useOnboardingStream } from "@/lib/useOnboardingStream";
 
 const LOAD_ERROR = "No pude cargar tu configuración. Recarga la página.";
+
+type ConversationBlock =
+  | { kind: "message"; message: Message }
+  | { kind: "statements"; messages: Message[] };
+
+/** Runs of two or more statement progress lines become one summary block. */
+function conversationBlocks(messages: Message[]): ConversationBlock[] {
+  const blocks: ConversationBlock[] = [];
+  let run: Message[] = [];
+  const flush = () => {
+    if (run.length > 1) blocks.push({ kind: "statements", messages: run });
+    else for (const message of run) blocks.push({ kind: "message", message });
+    run = [];
+  };
+  for (const message of messages) {
+    if (statementEvent(message)) {
+      run.push(message);
+      continue;
+    }
+    flush();
+    blocks.push({ kind: "message", message });
+  }
+  flush();
+  return blocks;
+}
 
 type Progress = { step: OnboardingStep; status: OnboardingStatus };
 type StepTone = "done" | "current" | "next";
@@ -217,9 +248,22 @@ export function OnboardingScreen() {
 
   return (
     <div className="flex min-h-screen flex-col bg-porcelain">
-      {/* Onboarding is the only way into the demo, so the header offers no exit. */}
-      <header className="mx-auto flex h-16 w-full max-w-[1080px] items-center px-5 md:px-10">
-        <Wordmark className="shrink-0 text-inkstone" />
+      {/* Progress is saved on the server, so leaving and signing in again resumes here. */}
+      <header className="mx-auto flex h-16 w-full max-w-[1080px] items-center justify-between gap-4 px-5 md:px-10">
+        <Link
+          href="/"
+          aria-label="Ir al inicio de Kalendium"
+          className="flex shrink-0 items-center rounded-md text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+        >
+          <Wordmark />
+        </Link>
+        <button
+          type="button"
+          onClick={signOut}
+          className="inline-flex min-h-10 items-center rounded-full px-3 text-slate text-sm transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet"
+        >
+          Cerrar sesión
+        </button>
       </header>
       <div className="mx-auto grid w-full max-w-[1080px] flex-1 items-start gap-16 px-5 pt-6 pb-16 md:px-10 lg:grid-cols-[260px_minmax(0,640px)] lg:justify-between lg:pt-10">
         <StepRail position={position} />
@@ -237,14 +281,21 @@ export function OnboardingScreen() {
             aria-label="Conversación con el agente"
             className="flex flex-col gap-6"
           >
-            {messages.map((message) => (
-              <OnboardingMessage
-                key={message.seq}
-                message={message}
-                isActiveForm={message.seq === activeFormSeq}
-                onView={applyView}
-              />
-            ))}
+            {conversationBlocks(messages).map((block) =>
+              block.kind === "statements" ? (
+                <StatementProgressGroup
+                  key={block.messages[0].seq}
+                  messages={block.messages}
+                />
+              ) : (
+                <OnboardingMessage
+                  key={block.message.seq}
+                  message={block.message}
+                  isActiveForm={block.message.seq === activeFormSeq}
+                  onView={applyView}
+                />
+              ),
+            )}
           </section>
           {streamError && (
             <p className="text-slate text-xs sm:pl-10">{streamError}</p>
