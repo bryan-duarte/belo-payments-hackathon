@@ -4,6 +4,7 @@ import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PendingOperation } from "@/components/approvals/PendingOperation";
+import { BackButton } from "@/components/console/BackButton";
 import { ERROR_CLASS, PAGE_HEADING_CLASS } from "@/components/console/styles";
 import { AskAgent } from "@/components/inbox/AskAgent";
 import {
@@ -19,6 +20,7 @@ import { ScanNow } from "@/components/inbox/ScanNow";
 import { SuggestionThread } from "@/components/inbox/SuggestionThread";
 import { api } from "@/lib/api";
 import { formatRelative } from "@/lib/format";
+import { useBackTarget } from "@/lib/navigation";
 import type {
   AccountBalance,
   CurrentUser,
@@ -330,12 +332,31 @@ export function InboxScreen() {
       .catch(() => setUser(null));
   }, []);
 
+  const origin = useBackTarget();
+  // True while the open thread was opened with a new history entry, so closing it can step
+  // back and the browser or phone back gesture closes the thread instead of leaving Bandeja.
+  const wasPushedRef = useRef(false);
+
   const select = useCallback(
     (itemId: string | null) => {
-      const query = itemId ? `?item=${itemId}` : "";
-      router.replace(`${pathname}${query}`, { scroll: false });
+      if (itemId === null) {
+        if (wasPushedRef.current) {
+          wasPushedRef.current = false;
+          router.back();
+        } else {
+          router.replace(pathname, { scroll: false });
+        }
+        return;
+      }
+      const href = `${pathname}?item=${itemId}`;
+      if (selectedId) {
+        router.replace(href, { scroll: false });
+      } else {
+        wasPushedRef.current = true;
+        router.push(href, { scroll: false });
+      }
     },
-    [router, pathname],
+    [router, pathname, selectedId],
   );
 
   const visibleItems = (view?.items ?? []).filter(FILTER_TESTS[filter]);
@@ -416,17 +437,27 @@ export function InboxScreen() {
             aria-label={`Hilo: ${selectedItem.title}`}
             className="fixed inset-0 z-40 flex flex-col bg-porcelain outline-none md:absolute md:inset-y-0 md:right-0 md:left-auto md:w-full md:max-w-[600px] md:shadow-float"
           >
-            <div className="flex min-h-14 items-center gap-3 border-mist border-b px-5 py-2 md:px-8">
-              <DrawerPill item={selectedItem} />
-              <span className="min-w-0 truncate text-smoke text-xs">
-                {KIND_LABELS[selectedItem.kind]} ·{" "}
-                {formatRelative(selectedItem.at)}
+            <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-mist border-b px-5 py-2 md:px-8">
+              {origin ? (
+                <BackButton href={origin.href} label={origin.label} />
+              ) : (
+                <BackButton
+                  label="Volver a la bandeja"
+                  onClick={() => select(null)}
+                />
+              )}
+              <span className="flex min-w-0 items-center gap-3">
+                <DrawerPill item={selectedItem} />
+                <span className="min-w-0 truncate text-smoke text-xs">
+                  {KIND_LABELS[selectedItem.kind]} ·{" "}
+                  {formatRelative(selectedItem.at)}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={() => select(null)}
                 aria-label="Cerrar hilo"
-                className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full text-graphite transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-violet"
+                className="ml-auto hidden size-10 shrink-0 items-center md:flex justify-center rounded-full text-graphite transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-violet"
               >
                 <svg
                   aria-hidden="true"

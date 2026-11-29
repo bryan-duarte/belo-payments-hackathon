@@ -86,8 +86,8 @@ class StepContext:
     async def ask(self, form: BaseModel, text: str | None = None) -> None:
         await self.post("agent", "form", text=text, form=form)
 
-    async def progress(self, text: str) -> None:
-        await self.post("system", "progress", text=text)
+    async def progress(self, text: str, data: dict[str, object] | None = None) -> None:
+        await self.post("system", "progress", text=text, data=data)
 
     async def echo(self, text: str) -> None:
         await self.post("user", "text", text=text)
@@ -148,14 +148,18 @@ class StepHandlers:
             emails = await ctx.deps.statements.discover(
                 ctx.owner_id, bank.slug, ctx.deps.statement_months
             )
-            await ctx.progress(templates.found_progress(bank.display_name, len(emails)))
+            await ctx.progress(
+                templates.found_progress(bank.display_name, len(emails)),
+                templates.found_data(bank.display_name, len(emails)),
+            )
             registered = await ctx.deps.statements.register(ctx.owner_id, emails)
             statement_ids.extend(view.id for view in registered)
 
         async def on_progress(event: StatementProgress) -> None:
-            line = templates.status_progress(ctx.bank_name(event.bank_slug), event.status)
+            bank_name = ctx.bank_name(event.bank_slug)
+            line = templates.status_progress(bank_name, event.status)
             if line is not None:
-                await ctx.progress(line)
+                await ctx.progress(line, templates.status_data(bank_name, event.status))
 
         await ctx.deps.statements.ingest(ctx.owner_id, statement_ids, on_progress)
         return await self.after_ingest(ctx)
@@ -175,11 +179,14 @@ class StepHandlers:
             )
         except Exception as error:
             logger.warning("onboarding_upload_failed", owner_id=str(ctx.owner_id), error=error)
-            await ctx.progress(templates.file_failed_progress(upload.filename))
+            await ctx.progress(
+                templates.file_failed_progress(upload.filename),
+                templates.file_failed_data(bank.display_name, upload.filename),
+            )
             return
         line = templates.status_progress(bank.display_name, view.status)
         if line is not None:
-            await ctx.progress(line)
+            await ctx.progress(line, templates.status_data(bank.display_name, view.status))
 
     async def password_given(
         self, ctx: StepContext, form: PasswordForm, password: SecretStr
@@ -189,7 +196,10 @@ class StepHandlers:
             await ctx.say(OnboardingStep.PASSWORDS, {"bank": form.bank_name, "wrong": True})
             await ctx.ask(form)
             return OnboardingStep.PASSWORDS
-        await ctx.progress(templates.password_ok_progress(form.bank_name))
+        await ctx.progress(
+            templates.password_ok_progress(form.bank_name),
+            templates.password_ok_data(form.bank_name),
+        )
         return await self.after_ingest(ctx)
 
     async def password_skipped(self, ctx: StepContext, form: PasswordForm) -> OnboardingStep:

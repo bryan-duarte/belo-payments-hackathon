@@ -9,6 +9,7 @@ import {
   signedAmount,
 } from "@/components/ledger/ledger";
 import type { LedgerTransaction } from "@/lib/ledgerTypes";
+import { withFrom } from "@/lib/navigation";
 
 // The outer cells drop their side padding so the first and last columns
 // share the left and right edges of the page header and filters.
@@ -91,7 +92,10 @@ function Row({
             </span>
             {row.statement_id ? (
               <Link
-                href={`/statements?id=${row.statement_id}`}
+                href={withFrom(
+                  `/statements?id=${row.statement_id}`,
+                  "/transactions",
+                )}
                 className={LINK_CLASS}
                 title="Ver la cartola de este movimiento"
               >

@@ -80,6 +80,25 @@ def password_ok_progress(bank_name: str) -> str:
     return f"{bank_name}: clave correcta"
 
 
+# Structured twins of the progress lines, so the console can group them per bank.
+
+
+def found_data(bank_name: str, count: int) -> dict[str, object]:
+    return {"event": "found", "bank": bank_name, "count": count}
+
+
+def status_data(bank_name: str, status: StatementStatus) -> dict[str, object]:
+    return {"event": "status", "bank": bank_name, "status": status.value}
+
+
+def file_failed_data(bank_name: str, filename: str) -> dict[str, object]:
+    return {"event": "file_failed", "bank": bank_name, "file": filename}
+
+
+def password_ok_data(bank_name: str) -> dict[str, object]:
+    return {"event": "password_ok", "bank": bank_name}
+
+
 def banks_echo(bank_names: list[str]) -> str:
     return ", ".join(bank_names)
 

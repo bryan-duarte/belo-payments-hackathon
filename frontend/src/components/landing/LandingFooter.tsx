@@ -41,7 +41,13 @@ export function LandingFooter() {
       <div className={`${CONTAINER_CLASS} py-14 lg:py-16`}>
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div className="max-w-[300px]">
-            <Wordmark tone="dark" />
+            <Link
+              href="/"
+              aria-label="Ir al inicio de Kalendium"
+              className="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <Wordmark tone="dark" />
+            </Link>
             <p className="mt-4 text-ash text-sm leading-[1.6]">
               Un agente que planifica y paga tus cuentas desde tu cuenta Belo,
               dentro de los límites que tú defines.

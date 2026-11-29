@@ -1,4 +1,5 @@
 import { formatAmount } from "@/lib/format";
+import { withFrom } from "@/lib/navigation";
 import type { AuditRecord } from "@/lib/types";
 
 // Status pill tones follow the DESIGN.md console status table.
@@ -80,7 +81,7 @@ export function recordAmount(record: AuditRecord): string | null {
 // Every agent run is listed in the inbox under its run id, so records tied to a run can open there.
 export function inboxHref(record: AuditRecord): string | null {
   const runId = payloadText(record, "run_id");
-  return runId ? `/inbox?item=${runId}` : null;
+  return runId ? withFrom(`/inbox?item=${runId}`, "/history") : null;
 }
 
 function csvCell(value: string): string {
