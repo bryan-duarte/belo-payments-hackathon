@@ -21,7 +21,7 @@ encuentra ofertas y prepara cada pago en Belo, siempre dentro de las reglas que 
 
 <br>
 
-<img alt="Calendario de Kalendium con pagos, cobros automáticos y ofertas" src="docs/images/screens/05-calendar.png" width="100%">
+<img alt="Landing de Kalendium" src="docs/images/screens/01-landing.png" width="100%">
 
 </div>
 
@@ -50,9 +50,9 @@ La idea es simple: tus cuentas llegan por correo o por WhatsApp, tus cartolas cu
   </tr>
 </table>
 
-- **Multi país y multi banco.** Selector con bancos y billeteras digitales de más de 20 países de Latinoamérica, con Chile primero. Hasta **5 bancos** y **24 cartolas** por usuario.
+- **Multi país y multi banco.** Selector con bancos, tarjetas y billeteras digitales de más de 20 países, con Chile primero. Las cartolas pueden venir de hasta **5 bancos**, con un máximo de **24 archivos**.
 - **Búsqueda de cartolas en Gmail.** Vía Composio, busca estados de cuenta de los últimos **12 meses** sin importar el banco, y descarga los PDF adjuntos.
-- **Pistas de contraseña.** Muchos bancos protegen sus PDF con clave. Kalendium lee el correo del banco y te muestra la pista ("los primeros 8 dígitos de tu RUT", etc.) antes de pedírtela.
+- **Pistas de contraseña.** Muchos bancos protegen sus PDF con clave. Kalendium lee el correo del banco y te muestra la pista (por ejemplo, "los primeros dígitos de tu RUT") antes de pedírtela.
 - **Narrador en vivo.** Un agente narra cada paso mientras procesa: cartolas encontradas, movimientos extraídos, cosas aprendidas y el plan del mes.
 
 ### Calendario financiero
@@ -80,12 +80,7 @@ Vista mensual amplia con panel por día y seis tipos de entrada: **Te necesita**
 - **Agentes programados.** Un asesor diario detecta cobros duplicados, cargos no reconocidos, suscripciones y próximos vencimientos. Las investigaciones de descuentos buscan en la web (Tavily) y los resultados con promociones quedan en el filtro **Con ofertas**.
 - **Aprobaciones y reglas.** Montos máximos, comercios y monedas que se aprueban solos; todo lo demás espera tu visto bueno, con las señales de riesgo a la vista.
 
-<table>
-  <tr>
-    <td width="50%"><img alt="Reglas del agente" src="docs/images/screens/12-reglas.png"></td>
-    <td width="50%"><img alt="Aprobaciones pendientes" src="docs/images/screens/17-aprobaciones.png"></td>
-  </tr>
-</table>
+<img alt="Reglas del agente: límites por moneda, por contraparte y puntaje de riesgo" src="docs/images/screens/12-reglas.png" width="100%">
 
 ### Memoria y datos
 
@@ -116,7 +111,12 @@ Vista mensual amplia con panel por día y seis tipos de entrada: **Te necesita**
 
 ### Modo demo
 
-<img alt="Panel Modo demo" src="docs/images/screens/15-modo-demo-panel.png" width="100%">
+<table>
+  <tr>
+    <td width="50%"><img alt="Login con el botón de datos de demostración" src="docs/images/screens/02-login-demo.png"></td>
+    <td width="50%"><img alt="Panel Modo demo sobre el calendario" src="docs/images/screens/15-modo-demo-panel.png"></td>
+  </tr>
+</table>
 
 El botón **"Probar con datos de demostración"** del login crea una cuenta nueva y aislada para una persona ficticia, con cartolas de BCI, CMR y Banco Falabella de seis meses. Durante la demo, el panel flotante **Modo demo** dispara eventos reales: llega una cuenta por Gmail, una boleta por WhatsApp o un análisis del asesor, y todo corre por el mismo pipeline que una cuenta real.
 
