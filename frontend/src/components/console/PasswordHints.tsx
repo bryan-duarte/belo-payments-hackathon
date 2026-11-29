@@ -21,7 +21,7 @@ export function PasswordHints({ bankName, hints, compact = false }: Props) {
 
   return (
     <div
-      className={`flex flex-col gap-3 rounded-xl bg-cloud ${compact ? "px-3 py-2.5" : "px-4 py-3"}`}
+      className={`flex flex-col gap-3 ${compact ? "border-mist border-t pt-3" : "rounded-xl bg-cloud px-4 py-3"}`}
     >
       <p className="eyebrow">
         {several
