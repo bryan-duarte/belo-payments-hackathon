@@ -127,15 +127,18 @@ def _service(
     )
 
 
-async def _registered_owner(whatsapp: WhatsAppGatewayService) -> tuple[UUID, str]:
+async def _registered_owner(pools: Pools) -> tuple[UUID, str]:
+    """A phone that already finished its activation, saved without calling Kapso."""
+    repository = WhatsAppPhonesRepository(pools.product.sessionmaker)
     owner_id, phone = uuid4(), _fresh_phone()
-    await whatsapp.register(owner_id, phone)
+    await repository.register(owner_id, phone)
+    await repository.mark_active(owner_id)
     return owner_id, phone
 
 
 async def test_signed_document_routes_to_the_registered_owner(pools: Pools) -> None:
     whatsapp = _service(pools)
-    owner_id, phone = await _registered_owner(whatsapp)
+    owner_id, phone = await _registered_owner(pools)
 
     routed = await whatsapp.parse_webhook(*_signed(_document_payload(phone)))
 
@@ -150,7 +153,7 @@ async def test_signed_document_routes_to_the_registered_owner(pools: Pools) -> N
 
 async def test_batched_delivery_returns_each_document(pools: Pools) -> None:
     whatsapp = _service(pools, httpx.MockTransport(_KapsoMessagesServer()))
-    _, phone = await _registered_owner(whatsapp)
+    _, phone = await _registered_owner(pools)
     batch = {"data": [_document_payload(phone), _text_payload(phone), _document_payload(phone)]}
 
     routed = await whatsapp.parse_webhook(*_signed(batch))
@@ -174,7 +177,7 @@ async def test_text_message_or_unknown_sender_returns_nothing(
     pools: Pools, is_sender_registered: bool
 ) -> None:
     whatsapp = _service(pools, httpx.MockTransport(_KapsoMessagesServer()))
-    _, phone = await _registered_owner(whatsapp)
+    _, phone = await _registered_owner(pools)
     payload = _text_payload(phone) if is_sender_registered else _document_payload(_fresh_phone())
 
     assert await whatsapp.parse_webhook(*_signed(payload)) == []
@@ -186,7 +189,7 @@ async def test_a_linked_phone_sending_an_image_or_text_is_asked_for_a_pdf(
 ) -> None:
     kapso_server = _KapsoMessagesServer()
     whatsapp = _service(pools, httpx.MockTransport(kapso_server))
-    _, phone = await _registered_owner(whatsapp)
+    _, phone = await _registered_owner(pools)
 
     routed = await whatsapp.parse_webhook(*_signed(unsupported_payload(phone)))
 
@@ -219,7 +222,7 @@ async def test_an_unknown_phone_sending_text_gets_no_reply(pools: Pools) -> None
 async def test_a_failed_reply_still_routes_the_rest_of_the_batch(pools: Pools) -> None:
     kapso_server = _KapsoMessagesServer(status_code=500)
     whatsapp = _service(pools, httpx.MockTransport(kapso_server))
-    _, phone = await _registered_owner(whatsapp)
+    _, phone = await _registered_owner(pools)
     batch = {"data": [_image_payload(phone), _document_payload(phone)]}
 
     routed = await whatsapp.parse_webhook(*_signed(batch))
@@ -230,7 +233,7 @@ async def test_a_failed_reply_still_routes_the_rest_of_the_batch(pools: Pools) -
 
 async def test_other_number_and_non_pdf_documents_are_ignored(pools: Pools) -> None:
     whatsapp = _service(pools)
-    _, phone = await _registered_owner(whatsapp)
+    _, phone = await _registered_owner(pools)
     other_number = _document_payload(phone)
     other_number["phone_number_id"] = "someone-else"
     spreadsheet = _document_payload(phone)
@@ -242,7 +245,7 @@ async def test_other_number_and_non_pdf_documents_are_ignored(pools: Pools) -> N
 
 async def test_download_resolves_the_media_id(pools: Pools) -> None:
     whatsapp = _service(pools, httpx.MockTransport(_media_server))
-    _, phone = await _registered_owner(whatsapp)
+    _, phone = await _registered_owner(pools)
     [(_, document)] = await whatsapp.parse_webhook(*_signed(_document_payload(phone)))
 
     assert await whatsapp.download_document(document) == PDF_BYTES
@@ -274,3 +277,15 @@ async def test_download_rejects_large_insecure_or_non_pdf_media(
 
     with pytest.raises(KapsoMediaError):
         await whatsapp.download_document(document)
+
+
+async def test_the_first_message_from_a_pending_phone_activates_it(pools: Pools) -> None:
+    whatsapp = _service(pools, httpx.MockTransport(_KapsoMessagesServer(status_code=503)))
+    owner_id, phone = uuid4(), _fresh_phone()
+    await WhatsAppPhonesRepository(pools.product.sessionmaker).register(owner_id, phone)
+
+    routed = await whatsapp.parse_webhook(*_signed(_document_payload(phone)))
+    state = await whatsapp.state(owner_id)
+
+    assert [routed_owner for routed_owner, _ in routed] == [owner_id]
+    assert state.status == "active"

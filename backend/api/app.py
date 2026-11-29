@@ -50,8 +50,12 @@ from modules.statements.errors import (
 )
 from modules.webhooks.errors import InvalidWebhookUrlError, WebhookNotFoundError
 from modules.whatsapp_gateway.errors import (
+    KapsoPlatformError,
+    WhatsAppBusinessUnavailableError,
+    WhatsAppNotRegisteredError,
     WhatsAppPhoneInvalidError,
     WhatsAppPhoneTakenError,
+    WhatsAppSetupMismatchError,
     WhatsAppSignatureError,
 )
 
@@ -90,6 +94,19 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
         "el teléfono está registrado por otro usuario",
     ),
     WhatsAppSignatureError: (status.HTTP_401_UNAUTHORIZED, "firma del webhook inválida"),
+    WhatsAppNotRegisteredError: (status.HTTP_404_NOT_FOUND, "primero registra tu WhatsApp"),
+    WhatsAppBusinessUnavailableError: (
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        "conectar un número propio no está disponible todavía",
+    ),
+    WhatsAppSetupMismatchError: (
+        status.HTTP_409_CONFLICT,
+        "ese número no corresponde a tu conexión, vuelve a intentarlo",
+    ),
+    KapsoPlatformError: (
+        status.HTTP_502_BAD_GATEWAY,
+        "WhatsApp no está disponible, intenta de nuevo",
+    ),
     GmailNotConnectedError: (status.HTTP_404_NOT_FOUND, "no encontramos la conexión con Gmail"),
     GmailAlreadyConnectedError: (status.HTTP_409_CONFLICT, "Gmail ya está conectado"),
     GmailProviderError: (status.HTTP_502_BAD_GATEWAY, "Gmail no está disponible, intenta de nuevo"),

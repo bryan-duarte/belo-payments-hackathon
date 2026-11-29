@@ -315,6 +315,7 @@ async def build_clients(
             WhatsAppPhonesRepository(pools.product.sessionmaker),
             settings.kapso,
             settings.onboarding.max_pdf_bytes,
+            console_url=settings.belo.console_url,
         )
     )
     onboarding = OnboardingClient(
@@ -340,6 +341,7 @@ async def build_clients(
             WhatsAppPhonesRepository(pools.product.sessionmaker),
             settings.kapso,
             settings.onboarding.max_pdf_bytes,
+            console_url=settings.belo.console_url,
         )
     )
     bill_intake = BillIntakeClient(

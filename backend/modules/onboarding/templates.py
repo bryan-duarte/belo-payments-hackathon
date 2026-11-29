@@ -60,7 +60,8 @@ def render(step: OnboardingStep, facts: dict[str, object]) -> str:
         case OnboardingStep.PLAN if facts.get("whatsapp"):
             return (
                 f"Armé tu calendario con {facts.get('count', 0)} eventos. "
-                "Si quieres, deja tu WhatsApp para mandarme estados de cuenta por ahí."
+                "Si quieres, conecta tu WhatsApp: me mandas boletas y estados de cuenta en PDF "
+                "y yo los leo por ti."
             )
         case OnboardingStep.PLAN:
             return f"Armé tu calendario con {facts.get('count', 0)} eventos."
