@@ -15,6 +15,7 @@ from contracts.financial_memory import (
 from modules.financial_memory.interpret import Interpreter, scrub_numerals
 from modules.financial_memory.normalize import build_txns
 from modules.financial_memory.reconcile import reconcile
+from modules.financial_memory.service import default_statement
 from modules.financial_memory.signals import detect_signals
 from modules.prompts import PROMPTS, PromptsService
 from tests.financial_fixtures import row
@@ -90,17 +91,27 @@ async def test_interpreter_drops_unknown_ids_and_needs_the_prefix() -> None:
     answer = FactStatementDrafts(
         statements=[
             FactStatementDraft(
-                signal_id=signal.signal_id, statement="The user pays Netflix monthly"
+                signal_id=signal.signal_id, statement="El usuario paga Netflix todos los meses"
             ),
-            FactStatementDraft(signal_id="sig_invented", statement="The user is rich"),
+            FactStatementDraft(signal_id="sig_invented", statement="El usuario es rico"),
         ]
     )
     prompts = PromptsClient(PromptsService(PROMPTS))
     statements = await Interpreter(_ScriptedLlm(answer), prompts).statements([signal])
-    assert statements == {signal.signal_id: "The user pays Netflix monthly"}
+    assert statements == {signal.signal_id: "El usuario paga Netflix todos los meses"}
     no_prefix = FactStatementDrafts(
         statements=[FactStatementDraft(signal_id=signal.signal_id, statement="Pays Netflix")]
     )
     assert await Interpreter(_ScriptedLlm(no_prefix), prompts).statements([signal]) == {}
     titles = EventTitleDrafts(events=[EventTitleDraft(signal_id="x", title="Nope")])
     assert await Interpreter(_ScriptedLlm(titles), prompts).titles([signal]) == {}
+
+
+def test_a_fact_the_model_did_not_word_reads_in_spanish() -> None:
+    signals = _netflix_signals((8, 9, 10, 11), [])
+    plan = reconcile(signals, [], [], GenerationMode.BACKFILL, TODAY)
+    [commitment] = [w for w in plan.facts if w.draft.dimension == "commitment"]
+
+    statement = default_statement(commitment)
+
+    assert statement == "El usuario tiene un cargo mensual de Netflix.com"

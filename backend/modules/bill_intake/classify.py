@@ -20,18 +20,20 @@ NON_ALPHANUMERIC = re.compile(r"[^a-z0-9]+")
 MESSAGE_KIND_DECISION = ChoiceQuestion(
     name=MESSAGE_KIND_QUESTION,
     instructions=(
-        "Classify one message a person received by email or WhatsApp. bank_statement is a "
-        "periodic bank account or credit card statement (estado de cuenta, cartola). bill is a "
-        "bill or invoice the person must pay for a service: electricity, water, gas, phone, "
-        "internet, rent, insurance, school, a subscription. other is anything else, such as "
-        "marketing, receipts of a payment already made, or personal messages."
+        "Clasifica un mensaje que una persona recibió por correo o WhatsApp. bank_statement "
+        "es un estado de cuenta periódico de una cuenta bancaria o tarjeta de crédito (estado de "
+        "cuenta, cartola). bill es una boleta o factura que la persona debe pagar por un "
+        "servicio: luz, agua, gas, teléfono, internet, arriendo, seguro, colegio, una "
+        "suscripción. other es cualquier otra cosa, como publicidad, comprobantes de un pago ya "
+        "hecho o mensajes personales."
     ),
     choices=[
         ChoiceOption(
-            value=MessageKind.BANK_STATEMENT.value, description="A periodic bank statement."
+            value=MessageKind.BANK_STATEMENT.value,
+            description="Un estado de cuenta bancario periódico.",
         ),
-        ChoiceOption(value=MessageKind.BILL.value, description="A bill or invoice to pay."),
-        ChoiceOption(value=MessageKind.OTHER.value, description="Anything else."),
+        ChoiceOption(value=MessageKind.BILL.value, description="Una boleta o factura por pagar."),
+        ChoiceOption(value=MessageKind.OTHER.value, description="Cualquier otra cosa."),
     ],
 )
 

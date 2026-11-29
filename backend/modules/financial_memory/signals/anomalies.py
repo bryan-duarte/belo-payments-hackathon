@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 from contracts.financial_memory import OTHER_CATEGORY, Certainty, MerchantProfile
+from core.category_labels import category_label
 from modules.financial_memory.signals.recurrence import excluded_from_flows
 from modules.financial_memory.signals.stats import life_signal, mad, make_signal, money_floor
 from modules.financial_memory.types import (
@@ -44,7 +45,7 @@ def amount_profiles(txns: list[Txn], cancelled: set[str]) -> list[Signal]:
             make_signal(
                 SIG_AMOUNT_PROFILE,
                 f"{category}_{currency.lower()}",
-                category,
+                category_label(category),
                 {
                     "category": category,
                     "currency": currency,

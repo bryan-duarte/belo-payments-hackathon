@@ -88,7 +88,7 @@ class EchoLlm:
                 statements=[
                     FactStatementDraft(
                         signal_id=s["signal_id"],
-                        statement=f"The user has a habit with {s['subject']}",
+                        statement=f"El usuario tiene un hábito con {s['subject']}",
                     )
                     for s in signals
                 ]
@@ -144,7 +144,7 @@ async def test_backfill_builds_facts_memories_and_the_profile(pools: Pools) -> N
 
     assert report.facts_new > 0
     facts = await service.facts(owner_id)
-    assert all(fact.statement.startswith("The user") for fact in facts)
+    assert all(fact.statement.startswith("El usuario") for fact in facts)
     assert {"commitment#netflix_com", "merchant_affinity#buys_at_mcdonalds"} <= {
         fact.fact_key for fact in facts
     }

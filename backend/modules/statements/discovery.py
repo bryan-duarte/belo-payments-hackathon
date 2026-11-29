@@ -19,14 +19,18 @@ PDF_MIME_TYPE = "application/pdf"
 EMAIL_KIND_DECISION = ChoiceQuestion(
     name=EMAIL_KIND_QUESTION,
     instructions=(
-        "Classify the email a bank sent. bank_statement is a periodic account or credit card "
-        "statement (estado de cuenta, cartola) with the statement attached as a PDF."
+        "Clasifica el correo que envió un banco. bank_statement es un estado de cuenta "
+        "periódico de una cuenta o tarjeta de crédito (estado de cuenta, cartola) con el estado "
+        "adjunto en PDF."
     ),
     choices=[
-        ChoiceOption(value=STATEMENT_KIND, description="A periodic account or card statement."),
-        ChoiceOption(value="bill", description="A bill or invoice to pay for a service."),
-        ChoiceOption(value="promotion", description="Marketing, offers or newsletters."),
-        ChoiceOption(value="other", description="Anything else."),
+        ChoiceOption(
+            value=STATEMENT_KIND,
+            description="Un estado de cuenta periódico de una cuenta o tarjeta.",
+        ),
+        ChoiceOption(value="bill", description="Una boleta o factura por pagar de un servicio."),
+        ChoiceOption(value="promotion", description="Publicidad, ofertas o newsletters."),
+        ChoiceOption(value="other", description="Cualquier otra cosa."),
     ],
 )
 

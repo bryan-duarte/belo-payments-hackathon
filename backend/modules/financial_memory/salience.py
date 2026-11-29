@@ -15,8 +15,9 @@ PARALLEL_REQUESTS = 8
 SALIENCE_QUESTION = ScoreQuestion(
     name="salience",
     instructions=(
-        "How much does this financial event matter to the user? A life change (a move, a "
-        "health episode, a new loan, lost income) matters more than a routine purchase."
+        "¿Cuánto le importa este evento financiero al usuario? Un cambio de vida (una mudanza, "
+        "un episodio de salud, un préstamo nuevo, la pérdida de un ingreso) importa más que una "
+        "compra de rutina."
     ),
     levels=[ScoreLevel(label=str(level)) for level in range(MAX_SCORE + 1)],
 )

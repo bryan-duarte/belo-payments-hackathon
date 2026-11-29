@@ -154,5 +154,5 @@ async def test_a_whatsapp_pdf_that_talks_to_an_ai_is_held_before_it_is_classifie
 
     stored = await _only_message(harness, owner_id)
     assert stored.status == MessageStatus.FLAGGED
-    assert stored.error == "content check blocked the attachment"
+    assert stored.error == "la revisión de contenido bloqueó el adjunto"
     assert harness.llm.seen == []

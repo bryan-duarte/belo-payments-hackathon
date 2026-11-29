@@ -41,9 +41,9 @@ async def test_a_flagged_mail_and_a_locked_statement_need_you(pools: Pools) -> N
     held, password = sorted(view.items, key=lambda item: item.status)
     assert (held.kind, held.status, held.needs_you) == (InboxItemKind.NOTICE, "flagged", True)
     assert held.id == message.id
-    assert held.title == "Held for review: Urgente"
+    assert held.title == "Retenido para revisión: Urgente"
     assert held.link == f"/inbox?item={message.id}"
     assert password.status == "needs_password"
-    assert password.title == "Your BCI statement needs its password"
+    assert password.title == "Tu estado de cuenta de BCI necesita su clave"
     assert password.link == "/onboarding?step=passwords"
     assert view.counts.needs_you == 2

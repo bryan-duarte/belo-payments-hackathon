@@ -20,7 +20,7 @@ from modules.financial_memory.types import Signal
 logger = get_logger(__name__)
 
 BATCH_SIZE = 25
-STATEMENT_PREFIX = "The user"
+STATEMENT_PREFIX = "El usuario"
 MAX_STATEMENT_CHARS = 200
 MAX_TITLE_CHARS = 60
 MAX_NARRATIVE_CHARS = 200

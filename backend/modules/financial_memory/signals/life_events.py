@@ -57,19 +57,19 @@ class CommitmentPlan(NamedTuple):
 
 
 CLUSTER_PLANS = (
-    ClusterPlan("medical", SIG_LIFE_MEDICAL_CLUSTER, "health", "Health-related spending"),
-    ClusterPlan("moving", SIG_LIFE_RELOCATION, "home", "Moving-related spending"),
-    ClusterPlan("wedding", SIG_LIFE_WEDDING_PLANNING, "social", "Wedding-related spending"),
-    ClusterPlan("travel", SIG_LIFE_TRAVEL_CLUSTER, "travel", "Travel-related spending"),
-    ClusterPlan("gifting", SIG_LIFE_GIFT_SPIKE, "social", "Gift-related spending"),
+    ClusterPlan("medical", SIG_LIFE_MEDICAL_CLUSTER, "health", "Gastos de salud"),
+    ClusterPlan("moving", SIG_LIFE_RELOCATION, "home", "Gastos de mudanza"),
+    ClusterPlan("wedding", SIG_LIFE_WEDDING_PLANNING, "social", "Gastos de matrimonio"),
+    ClusterPlan("travel", SIG_LIFE_TRAVEL_CLUSTER, "travel", "Gastos de viaje"),
+    ClusterPlan("gifting", SIG_LIFE_GIFT_SPIKE, "social", "Gastos en regalos"),
 )
 COMMITMENT_PLANS = (
-    CommitmentPlan("childcare", SIG_LIFE_NEW_COMMITMENT, "home", "childcare or schooling", 0.0),
-    CommitmentPlan("insurance", SIG_LIFE_NEW_COMMITMENT, "money", "insurance", 0.0),
-    CommitmentPlan("wellness", SIG_LIFE_WELLNESS_START, "health", "fitness or wellness", 0.0),
-    CommitmentPlan("lending", SIG_LIFE_NEW_DEBT, "money", "a loan or credit", DEBT_FLOOR_USD),
+    CommitmentPlan("childcare", SIG_LIFE_NEW_COMMITMENT, "home", "cuidado infantil o colegio", 0.0),
+    CommitmentPlan("insurance", SIG_LIFE_NEW_COMMITMENT, "money", "seguros", 0.0),
+    CommitmentPlan("wellness", SIG_LIFE_WELLNESS_START, "health", "deporte o bienestar", 0.0),
+    CommitmentPlan("lending", SIG_LIFE_NEW_DEBT, "money", "un préstamo o crédito", DEBT_FLOOR_USD),
     CommitmentPlan(
-        "investment", SIG_LIFE_INVESTMENT_START, "money", "investing", INVESTMENT_FLOOR_USD
+        "investment", SIG_LIFE_INVESTMENT_START, "money", "inversiones", INVESTMENT_FLOOR_USD
     ),
 )
 
@@ -255,7 +255,7 @@ def financial_stress(spend: list[Txn], profiles: dict[str, MerchantProfile]) -> 
         life_signal(
             SIG_LIFE_FINANCIAL_STRESS,
             predicate_key("discretionary_drop", end.isoformat()),
-            "Discretionary spending drop",
+            "Baja del gasto discrecional",
             {
                 "before_total": round(before_total, 2),
                 "after_total": round(after_total, 2),

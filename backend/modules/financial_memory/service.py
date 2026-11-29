@@ -29,6 +29,7 @@ from contracts.financial_memory import (
 from contracts.memory import MemoryKind
 from contracts.statements import STANDALONE_INGEST_KEY, BankRef, StatementTransaction
 from core.background import ExecutionRegistry
+from core.category_labels import category_label
 from core.logging_config import get_logger
 from modules.financial_memory import normalize
 from modules.financial_memory.errors import MemoryGenerationError
@@ -39,6 +40,7 @@ from modules.financial_memory.reconcile import FactWrite, Reconciliation, reconc
 from modules.financial_memory.repository import FinancialMemoryRepository
 from modules.financial_memory.salience import SalienceScorer
 from modules.financial_memory.signals import detect_signals
+from modules.financial_memory.types import cadence_label, weekday_label
 
 logger = get_logger(__name__)
 
@@ -81,8 +83,8 @@ class FinancialMemoryService:
                 owner_id=owner_id,
                 subject_id=None,
                 summary=(
-                    f"Financial memory: {report.facts_new} new facts, "
-                    f"{report.events_new} new events"
+                    f"Memoria financiera: {report.facts_new} hechos nuevos, "
+                    f"{report.events_new} eventos nuevos"
                 ),
                 payload=report.model_dump(mode="json"),
             )
@@ -212,33 +214,37 @@ class FinancialMemoryService:
 
 
 def default_statement(write: FactWrite) -> str:
-    """The fixed text when the model wrote nothing. It always starts with "The user"."""
+    """The fixed text when the model wrote nothing. It always starts with "El usuario"."""
     structured, display = write.draft.structured, write.draft.subject_display
     trait_type = structured.get("trait_type")
-    category = str(structured.get("category") or "").replace("_", " ")
+    category = category_label(str(structured.get("category") or ""))
     if structured.get("value") is False:
         switched = structured.get("switched_to")
-        tail = f" and appears to have switched to {switched}" if switched else ""
-        return f"The user no longer buys at {display} regularly{tail}"
+        tail = f" y parece que se cambió a {switched}" if switched else ""
+        return f"El usuario ya no compra seguido en {display}{tail}"
     if trait_type is None:
-        cadence = structured.get("cadence", "recurring")
+        cadence = cadence_label(structured.get("cadence", "recurrente"))
         if structured.get("direction") == "credit":
-            return f"The user receives {cadence} income from {display}"
-        return f"The user has a {cadence} {display} charge"
-    spender = "an impulsive" if structured.get("volatility") == "volatile" else "a very stable"
-    sharing = "splits expenses" if structured.get("two_way") else "transfers money"
+            return f"El usuario recibe un ingreso {cadence} de {display}"
+        return f"El usuario tiene un cargo {cadence} de {display}"
+    spender = "impulsivo" if structured.get("volatility") == "volatile" else "muy estable"
+    sharing = "divide gastos" if structured.get("two_way") else "transfiere dinero"
+    style = "premium" if structured.get("style") == "premium" else "económicas"
     templates = {
-        "trait_merchant_affinity": f"The user buys at {display} regularly",
+        "trait_merchant_affinity": f"El usuario compra seguido en {display}",
         "trait_category_preference": (
-            f"The user prefers {structured.get('preferred_merchant', display)} for {category}"
+            f"El usuario prefiere {structured.get('preferred_merchant', display)} en {category}"
         ),
         "trait_day_of_week": (
-            f"The user usually spends on {category} on {structured.get('day_of_week')}s"
+            f"El usuario suele gastar en {category} los "
+            f"{weekday_label(structured.get('day_of_week'))}"
         ),
-        "trait_ticket_size": f"The user tends to buy {structured.get('style')} {category}",
-        "trait_volatility": f"The user is {spender} spender in {category}",
-        "trait_round_amount": f"The user often spends round-number amounts on {category}",
-        "trait_channel": f"The user shops mostly {display}",
-        "trait_social_transfer": f"The user regularly {sharing} with {display}",
+        "trait_ticket_size": f"El usuario suele hacer compras {style} en {category}",
+        "trait_volatility": f"El usuario tiene un gasto {spender} en {category}",
+        "trait_round_amount": f"El usuario suele gastar montos redondos en {category}",
+        "trait_channel": f"El usuario compra principalmente {display}",
+        "trait_social_transfer": f"El usuario {sharing} seguido con {display}",
     }
-    return templates.get(str(trait_type), f"The user has a spending pattern involving {display}")
+    return templates.get(
+        str(trait_type), f"El usuario tiene un patrón de gasto relacionado con {display}"
+    )

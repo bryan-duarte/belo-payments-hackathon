@@ -7,9 +7,9 @@ from modules.statements.errors import StatementParseError
 
 logger = get_logger(__name__)
 
-NEEDS_OCR_ERROR = "the pdf is a scanned image, upload the original pdf from your bank"
-TIMEOUT_ERROR = "the pdf took too long to read"
-NO_TEXT_ERROR = "the pdf has no text"
+NEEDS_OCR_ERROR = "el PDF es una imagen escaneada, sube el PDF original de tu banco"
+TIMEOUT_ERROR = "el PDF tardó demasiado en leerse"
+NO_TEXT_ERROR = "el PDF no tiene texto"
 NEEDS_OCR_EXIT_CODE = 3
 CONVERT_ERROR_EXIT_CODE = 2
 

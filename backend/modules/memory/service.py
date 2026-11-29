@@ -27,20 +27,20 @@ from modules.memory.repository import MemoryRepository, normalized_text
 
 logger = get_logger(__name__)
 
-NO_NOTE = "(no note)"
+NO_NOTE = "(sin nota)"
 HUMAN_ACTION_SOURCES = {"approved": MemorySource.APPROVAL, "rejected": MemorySource.REJECTION}
 
 
 def run_source_text(memory_input: RunMemoryInput) -> str:
-    return f"User instruction: {memory_input.instruction}\nOutcome: {memory_input.outcome}"
+    return f"Instrucción del usuario: {memory_input.instruction}\nResultado: {memory_input.outcome}"
 
 
 def decision_source_text(memory_input: DecisionMemoryInput) -> str:
     return (
-        "The assistant asked the user to review a payment.\n"
+        "El asistente le pidió al usuario revisar un pago.\n"
         f"{memory_input.context}\n"
-        f"User decision: {memory_input.human_action}\n"
-        f"User note: {memory_input.note or NO_NOTE}"
+        f"Decisión del usuario: {memory_input.human_action}\n"
+        f"Nota del usuario: {memory_input.note or NO_NOTE}"
     )
 
 

@@ -54,10 +54,10 @@ logger = get_logger(__name__)
 
 SEARCH_MAX_RESULTS = 50
 DUPLICATE_ERROR = "duplicate"
-FLAGGED_ERROR = "content check blocked the statement"
-WRONG_STORED_PASSWORD_ERROR = "stored password did not open the pdf"
+FLAGGED_ERROR = "la revisión de contenido bloqueó el estado de cuenta"
+WRONG_STORED_PASSWORD_ERROR = "la clave guardada no abrió el PDF"
 PDF_MAGIC = b"%PDF"
-NOT_A_PDF_ERROR = "the file is not a pdf"
+NOT_A_PDF_ERROR = "el archivo no es un PDF"
 RETRYABLE_STATUSES = frozenset({StatementStatus.FAILED, StatementStatus.NEEDS_PASSWORD})
 FINISHED_STATUSES = frozenset({StatementStatus.EXTRACTED, StatementStatus.FLAGGED})
 
@@ -414,7 +414,7 @@ class StatementsService:
                 type=DomainEventType.MESSAGE_FLAGGED,
                 owner_id=statement.owner_id,
                 subject_id=statement.id,
-                summary=f"A {statement.bank_slug} statement was held for review",
+                summary=f"Se retuvo para revisión un estado de cuenta de {statement.bank_slug}",
                 payload={"source": "statement", "codes": codes},
             )
         )
@@ -437,7 +437,10 @@ class StatementsService:
                 type=DomainEventType.STATEMENT_INGESTED,
                 owner_id=statement.owner_id,
                 subject_id=statement.id,
-                summary=f"Read {row_count} transactions from a {statement.bank_slug} statement",
+                summary=(
+                    f"Se leyeron {row_count} movimientos de un estado de cuenta de "
+                    f"{statement.bank_slug}"
+                ),
                 payload={
                     "statement_id": str(statement.id),
                     "bank_slug": statement.bank_slug,

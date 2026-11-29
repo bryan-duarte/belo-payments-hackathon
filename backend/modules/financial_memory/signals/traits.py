@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 from contracts.financial_memory import OTHER_CATEGORY, FactStatus, FinancialFact, MerchantProfile
+from core.category_labels import category_label
 from modules.financial_memory.normalize import UNRESOLVED
 from modules.financial_memory.signals.stats import (
     is_round_amount,
@@ -36,6 +37,7 @@ from modules.financial_memory.types import (
     SIG_TRAIT_VOLATILITY,
     Signal,
     Txn,
+    weekday_label,
 )
 
 MIN_OBSERVATIONS = 3
@@ -68,6 +70,8 @@ SOCIAL_BASE = 0.5
 BRAND_SWITCH_CONFIDENCE = 0.6
 STYLE_CONFIDENCE = 0.6
 ROUND_CONFIDENCE = 0.55
+TICKET_STYLE_LABELS = {"premium": "premium", "budget": "económico"}
+VOLATILITY_LABELS = {"volatile": "variable", "stable": "estable"}
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
@@ -162,7 +166,7 @@ def category_preference(spend: list[Txn]) -> list[Signal]:
             _trait(
                 SIG_TRAIT_CATEGORY_PREFERENCE,
                 predicate_key("prefers", top_key, "for", category),
-                f"{display[top_key]} for {category.replace('_', ' ')}",
+                f"{display[top_key]} en {category_label(category)}",
                 DIM_CATEGORY_PREFERENCE,
                 {
                     "category": category,
@@ -241,7 +245,7 @@ def day_of_week(spend: list[Txn]) -> list[Signal]:
             _trait(
                 SIG_TRAIT_DAY_OF_WEEK,
                 predicate_key("spends_on", name, "for", category),
-                f"{category.replace('_', ' ')} on {name}s",
+                f"{category_label(category)} los {weekday_label(name)}",
                 DIM_TEMPORAL_RHYTHM,
                 {
                     "category": category,
@@ -284,7 +288,7 @@ def _ticket_size(
     return _trait(
         SIG_TRAIT_TICKET_SIZE,
         predicate_key("is", style, "spender_in", category),
-        f"{style} {category.replace('_', ' ')} spend",
+        f"gasto {TICKET_STYLE_LABELS[style]} en {category_label(category)}",
         DIM_SPENDING_STYLE,
         {
             "category": category,
@@ -311,7 +315,7 @@ def _volatility(
     return _trait(
         SIG_TRAIT_VOLATILITY,
         predicate_key("is", volatility, "in", category),
-        f"{volatility} {category.replace('_', ' ')} spend",
+        f"gasto {VOLATILITY_LABELS[volatility]} en {category_label(category)}",
         DIM_SPENDING_STYLE,
         {
             "category": category,
@@ -335,7 +339,7 @@ def _round_amounts(
     return _trait(
         SIG_TRAIT_ROUND_AMOUNT,
         predicate_key("uses_round_amounts_in", category),
-        f"round-number {category.replace('_', ' ')} amounts",
+        f"montos redondos en {category_label(category)}",
         DIM_SPENDING_STYLE,
         {
             "category": category,
@@ -365,7 +369,7 @@ def channel_preference(spend: list[Txn], profiles: dict[str, MerchantProfile]) -
         _trait(
             SIG_TRAIT_CHANNEL,
             predicate_key("shops", channel),
-            "online" if channel == "online" else "in person",
+            "en línea" if channel == "online" else "en persona",
             DIM_CHANNEL_PREFERENCE,
             {"channel": channel, "share": round(share, 4), "observations": len(spend)},
             members,
