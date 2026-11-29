@@ -34,7 +34,7 @@ export function FindingsList({ offers }: { offers: Offer[] }) {
         return (
           <li
             key={`${offer.source_url}-${offer.title}`}
-            className="flex flex-col gap-1 rounded-xl border border-mist bg-porcelain px-4 py-3"
+            className="flex flex-col gap-1 rounded-xl bg-cloud px-4 py-3"
           >
             <span className="font-medium text-inkstone text-sm">
               {offer.title}

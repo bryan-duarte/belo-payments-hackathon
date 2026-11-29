@@ -82,8 +82,8 @@ export function SuggestionThread({
   const isOpen = suggestion?.status === "open";
 
   return (
-    <article className="flex flex-1 flex-col gap-5">
-      <h2 className="font-bold text-inkstone text-xl leading-snug">
+    <article className="flex flex-1 flex-col gap-6">
+      <h2 className="font-semibold text-inkstone text-xl leading-snug">
         {item.title}
       </h2>
       <p className="text-[15px] text-slate leading-relaxed">

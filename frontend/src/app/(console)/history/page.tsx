@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
+  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
   PAGE_HEADING_CLASS,
   PAGE_SUBHEADING_CLASS,
   PRIMARY_BUTTON_CLASS,
+  SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
-import { ChainBadge } from "@/components/history/ChainBadge";
+import { ChainBadge, ChainDetails } from "@/components/history/ChainBadge";
 import { LedgerSkeleton, LedgerTable } from "@/components/history/LedgerTable";
 import {
   FILTERS,
@@ -22,7 +24,7 @@ import { api } from "@/lib/api";
 import type { AuditRecord, ChainVerification } from "@/lib/types";
 
 const FILTER_CHIP_CLASS =
-  "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-mist px-4 text-sm text-inkstone transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet aria-pressed:border-violet aria-pressed:bg-violet-soft";
+  "inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm text-slate transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet aria-pressed:bg-violet-soft aria-pressed:font-medium aria-pressed:text-inkstone";
 const CSV_FILE_NAME = "history.csv";
 
 function downloadCsv(records: AuditRecord[]) {
@@ -35,22 +37,16 @@ function downloadCsv(records: AuditRecord[]) {
   URL.revokeObjectURL(url);
 }
 
-function chainNote(verification: ChainVerification | null): string {
-  if (verification === null) return "";
-  if (!verification.is_intact) {
-    return `The chain breaks at record #${verification.first_broken_seq}`;
-  }
-  return "Every fingerprint matches the record before it";
-}
-
 function EmptyLedger() {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-2xl border border-mist p-6">
-      <h2 className="font-bold text-inkstone">Nothing recorded yet</h2>
-      <p className={PAGE_SUBHEADING_CLASS}>
-        Every run, payment decision and rules change is copied here. Start a run
-        from the inbox to see the first record.
-      </p>
+    <div className={`${CARD_CLASS} flex flex-col items-start gap-4`}>
+      <div className="flex max-w-[60ch] flex-col gap-1">
+        <h2 className={SECTION_HEADING_CLASS}>Nothing recorded yet</h2>
+        <p className="text-slate text-sm">
+          Every run, payment decision and rules change is copied here. Start a
+          run from the inbox to see the first record.
+        </p>
+      </div>
       <Link href="/inbox" className={PRIMARY_BUTTON_CLASS}>
         Go to inbox
       </Link>
@@ -96,101 +92,103 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex max-w-xl flex-col gap-2">
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <h1 className={PAGE_HEADING_CLASS}>History</h1>
-          <p className={PAGE_SUBHEADING_CLASS}>
-            A ledger of every run, payment decision and rules change, kept in a
-            separate audit database. Records can only be added, and each one
-            carries the fingerprint of the one before it.
-          </p>
+          <div className="flex items-center gap-4">
+            <ChainBadge verification={verification} isChecking={isChecking} />
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={isChecking}
+              className={`${GHOST_BUTTON_CLASS} shrink-0 whitespace-nowrap`}
+            >
+              Verify again
+            </button>
+          </div>
         </div>
-        <div className="flex flex-col gap-2 sm:items-end">
-          <ChainBadge verification={verification} isChecking={isChecking} />
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={isChecking}
-            className="w-fit text-slate text-xs underline underline-offset-2 hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Verify again
-          </button>
-        </div>
-      </div>
+        <p className={`${PAGE_SUBHEADING_CLASS} max-w-[68ch]`}>
+          A ledger of every run, payment decision and rules change, kept in a
+          separate audit database. Records can only be added, and each one
+          carries the fingerprint of the one before it.
+        </p>
+      </header>
       {loadError && (
         <p role="alert" className={ERROR_CLASS}>
           {loadError}
         </p>
       )}
-      {records !== null && records.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {FILTERS.map((option) => (
+      <div className="flex flex-col gap-4">
+        {records !== null && records.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {FILTERS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={filter === option.id}
+                onClick={() => setFilter(option.id)}
+                className={FILTER_CHIP_CLASS}
+              >
+                {option.label}
+                <span className="text-smoke tabular-nums">
+                  {
+                    allRecords.filter((record) =>
+                      matchesFilter(record, option.id),
+                    ).length
+                  }
+                </span>
+              </button>
+            ))}
+            <label className="w-full sm:ml-auto sm:w-56">
+              <span className="sr-only">Search records</span>
+              <input
+                type="search"
+                placeholder="Search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className={INPUT_CLASS}
+              />
+            </label>
             <button
-              key={option.id}
               type="button"
-              aria-pressed={filter === option.id}
-              onClick={() => setFilter(option.id)}
-              className={FILTER_CHIP_CLASS}
+              onClick={() => downloadCsv(visibleRecords)}
+              disabled={visibleRecords.length === 0}
+              className={GHOST_BUTTON_CLASS}
             >
-              {option.label}
-              <span className="text-smoke tabular-nums">
-                {
-                  allRecords.filter((record) =>
-                    matchesFilter(record, option.id),
-                  ).length
-                }
-              </span>
+              Export CSV
             </button>
-          ))}
-          <label className="ml-auto w-full sm:w-52">
-            <span className="sr-only">Search records</span>
-            <input
-              type="search"
-              placeholder="Search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className={INPUT_CLASS}
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => downloadCsv(visibleRecords)}
-            disabled={visibleRecords.length === 0}
-            className={GHOST_BUTTON_CLASS}
-          >
-            Export CSV
-          </button>
-        </div>
-      )}
-      {records === null ? (
-        !loadError && <LedgerSkeleton />
-      ) : records.length === 0 ? (
-        <EmptyLedger />
-      ) : visibleRecords.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-2xl border border-mist p-6">
-          <p className={PAGE_SUBHEADING_CLASS}>No records match this view.</p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className={GHOST_BUTTON_CLASS}
-          >
-            Show all records
-          </button>
-        </div>
-      ) : (
-        <LedgerTable
-          records={visibleRecords}
-          footer={
-            <>
-              <span>
-                Showing {visibleRecords.length} of {records.length} records
-              </span>
-              <span>{chainNote(verification)}</span>
-            </>
-          }
-        />
-      )}
+          </div>
+        )}
+        {records === null ? (
+          !loadError && <LedgerSkeleton />
+        ) : records.length === 0 ? (
+          <EmptyLedger />
+        ) : visibleRecords.length === 0 ? (
+          <div className={`${CARD_CLASS} flex flex-col items-start gap-4`}>
+            <p className="text-slate text-sm">No records match this view.</p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={GHOST_BUTTON_CLASS}
+            >
+              Show all records
+            </button>
+          </div>
+        ) : (
+          <LedgerTable
+            records={visibleRecords}
+            footer={
+              <>
+                <span>
+                  Showing {visibleRecords.length} of {records.length} records
+                </span>
+                <ChainDetails verification={verification} />
+              </>
+            }
+          />
+        )}
+      </div>
     </div>
   );
 }

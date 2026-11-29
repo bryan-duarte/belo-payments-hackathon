@@ -10,7 +10,7 @@ import { entriesByDay } from "@/components/calendar/MonthGrid";
 import {
   CARD_CLASS,
   GHOST_BUTTON_CLASS,
-  PANEL_CLASS,
+  PAGE_HEADING_CLASS,
 } from "@/components/console/styles";
 import { dayLabel } from "@/lib/calendarDates";
 import {
@@ -30,11 +30,11 @@ function uniqueItems(entries: CalendarEntry[], status?: CalendarItemStatus) {
 
 function Stat({ label, value }: { label: string; value: number | null }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-cloud px-4 py-3.5">
-      <dt className="eyebrow">{label}</dt>
-      <dd className="font-bold text-inkstone text-lg tabular-nums">
+    <div className="flex flex-col gap-2 rounded-2xl bg-cloud px-4 py-4 md:px-5">
+      <dt className="text-[13px] text-slate">{label}</dt>
+      <dd className="font-display font-semibold text-2xl text-inkstone leading-8 tabular-nums">
         {value === null ? (
-          <span aria-hidden className="block h-6 w-10 rounded-md bg-mist" />
+          <span aria-hidden className="block h-8 w-10 rounded-md bg-mist" />
         ) : (
           value
         )}
@@ -45,9 +45,13 @@ function Stat({ label, value }: { label: string; value: number | null }) {
 
 function AgendaSkeleton() {
   return (
-    <div aria-hidden className={`${PANEL_CLASS} flex flex-col gap-4 p-5`}>
+    <div aria-hidden className="flex flex-col">
+      <span className="mb-1 h-3 w-24 rounded-full bg-cloud" />
       {SKELETON_ROWS.map((row) => (
-        <div key={row} className="flex items-center gap-3">
+        <div
+          key={row}
+          className="flex items-center gap-3 border-mist border-t py-3.5 first-of-type:border-t-0"
+        >
           <span className="size-8 rounded-[10px] bg-cloud" />
           <span className="flex flex-1 flex-col gap-1.5">
             <span className="h-3.5 w-1/3 rounded-full bg-cloud" />
@@ -62,7 +66,7 @@ function AgendaSkeleton() {
 function EmptyAgenda() {
   return (
     <div
-      className={`${CARD_CLASS} flex flex-col items-center gap-3 py-10 text-center`}
+      className={`${CARD_CLASS} flex flex-col items-center gap-3 py-12 text-center`}
     >
       <Image
         src="/images/empty-pebble.webp"
@@ -71,7 +75,9 @@ function EmptyAgenda() {
         height={120}
         className="size-[120px]"
       />
-      <p className="font-medium text-inkstone">Nothing planned here</p>
+      <p className="font-display font-semibold text-base text-inkstone">
+        Nothing planned here
+      </p>
       <p className="max-w-sm text-slate text-sm">
         The agent plans bills, card statements and research from your setup.
         Finish the{" "}
@@ -111,11 +117,11 @@ export function Agenda({
   const count = (status?: CalendarItemStatus) =>
     isLoading ? null : uniqueItems(entries, status);
   return (
-    <section aria-label="Agenda" className="flex flex-col gap-5">
+    <section aria-label="Agenda" className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-2">
           <span className="eyebrow">{eyebrow}</span>
-          <h2 className="font-bold text-[26px] text-inkstone leading-[1.2] tracking-[-0.01em] first-letter:uppercase">
+          <h2 className={`${PAGE_HEADING_CLASS} first-letter:uppercase`}>
             {title}
           </h2>
         </div>
@@ -137,13 +143,10 @@ export function Agenda({
       {isLoading && <AgendaSkeleton />}
       {!isLoading && days.length === 0 && <EmptyAgenda />}
       {!isLoading && days.length > 0 && (
-        <ol className={`${PANEL_CLASS} flex flex-col overflow-hidden`}>
+        <ol className="flex flex-col gap-6">
           {days.map(([day, dayEntries]) => (
-            <li
-              key={day}
-              className="flex flex-col border-mist border-t first:border-t-0"
-            >
-              <h3 className="bg-cloud px-5 py-2 font-medium text-[13px] text-smoke">
+            <li key={day} className="flex flex-col gap-1">
+              <h3 className="font-medium text-[13px] text-slate">
                 {dayLabel(day)}
               </h3>
               <ul className="flex flex-col">
@@ -160,17 +163,17 @@ export function Agenda({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => onSelect(entry.item_id)}
-                        className="flex min-h-13 w-full items-center gap-3 px-5 py-2.5 text-left text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet aria-pressed:bg-violet-soft aria-pressed:shadow-[inset_2px_0_0_var(--color-violet)]"
+                        className="-mx-3 flex min-h-16 w-[calc(100%+1.5rem)] items-center gap-3 rounded-[10px] px-3 py-3 text-left text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet aria-pressed:bg-violet-soft"
                       >
                         <KindIcon kind={entry.kind} />
-                        <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="truncate font-medium text-inkstone">
                             <span className="sr-only">
                               {KIND_LABELS[entry.kind]}:{" "}
                             </span>
                             {entry.title}
                           </span>
-                          <span className="truncate text-slate text-xs">
+                          <span className="truncate text-[13px] text-slate">
                             {entryStatusLine(entry)}
                           </span>
                         </span>

@@ -69,9 +69,9 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const CODE_CLASS =
-  "overflow-x-auto whitespace-pre px-4 pt-2 pb-4 font-mono text-[12px] text-mist leading-[1.65]";
-const CAPTION_CLASS =
-  "px-4 pt-3 text-smoke text-xs uppercase tracking-[0.075em]";
+  "overflow-x-auto whitespace-pre font-mono text-[12px] text-mist leading-[1.65]";
+const CAPTION_CLASS = "text-smoke text-xs uppercase tracking-[0.075em]";
+const BLOCK_CLASS = "flex flex-col gap-2";
 
 function parseTarget(url: string) {
   try {
@@ -144,9 +144,9 @@ export function RequestPreview({
   return (
     <section
       aria-label="Preview of the request we send"
-      className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-inkstone p-1.5"
+      className="flex min-w-0 flex-col gap-5 overflow-hidden rounded-2xl bg-inkstone p-6"
     >
-      <div role="tablist" className="flex flex-wrap gap-1 p-1.5">
+      <div role="tablist" className="-mx-3 -my-1 flex flex-wrap gap-1">
         {TABS.map((option) => (
           <button
             key={option.id}
@@ -166,26 +166,33 @@ export function RequestPreview({
         id="preview-panel"
         role="tabpanel"
         aria-labelledby={`preview-tab-${tab}`}
+        className="flex flex-col gap-6"
       >
         {tab === "request" && (
           <>
-            <p className={CAPTION_CLASS}>Headers</p>
-            <pre className={CODE_CLASS}>{headers}</pre>
-            <p className={CAPTION_CLASS}>Body</p>
-            {target.isSlack && (
-              <p className="px-4 pt-1 text-ash text-xs">
-                Slack URLs get this Slack message instead of the JSON event.
-              </p>
-            )}
-            <pre className={CODE_CLASS}>
-              {target.isSlack
-                ? slackBody(eventType?.label ?? "<event name>")
-                : genericBody(type)}
-            </pre>
-            <p className={CAPTION_CLASS}>Signature</p>
-            <pre className={CODE_CLASS}>
-              v1 = HMAC-SHA256(secret, t + "." + raw body)
-            </pre>
+            <div className={BLOCK_CLASS}>
+              <p className={CAPTION_CLASS}>Headers</p>
+              <pre className={CODE_CLASS}>{headers}</pre>
+            </div>
+            <div className={BLOCK_CLASS}>
+              <p className={CAPTION_CLASS}>Body</p>
+              {target.isSlack && (
+                <p className="text-ash text-xs">
+                  Slack URLs get this Slack message instead of the JSON event.
+                </p>
+              )}
+              <pre className={CODE_CLASS}>
+                {target.isSlack
+                  ? slackBody(eventType?.label ?? "<event name>")
+                  : genericBody(type)}
+              </pre>
+            </div>
+            <div className={BLOCK_CLASS}>
+              <p className={CAPTION_CLASS}>Signature</p>
+              <pre className={CODE_CLASS}>
+                v1 = HMAC-SHA256(secret, t + "." + raw body)
+              </pre>
+            </div>
           </>
         )}
         {tab === "node" && <pre className={CODE_CLASS}>{NODE_SNIPPET}</pre>}

@@ -4,11 +4,12 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import {
+  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   PAGE_HEADING_CLASS,
-  PAGE_SUBHEADING_CLASS,
   PRIMARY_BUTTON_CLASS,
+  SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
 import { ApiError, api } from "@/lib/api";
 import type { BeloConnection } from "@/lib/types";
@@ -17,7 +18,9 @@ const BELO_PAGE_PATH = "/belo";
 const CONNECTED_OUTCOME = "connected";
 const ERROR_OUTCOME = "error";
 const HERO_TITLE_CLASS =
-  "text-[26px] font-bold leading-[1.2] tracking-[-0.01em] text-inkstone";
+  "max-w-[520px] font-display text-[22px] font-semibold leading-[1.3] tracking-[-0.02em] text-inkstone";
+const HERO_TEXT_CLASS = "max-w-[480px] text-[15px] leading-[1.6] text-slate";
+const NOTICE_CLASS = "rounded-[10px] bg-cloud px-4 py-3 text-sm text-inkstone";
 const PILL_CLASS =
   "inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium";
 
@@ -165,28 +168,30 @@ function Icon({ children }: { children: ReactNode }) {
 
 function ConnectSteps() {
   return (
-    <div className="flex flex-col gap-4 border-mist border-t pt-6">
-      <h3 className="eyebrow">How connecting works</h3>
-      <ol className="grid gap-4 md:grid-cols-3">
-        {STEPS.map((step) => (
-          <li key={step.title} className="flex gap-3">
+    <section className="flex flex-col gap-5">
+      <h2 className={SECTION_HEADING_CLASS}>How connecting works</h2>
+      <ol className="grid gap-6 md:grid-cols-3">
+        {STEPS.map((step, index) => (
+          <li key={step.title} className="flex gap-3 md:flex-col">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-cloud text-inkstone">
               <Icon>{STEP_ICON_PATHS[step.icon]}</Icon>
             </span>
-            <div className="flex flex-col gap-0.5 text-sm">
-              <span className="font-bold text-inkstone">{step.title}</span>
+            <div className="flex flex-col gap-1 text-sm leading-[1.5]">
+              <span className="font-medium text-inkstone">
+                {index + 1}. {step.title}
+              </span>
               <span className="text-slate">{step.text}</span>
             </div>
           </li>
         ))}
       </ol>
-    </div>
+    </section>
   );
 }
 
 function ConnectionDetails({ connection }: { connection: BeloConnection }) {
   return (
-    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+    <dl className="grid max-w-[480px] gap-4 text-sm sm:grid-cols-2">
       <div className="flex flex-col gap-0.5">
         <dt className="text-slate">Permissions</dt>
         <dd className="font-medium text-inkstone">
@@ -207,12 +212,9 @@ function ConnectionDetails({ connection }: { connection: BeloConnection }) {
 
 function HeroSkeleton() {
   return (
-    <div
-      className="flex flex-col gap-4 rounded-2xl border border-mist p-6 sm:p-8"
-      aria-busy="true"
-    >
-      <div className="h-8 w-3/4 max-w-md animate-pulse rounded bg-cloud" />
-      <div className="h-4 w-2/3 max-w-sm animate-pulse rounded bg-cloud" />
+    <div className="flex flex-col gap-4" aria-busy="true">
+      <div className="h-7 w-3/4 max-w-md animate-pulse rounded-lg bg-cloud" />
+      <div className="h-4 w-2/3 max-w-sm animate-pulse rounded-lg bg-cloud" />
       <div className="h-10 w-36 animate-pulse rounded-full bg-cloud" />
     </div>
   );
@@ -275,7 +277,7 @@ export function BeloAccountView() {
   const showsImage = status === "disconnected" || status === "needs_reconnect";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className={PAGE_HEADING_CLASS}>Belo account</h1>
         {status && (
@@ -284,39 +286,35 @@ export function BeloAccountView() {
           </span>
         )}
       </div>
-      {outcome && (
-        <p
-          role={outcome.isError ? "alert" : "status"}
-          className={
-            outcome.isError
-              ? ERROR_CLASS
-              : "rounded-[10px] border border-mist px-3 py-2 text-inkstone text-sm"
-          }
-        >
-          {outcome.text}
-        </p>
-      )}
-      {connection === null ? (
-        error ? (
-          <p role="alert" className={ERROR_CLASS}>
-            {error}
-          </p>
-        ) : (
-          <HeroSkeleton />
-        )
-      ) : (
-        <section className="flex flex-col gap-6 rounded-2xl border border-mist bg-porcelain p-6 sm:p-8">
-          <div
-            className={`grid items-center gap-6 ${showsImage ? "lg:grid-cols-[1fr_minmax(0,420px)]" : ""}`}
+      <div className="flex flex-col gap-10">
+        {outcome && (
+          <p
+            role={outcome.isError ? "alert" : "status"}
+            className={NOTICE_CLASS}
           >
-            <div className="flex flex-col gap-4">
+            {outcome.text}
+          </p>
+        )}
+        {connection === null ? (
+          error ? (
+            <p role="alert" className={ERROR_CLASS}>
+              {error}
+            </p>
+          ) : (
+            <HeroSkeleton />
+          )
+        ) : (
+          <section
+            className={`grid items-center gap-8 ${showsImage ? "md:grid-cols-[minmax(0,1fr)_minmax(0,480px)]" : ""}`}
+          >
+            <div className="flex flex-col gap-5">
               {connection.status === "disconnected" && (
                 <>
                   <h2 className={HERO_TITLE_CLASS}>
                     Connect Belo so the agent can see your balances and prepare
                     payments
                   </h2>
-                  <p className={`${PAGE_SUBHEADING_CLASS} max-w-lg`}>
+                  <p className={HERO_TEXT_CLASS}>
                     Every money movement still needs your approval in Belo, with
                     a code sent to your email.
                   </p>
@@ -327,7 +325,7 @@ export function BeloAccountView() {
                   <h2 className={HERO_TITLE_CLASS}>
                     Reconnect Belo to keep using your account
                   </h2>
-                  <p className={`${PAGE_SUBHEADING_CLASS} max-w-lg`}>
+                  <p className={HERO_TEXT_CLASS}>
                     Belo stopped accepting this connection. Connect again to
                     keep using your account.
                   </p>
@@ -338,7 +336,7 @@ export function BeloAccountView() {
                   <h2 className={HERO_TITLE_CLASS}>
                     Your Belo account is connected
                   </h2>
-                  <p className={`${PAGE_SUBHEADING_CLASS} max-w-lg`}>
+                  <p className={HERO_TEXT_CLASS}>
                     The agent can check balances and movements
                     {connection.can_operate ? " and prepare transfers" : ""}.
                     Every money movement still needs your approval in Belo.
@@ -353,7 +351,7 @@ export function BeloAccountView() {
                   {error}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 {connection.status !== "connected" && (
                   <button
                     type="button"
@@ -378,7 +376,7 @@ export function BeloAccountView() {
                 )}
               </div>
               {connection.status === "connected" && (
-                <p className="max-w-lg text-smoke text-xs">
+                <p className="max-w-[480px] text-[13px] text-slate leading-[1.5]">
                   After you disconnect, Belo keeps any access it already gave
                   for up to 15 minutes. Ask the Belo team to cut it off at once.
                 </p>
@@ -388,70 +386,77 @@ export function BeloAccountView() {
               <Image
                 src="/images/wallet-bridge.webp"
                 alt=""
-                width={1184}
-                height={880}
-                sizes="(min-width: 1024px) 420px, 100vw"
-                className="hidden h-auto w-full rounded-xl sm:block"
+                width={3312}
+                height={2480}
+                sizes="(min-width: 768px) 480px, 100vw"
+                className="hidden aspect-[2/1] w-full object-cover md:block"
               />
             )}
+          </section>
+        )}
+        {connection !== null && connection.status !== "connected" && (
+          <ConnectSteps />
+        )}
+        <section className="flex flex-col gap-5">
+          <h2 className={SECTION_HEADING_CLASS}>What the agent can do</h2>
+          <div className="grid gap-6 md:grid-cols-2">
+            {PERMISSION_CARDS.map((card) => {
+              const grant = connection
+                ? grantLabel(connection, card.scope)
+                : null;
+              return (
+                <div
+                  key={card.scope}
+                  className={`${CARD_CLASS} flex flex-col gap-4`}
+                >
+                  <div className="flex min-h-7 items-center justify-between gap-3">
+                    <h3 className="font-display font-semibold text-base text-inkstone">
+                      {card.title}
+                    </h3>
+                    {grant && (
+                      <span
+                        className={`${PILL_CLASS} ${grant === "Granted" ? "bg-inkstone text-white" : "bg-porcelain text-inkstone"}`}
+                      >
+                        {grant}
+                      </span>
+                    )}
+                  </div>
+                  <ul className="flex flex-col gap-2.5 text-inkstone text-sm">
+                    {card.items.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <span className="mt-0.5 text-slate">
+                          <Icon>{STEP_ICON_PATHS.check}</Icon>
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
-          {connection.status !== "connected" && <ConnectSteps />}
         </section>
-      )}
-      <div className="grid gap-4 md:grid-cols-2">
-        {PERMISSION_CARDS.map((card) => {
-          const grant = connection ? grantLabel(connection, card.scope) : null;
-          return (
-            <section
-              key={card.scope}
-              className="flex flex-col gap-3 rounded-2xl border border-mist bg-porcelain p-5"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-bold text-inkstone">{card.title}</h2>
-                {grant && (
-                  <span
-                    className={`${PILL_CLASS} ${grant === "Granted" ? "bg-inkstone text-white" : "bg-cloud text-inkstone"}`}
-                  >
-                    {grant}
+        <section className="flex flex-col gap-2">
+          <h2 className={SECTION_HEADING_CLASS}>If something goes wrong</h2>
+          <div className="flex flex-col divide-y divide-mist">
+            {TROUBLESHOOTING.map((item, index) => (
+              <details key={item.seen} open={index === 0} className="group">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium text-inkstone text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
+                  {item.seen}
+                  <span className="text-slate transition-transform group-open:rotate-90">
+                    <Icon>
+                      <path d="M9 6l6 6-6 6" />
+                    </Icon>
                   </span>
-                )}
-              </div>
-              <ul className="flex flex-col gap-2 text-inkstone text-sm">
-                {card.items.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <span className="mt-0.5 text-slate">
-                      <Icon>{STEP_ICON_PATHS.check}</Icon>
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+                </summary>
+                <p className="max-w-[640px] pb-4 text-slate text-sm leading-[1.5]">
+                  {item.fix}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
       </div>
-      <section className="flex flex-col gap-3">
-        <h2 className="font-bold text-inkstone">If something goes wrong</h2>
-        <div className="flex flex-col gap-2">
-          {TROUBLESHOOTING.map((item, index) => (
-            <details
-              key={item.seen}
-              open={index === 0}
-              className="group rounded-xl bg-cloud"
-            >
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium text-inkstone text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
-                {item.seen}
-                <span className="text-slate transition-transform group-open:rotate-90">
-                  <Icon>
-                    <path d="M9 6l6 6-6 6" />
-                  </Icon>
-                </span>
-              </summary>
-              <p className="px-4 pb-4 text-slate text-sm">{item.fix}</p>
-            </details>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

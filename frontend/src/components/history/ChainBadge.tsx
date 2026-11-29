@@ -1,10 +1,9 @@
 import type { ChainVerification } from "@/lib/types";
 
 const HASH_PREVIEW_LENGTH = 12;
-const PILL_CLASS =
-  "inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 font-medium text-xs";
+const STATUS_CLASS = "inline-flex items-center gap-2 text-sm whitespace-nowrap";
 
-function badgeText(verification: ChainVerification): string {
+function statusText(verification: ChainVerification): string {
   if (!verification.is_intact) {
     return `Chain broken at record #${verification.first_broken_seq}`;
   }
@@ -17,7 +16,7 @@ function ShieldIcon({ isIntact }: { isIntact: boolean }) {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="size-3.5 fill-none stroke-current stroke-2"
+      className="size-4 shrink-0 fill-none stroke-current stroke-2"
     >
       <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />
       {isIntact ? (
@@ -29,6 +28,7 @@ function ShieldIcon({ isIntact }: { isIntact: boolean }) {
   );
 }
 
+// One calm line for the page header: the verdict and how many records it covers.
 export function ChainBadge({
   verification,
   isChecking,
@@ -38,41 +38,49 @@ export function ChainBadge({
 }) {
   if (verification === null || isChecking) {
     return (
-      <div className="flex flex-col gap-1 sm:items-end">
-        <span className={`${PILL_CLASS} border border-mist text-slate`}>
-          <span
-            aria-hidden
-            className="size-2 animate-pulse rounded-full bg-ash"
-          />
-          Verifying chain...
-        </span>
-        <span aria-hidden className="h-4" />
-      </div>
+      <span className={`${STATUS_CLASS} text-slate`}>
+        <span
+          aria-hidden
+          className="size-2 animate-pulse rounded-full bg-ash"
+        />
+        Verifying chain...
+      </span>
     );
   }
-  const tone = verification.is_intact
-    ? "bg-inkstone text-white"
-    : "bg-cloud text-inkstone";
   return (
-    <div className="flex flex-col gap-1 sm:items-end">
-      <output className={`${PILL_CLASS} ${tone}`}>
-        <ShieldIcon isIntact={verification.is_intact} />
-        {badgeText(verification)}
-      </output>
-      <p className="text-smoke text-xs sm:text-right">
-        {verification.records_checked} records checked
-        {verification.head_hash && (
-          <>
-            , head{" "}
-            <span className="font-mono">
-              {verification.head_hash.slice(0, HASH_PREVIEW_LENGTH)}
-            </span>
-          </>
-        )}
-        {verification.pending_events > 0 &&
-          `, ${verification.pending_events} waiting to be recorded`}
-        {verification.reason && `. ${verification.reason}`}
-      </p>
-    </div>
+    <output className={`${STATUS_CLASS} text-inkstone`}>
+      <ShieldIcon isIntact={verification.is_intact} />
+      <span className="font-medium">{statusText(verification)}</span>
+      <span className="text-smoke tabular-nums">
+        {verification.records_checked.toLocaleString("en-US")} records
+      </span>
+    </output>
+  );
+}
+
+// The technical detail behind the verdict, shown quietly under the table.
+export function ChainDetails({
+  verification,
+}: {
+  verification: ChainVerification | null;
+}) {
+  if (verification === null) return null;
+  return (
+    <span>
+      {verification.is_intact
+        ? "Every fingerprint matches the record before it"
+        : `The chain breaks at record #${verification.first_broken_seq}`}
+      {verification.head_hash && (
+        <>
+          . Head{" "}
+          <span className="font-mono text-xs">
+            {verification.head_hash.slice(0, HASH_PREVIEW_LENGTH)}
+          </span>
+        </>
+      )}
+      {verification.pending_events > 0 &&
+        `. ${verification.pending_events} waiting to be recorded`}
+      {verification.reason && `. ${verification.reason}`}
+    </span>
   );
 }

@@ -6,7 +6,6 @@ import {
   GHOST_BUTTON_CLASS,
   PAGE_HEADING_CLASS,
   PAGE_SUBHEADING_CLASS,
-  PANEL_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import { CounterpartyTable } from "@/components/rules/CounterpartyTable";
@@ -40,26 +39,24 @@ function withoutIndex<T>(items: T[], index: number): T[] {
 
 function RulesSkeleton() {
   return (
-    <div className="flex flex-col gap-5" aria-busy="true">
+    <div className="flex flex-col gap-10" aria-busy="true">
       <span className="sr-only">Loading your rules</span>
-      <div className={`${PANEL_CLASS} flex flex-col`}>
-        <div className="h-14 border-mist border-b" />
-        {[0, 1, 2, 3].map((row) => (
-          <div
-            key={row}
-            className="flex items-center gap-4 border-mist border-b px-4 py-3 last:border-b-0"
-          >
-            <div className="h-4 w-40 animate-pulse rounded bg-cloud" />
-            <div className="ml-auto h-9 w-28 animate-pulse rounded-[10px] bg-cloud" />
-            <div className="h-9 w-28 animate-pulse rounded-[10px] bg-cloud" />
-            <div className="hidden h-4 w-56 animate-pulse rounded bg-cloud md:block" />
+      {[4, 2, 3].map((rows) => (
+        <div key={rows} className="flex flex-col gap-4">
+          <div className="h-5 w-48 animate-pulse rounded bg-cloud" />
+          <div className="flex flex-col">
+            {[0, 1, 2, 3].slice(0, rows).map((row) => (
+              <div
+                key={row}
+                className="flex items-center gap-4 border-mist border-b py-3"
+              >
+                <div className="h-4 w-56 animate-pulse rounded bg-cloud" />
+                <div className="ml-auto h-10 w-36 animate-pulse rounded-[10px] bg-cloud" />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
-        <div className={`${PANEL_CLASS} h-56 animate-pulse bg-cloud`} />
-        <div className={`${PANEL_CLASS} h-56 animate-pulse bg-cloud`} />
-      </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -83,7 +80,7 @@ export default function RulesPage() {
 
   if (policy === null || draft === null) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-8">
         <h1 className={PAGE_HEADING_CLASS}>Rules</h1>
         {error ? (
           <p role="alert" className={ERROR_CLASS}>
@@ -167,56 +164,58 @@ export default function RulesPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className={PAGE_HEADING_CLASS}>Rules</h1>
-          <p className={PAGE_SUBHEADING_CLASS}>
-            Version {policy.version}
-            {isDirty && " · Unsaved changes"}
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="sticky top-0 z-10 -mt-4 flex flex-col gap-3 bg-porcelain pt-4 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className={PAGE_HEADING_CLASS}>Rules</h1>
+            <p className={PAGE_SUBHEADING_CLASS}>
+              Version {policy.version}
+              {isDirty && " · Unsaved changes"}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={discard}
+              disabled={!isDirty || isSaving}
+              className={GHOST_BUTTON_CLASS}
+            >
+              Discard
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className={PRIMARY_BUTTON_CLASS}
+            >
+              {isSaving ? "Saving..." : "Save rules"}
+            </button>
+          </div>
+        </div>
+        {error && (
+          <p role="alert" className={ERROR_CLASS}>
+            {error}
           </p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={discard}
-            disabled={!isDirty || isSaving}
-            className={GHOST_BUTTON_CLASS}
-          >
-            Discard
-          </button>
-          <button
-            type="submit"
-            disabled={isSaving}
-            className={PRIMARY_BUTTON_CLASS}
-          >
-            {isSaving ? "Saving..." : "Save rules"}
-          </button>
-        </div>
+        )}
+        {savedVersion !== null && !error && (
+          <output className="text-inkstone text-sm">
+            Saved as version {savedVersion}.
+          </output>
+        )}
       </div>
-      {error && (
-        <p role="alert" className={ERROR_CLASS}>
-          {error}
-        </p>
-      )}
-      {savedVersion !== null && !error && (
-        <output className="text-inkstone text-sm">
-          Saved as version {savedVersion}.
-        </output>
-      )}
-      <CurrencyLimitsTable
-        limits={current.limits}
-        paymentsAllowed={current.paymentsAllowed}
-        onPaymentsAllowedChange={(paymentsAllowed) =>
-          update({ paymentsAllowed })
-        }
-        onLimitChange={updateLimit}
-        onAddCurrency={(currency) =>
-          update({ limits: { ...current.limits, [currency]: EMPTY_LIMITS } })
-        }
-        onRemoveCurrency={removeCurrency}
-      />
-      <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr]">
+      <div className="flex flex-col gap-12">
+        <CurrencyLimitsTable
+          limits={current.limits}
+          paymentsAllowed={current.paymentsAllowed}
+          onPaymentsAllowedChange={(paymentsAllowed) =>
+            update({ paymentsAllowed })
+          }
+          onLimitChange={updateLimit}
+          onAddCurrency={(currency) =>
+            update({ limits: { ...current.limits, [currency]: EMPTY_LIMITS } })
+          }
+          onRemoveCurrency={removeCurrency}
+        />
         <CounterpartyTable
           counterpartyLimits={current.counterpartyLimits}
           blocked={current.blocked}

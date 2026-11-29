@@ -34,30 +34,32 @@ export function NeedsYou({
   return (
     <section
       aria-labelledby="needs-you-heading"
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
     >
       <h2 id="needs-you-heading" className="eyebrow flex items-center gap-2">
         Needs you
         {!isLoading && items.length > 0 && (
-          <span className="rounded-full border border-violet px-1.5 text-[11px] text-violet tabular-nums tracking-normal">
+          <span className="rounded-full bg-violet-soft px-1.5 text-[11px] text-violet tabular-nums tracking-normal">
             {items.length}
           </span>
         )}
       </h2>
-      {isLoading && <span aria-hidden className="h-12 rounded-xl bg-cloud" />}
+      {isLoading && (
+        <span aria-hidden className="h-12 rounded-[10px] bg-cloud" />
+      )}
       {!isLoading && items.length === 0 && (
         <p className="text-slate text-sm">
           Nothing waits on you in these weeks.
         </p>
       )}
-      <ul className="flex flex-col gap-0.5">
+      <ul className="-mx-2 flex flex-col gap-0.5">
         {items.map((entry) => (
           <li key={entry.item_id}>
             <button
               type="button"
               aria-pressed={entry.item_id === selectedItemId}
               onClick={() => onSelect(entry.item_id)}
-              className="flex min-h-12 w-full items-center gap-2.5 rounded-xl p-2 text-left text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet aria-pressed:bg-violet-soft aria-pressed:shadow-[inset_2px_0_0_var(--color-violet)]"
+              className="flex min-h-12 w-full items-center gap-3 rounded-[10px] p-2 text-left text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet aria-pressed:bg-violet-soft"
             >
               <KindIcon kind={entry.kind} />
               <span className="flex min-w-0 flex-col">
@@ -65,7 +67,7 @@ export function NeedsYou({
                   <span className="sr-only">{KIND_LABELS[entry.kind]}: </span>
                   {entry.title}
                 </span>
-                <span className="truncate text-slate text-xs">
+                <span className="truncate text-[13px] text-slate">
                   {dayLabel(entry.on)} · {STATUS_LABELS[entry.status]}
                 </span>
               </span>

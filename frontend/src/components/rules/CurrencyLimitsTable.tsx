@@ -1,14 +1,14 @@
 import { Switch } from "@/components/console/Switch";
 import type { Currency, CurrencyLimits } from "@/lib/types";
 import {
+  AMOUNT_INPUT_CLASS,
+  CELL_BASE_CLASS,
   CELL_CLASS,
+  FIELD_CLASS,
+  HEAD_CELL_BASE_CLASS,
   HEAD_CELL_CLASS,
-  MEANING_CELL_CLASS,
-  PlusIcon,
-  RulesPanel,
+  RulesSection,
   TABLE_CLASS,
-  TABLE_INPUT_CLASS,
-  TEXT_BUTTON_CLASS,
 } from "./RulesPanel";
 import {
   CURRENCIES,
@@ -67,17 +67,18 @@ export function CurrencyLimitsTable({
   const unconfigured = CURRENCIES.filter((currency) => !limits[currency]);
 
   return (
-    <RulesPanel
+    <RulesSection
       title="Limits per currency"
+      description="Payments in a currency without limits are always blocked."
       action={
-        <span className="flex items-center gap-1 text-slate text-sm">
-          Request payments
+        <div className="flex items-center gap-2">
+          <span className="text-inkstone text-sm">Request payments</span>
           <Switch
             checked={paymentsAllowed}
             onChange={onPaymentsAllowedChange}
             label="Let the agent request payments"
           />
-        </span>
+        </div>
       }
     >
       <table className={TABLE_CLASS}>
@@ -90,15 +91,15 @@ export function CurrencyLimitsTable({
               <th
                 key={currency}
                 scope="col"
-                className={`${HEAD_CELL_CLASS} w-40 text-right`}
+                className={`${HEAD_CELL_BASE_CLASS} w-40 pl-4 text-right`}
               >
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-0.5">
                   {currency}
                   <button
                     type="button"
                     onClick={() => onRemoveCurrency(currency)}
                     aria-label={`Remove ${currency} limits`}
-                    className="inline-flex size-8 items-center justify-center rounded-full text-smoke transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet"
+                    className="-mr-2 inline-flex size-8 items-center justify-center rounded-full text-smoke transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet"
                   >
                     <svg
                       width="14"
@@ -115,17 +116,14 @@ export function CurrencyLimitsTable({
                 </span>
               </th>
             ))}
-            <th scope="col" className={`${HEAD_CELL_CLASS} min-w-56`}>
-              What it means
-            </th>
           </tr>
         </thead>
         <tbody>
           {configured.length === 0 && (
             <tr>
-              <td colSpan={2} className={`${CELL_CLASS} text-slate`}>
+              <td className={`${CELL_CLASS} text-slate`}>
                 No currency has limits yet, so every payment is blocked. Add a
-                currency below to start.
+                currency to start.
               </td>
             </tr>
           )}
@@ -134,12 +132,20 @@ export function CurrencyLimitsTable({
               <tr key={field.key}>
                 <th
                   scope="row"
-                  className={`${CELL_CLASS} min-w-44 text-left font-normal text-inkstone`}
+                  className={`${CELL_CLASS} min-w-56 text-left font-normal`}
                 >
-                  {field.label}
+                  <span className="block font-medium text-inkstone">
+                    {field.label}
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-slate leading-5">
+                    {field.meaning}
+                  </span>
                 </th>
                 {configured.map((currency) => (
-                  <td key={currency} className={`${CELL_CLASS} py-1.5`}>
+                  <td
+                    key={currency}
+                    className={`${CELL_BASE_CLASS} pl-4 text-right`}
+                  >
                     <input
                       inputMode="decimal"
                       aria-label={`${field.label}, ${currency}`}
@@ -152,32 +158,37 @@ export function CurrencyLimitsTable({
                       onChange={(event) =>
                         onLimitChange(currency, field.key, event.target.value)
                       }
-                      className={TABLE_INPUT_CLASS}
+                      className={AMOUNT_INPUT_CLASS}
                     />
                   </td>
                 ))}
-                <td className={MEANING_CELL_CLASS}>{field.meaning}</td>
               </tr>
             ))}
         </tbody>
       </table>
-      <div className="flex flex-wrap items-center gap-1 border-mist border-t px-2 py-2">
-        <span className="px-2 text-[13px] text-slate">
-          Payments in a currency without limits are always blocked.
-        </span>
-        {unconfigured.map((currency) => (
-          <button
-            key={currency}
-            type="button"
-            onClick={() => onAddCurrency(currency)}
-            aria-label={`Add ${currency} limits`}
-            className={TEXT_BUTTON_CLASS}
+      {unconfigured.length > 0 && (
+        <label className="mt-2 inline-flex">
+          <span className="sr-only">Add limits for another currency</span>
+          <select
+            value=""
+            onChange={(event) => {
+              if (event.target.value) {
+                onAddCurrency(event.target.value as Currency);
+              }
+            }}
+            className={`${FIELD_CLASS} cursor-pointer pr-8`}
           >
-            <PlusIcon />
-            {currency}
-          </button>
-        ))}
-      </div>
-    </RulesPanel>
+            <option value="" disabled>
+              Add a currency
+            </option>
+            {unconfigured.map((currency) => (
+              <option key={currency} value={currency}>
+                {currency}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </RulesSection>
   );
 }

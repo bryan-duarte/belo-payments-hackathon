@@ -51,15 +51,22 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/webhooks", label: "Webhooks", icon: "webhooks" },
       { href: "/belo", label: "Belo account", icon: "belo" },
-      { href: ONBOARDING_PATH, label: "Setup", icon: "setup" },
     ],
   },
 ];
 
 type Badges = Record<BadgeKey, number>;
 
+// Screens that lay out their own full-width panes. Every other screen sits in a centered column.
+// Decided by route, not by CSS :has(), because Next keeps hidden copies of earlier routes in the DOM.
+const WIDE_SECTIONS = ["/calendar", "/inbox"];
+
+function isWideSection(pathname: string | null): boolean {
+  return WIDE_SECTIONS.some((href) => isCurrentSection(pathname, href));
+}
+
 const NAV_LINK_CLASS =
-  "relative flex min-h-10 shrink-0 items-center gap-3 whitespace-nowrap rounded-[10px] px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
+  "flex min-h-9 shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet";
 
 function isCurrentSection(pathname: string | null, href: string): boolean {
   if (pathname === null) return false;
@@ -68,8 +75,8 @@ function isCurrentSection(pathname: string | null, href: string): boolean {
 
 function navLinkClass(isCurrent: boolean): string {
   const tone = isCurrent
-    ? "bg-violet-soft text-inkstone md:before:absolute md:before:-left-4 md:before:top-2 md:before:bottom-2 md:before:w-0.5 md:before:rounded-full md:before:bg-violet"
-    : "text-graphite hover:bg-cloud";
+    ? "bg-cloud font-medium text-inkstone [&>svg]:text-violet"
+    : "text-slate hover:bg-cloud hover:text-inkstone";
   return `${NAV_LINK_CLASS} ${tone}`;
 }
 
@@ -139,7 +146,7 @@ function BeloCard({
     return (
       <div
         aria-busy="true"
-        className="h-28 animate-pulse rounded-2xl bg-cloud"
+        className="h-28 animate-pulse rounded-xl bg-cloud"
       />
     );
   }
@@ -151,7 +158,7 @@ function BeloCard({
     return (
       <Link
         href="/belo"
-        className="flex flex-col gap-1 rounded-2xl border border-mist p-3 text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-violet"
+        className="flex flex-col gap-1 rounded-xl bg-cloud p-3 text-sm transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-violet"
       >
         <span className="font-medium">{label}</span>
         <span className="text-slate text-xs">Connect it to pay bills</span>
@@ -163,7 +170,7 @@ function BeloCard({
   return (
     <Link
       href="/belo"
-      className="flex flex-col gap-2 rounded-2xl border border-mist p-3 transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-violet"
+      className="flex flex-col gap-2 rounded-xl bg-cloud p-3 transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-violet"
     >
       <span className="flex items-center gap-1.5 text-slate text-xs">
         <span aria-hidden className="size-1.5 rounded-full bg-inkstone" />
@@ -323,8 +330,14 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           <UserRow user={user} />
         </div>
       </aside>
-      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-5 py-8 md:px-10 has-[>[data-wide]]:max-w-none has-[>[data-wide]]:p-0">
-        {children}
+      <main className="min-w-0 flex-1">
+        {isWideSection(pathname) ? (
+          children
+        ) : (
+          <div className="mx-auto w-full max-w-[1120px] px-5 py-8 md:px-12 md:py-10">
+            {children}
+          </div>
+        )}
       </main>
     </div>
   );

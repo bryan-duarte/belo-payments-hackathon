@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import {
-  CARD_CLASS,
   ERROR_CLASS,
   INPUT_CLASS,
   PAGE_HEADING_CLASS,
@@ -66,29 +65,28 @@ function CheckIcon() {
   );
 }
 
-function RibbonBand() {
+// The ribbon is shown whole at full width, never cropped or stretched, so it stays sharp.
+// Its top two thirds are white, so it reads as the page floor rather than a band.
+function RibbonFloor() {
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-[34vh] min-h-48"
-    >
-      <Image
-        src="/images/signin-ribbon.webp"
-        alt=""
-        fill
-        sizes="100vw"
-        className="object-cover object-bottom"
-      />
-    </div>
+    <Image
+      src="/images/signin-ribbon.webp"
+      alt=""
+      width={2560}
+      height={1440}
+      loading="eager"
+      sizes="100vw"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-auto w-full select-none"
+    />
   );
 }
 
 function LoadingHero() {
   return (
-    <div aria-busy="true" className="flex w-full flex-col items-center gap-7">
+    <div aria-busy="true" className="flex w-full flex-col items-center gap-6">
       <span className="h-3 w-44 animate-pulse rounded-full bg-cloud" />
       <span className="h-20 w-full animate-pulse rounded-2xl bg-cloud md:h-28" />
-      <span className="h-20 w-full animate-pulse rounded-2xl bg-cloud" />
+      <span className="h-20 w-full animate-pulse rounded-3xl bg-cloud" />
     </div>
   );
 }
@@ -145,8 +143,8 @@ export default function LoginPage() {
 
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-porcelain">
-      <RibbonBand />
-      <header className="relative flex items-center justify-between gap-4 px-5 py-6 md:px-14 md:py-10">
+      <RibbonFloor />
+      <header className="relative mx-auto flex w-full max-w-[1264px] items-center justify-between gap-4 px-4 py-6 sm:px-8 md:py-8">
         <Wordmark className="text-inkstone" />
         {mode === "nickname" && (
           <button
@@ -172,15 +170,15 @@ export default function LoginPage() {
         )}
       </header>
 
-      <div className="relative mx-auto flex w-full max-w-[720px] flex-1 flex-col items-center justify-center gap-7 px-5 pt-6 pb-[24vh]">
+      <div className="relative mx-auto flex w-full max-w-[720px] flex-1 flex-col items-center justify-center gap-8 px-4 pt-4 pb-[max(96px,22vw)] sm:px-8">
         {mode === "loading" && <LoadingHero />}
 
         {mode === "nickname" && (
           <form
             onSubmit={handleNickname}
-            className="flex w-full flex-col items-center gap-7"
+            className="flex w-full flex-col items-center gap-6"
           >
-            <p className="eyebrow text-center">For the hackathon judges</p>
+            <p className="eyebrow w-full">For the hackathon judges</p>
             <label
               htmlFor={NICKNAME_INPUT_ID}
               className="flex w-full items-center border-inkstone border-b-2 focus-within:border-violet"
@@ -188,7 +186,7 @@ export default function LoginPage() {
               <span className="sr-only">Your nickname</span>
               <span
                 aria-hidden="true"
-                className="mr-1 font-bold text-[clamp(44px,10vw,72px)] text-ash leading-none tracking-[-0.015em]"
+                className="mr-1 font-display font-semibold text-[clamp(44px,10vw,72px)] text-ash leading-none tracking-[-0.03em]"
               >
                 @
               </span>
@@ -207,7 +205,7 @@ export default function LoginPage() {
                   setNickname(event.target.value.replace(/^@/, ""))
                 }
                 placeholder="your_name"
-                className="h-20 w-full min-w-0 bg-transparent font-bold text-[clamp(44px,10vw,72px)] text-inkstone leading-none tracking-[-0.015em] caret-violet outline-none placeholder:text-ash md:h-28"
+                className="h-20 w-full min-w-0 bg-transparent font-display font-semibold text-[clamp(44px,10vw,72px)] text-inkstone leading-none tracking-[-0.03em] caret-violet outline-none placeholder:text-ash md:h-28"
               />
             </label>
             <div className="flex w-full justify-between gap-4 text-slate text-sm">
@@ -223,19 +221,19 @@ export default function LoginPage() {
                 {error}
               </p>
             )}
-            <div className="flex w-full flex-col gap-4 rounded-2xl border border-mist bg-porcelain px-5 py-4 sm:flex-row sm:items-center">
+            <div className="flex w-full flex-col gap-4 rounded-3xl bg-cloud p-4 sm:flex-row sm:items-center sm:pl-5">
               <div className="flex min-w-0 flex-1 items-center gap-4">
                 <span
                   aria-hidden="true"
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cloud font-bold text-inkstone"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-porcelain font-display font-semibold text-inkstone"
                 >
                   {nickname ? initials(nickname) : "@"}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate font-bold text-inkstone">
+                  <p className="truncate font-display font-semibold text-inkstone">
                     @{nickname || "your_name"}
                   </p>
-                  <p className="text-slate text-sm">
+                  <p className="text-pretty text-slate text-sm">
                     Your own account with a simulated Belo bank. No password, no
                     email.
                   </p>
@@ -249,7 +247,7 @@ export default function LoginPage() {
                 {isSubmitting ? "Opening your bank..." : "Enter"}
               </button>
             </div>
-            <p className="max-w-[620px] text-center text-smoke text-xs">
+            <p className="w-full text-pretty text-smoke text-xs leading-[1.5]">
               This shortcut only exists to make judging quick. Anyone who types
               the same nickname opens the same account, and no real money moves.
             </p>
@@ -259,7 +257,7 @@ export default function LoginPage() {
         {mode === "email" && (
           <form
             onSubmit={handleEmail}
-            className={`${CARD_CLASS} flex w-full max-w-md flex-col gap-4`}
+            className="flex w-full max-w-md flex-col gap-5 rounded-[36px] bg-cloud p-8 sm:p-10"
           >
             <div className="flex flex-col gap-1">
               <h1 className={PAGE_HEADING_CLASS}>Sign in</h1>

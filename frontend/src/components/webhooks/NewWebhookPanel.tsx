@@ -5,7 +5,6 @@ import {
   CARD_CLASS,
   ERROR_CLASS,
   INPUT_CLASS,
-  PAGE_SUBHEADING_CLASS,
   PRIMARY_BUTTON_CLASS,
   SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
@@ -41,20 +40,20 @@ function EventPicker({
         );
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 font-medium text-inkstone text-sm">
+      <legend className="mb-2 font-medium text-inkstone text-sm">
         Send me these events
       </legend>
-      <div className="grid gap-x-4 sm:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
         {shown.map((eventType) => (
           <label
             key={eventType.type}
-            className="flex min-h-10 items-center gap-3 text-inkstone text-sm"
+            className="flex min-h-10 cursor-pointer items-start gap-3 py-2 text-inkstone text-sm leading-5"
           >
             <input
               type="checkbox"
               checked={selected.has(eventType.type)}
               onChange={() => onToggle(eventType.type)}
-              className="size-4 shrink-0 accent-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="mt-0.5 size-4 shrink-0 cursor-pointer accent-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             />
             {eventType.label}
           </label>
@@ -64,7 +63,7 @@ function EventPicker({
         <button
           type="button"
           onClick={() => setIsExpanded((expanded) => !expanded)}
-          className="w-fit text-inkstone text-sm underline underline-offset-2 hover:text-graphite focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet"
+          className="mt-1 w-fit text-slate text-sm underline underline-offset-2 hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet"
         >
           {isExpanded
             ? "Show fewer events"
@@ -127,27 +126,30 @@ export function NewWebhookPanel({
     eventTypes.find((eventType) => selected.has(eventType.type)) ?? null;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2">
       <form
         onSubmit={handleSubmit}
-        className={`${CARD_CLASS} flex flex-col gap-4`}
+        className={`${CARD_CLASS} flex flex-col gap-5`}
       >
         <h2 className={SECTION_HEADING_CLASS}>Add a webhook</h2>
-        <label className={LABEL_CLASS}>
-          URL
-          <input
-            type="url"
-            required
-            placeholder="https://hooks.slack.com/services/..."
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            className={`${INPUT_CLASS} font-mono font-normal text-[13px]`}
-          />
-        </label>
-        <p className={PAGE_SUBHEADING_CLASS}>
-          Slack incoming webhook URLs get Slack messages. Any other URL gets
-          signed JSON.
-        </p>
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL_CLASS}>
+            URL
+            <input
+              type="url"
+              required
+              placeholder="https://hooks.slack.com/services/..."
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              aria-describedby="webhook-url-hint"
+              className={`${INPUT_CLASS} font-mono font-normal text-[13px]`}
+            />
+          </label>
+          <p id="webhook-url-hint" className="text-[13px] text-slate">
+            Slack incoming webhook URLs get Slack messages. Any other URL gets
+            signed JSON.
+          </p>
+        </div>
         <label className={LABEL_CLASS}>
           Name (optional)
           <input
@@ -168,7 +170,7 @@ export function NewWebhookPanel({
             {error}
           </p>
         )}
-        <div className="flex items-center justify-between gap-3">
+        <div className="mt-auto flex items-center justify-between gap-3 pt-2">
           <span className="text-slate text-sm tabular-nums">
             {selected.size} {selected.size === 1 ? "event" : "events"}
           </span>

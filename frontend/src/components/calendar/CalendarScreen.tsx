@@ -10,7 +10,6 @@ import {
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   PAGE_HEADING_CLASS,
-  PILL_TOGGLE_CLASS,
 } from "@/components/console/styles";
 import { api } from "@/lib/api";
 import {
@@ -25,7 +24,7 @@ import {
 import type { CalendarWindow } from "@/lib/calendarTypes";
 
 const ICON_BUTTON_CLASS =
-  "inline-flex size-10 items-center justify-center rounded-full border border-mist text-inkstone transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
+  "inline-flex size-9 items-center justify-center rounded-full text-inkstone transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
   return (
@@ -46,7 +45,7 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 
 function Legend() {
   return (
-    <ul className="flex gap-3 text-slate text-xs">
+    <ul className="flex gap-4 pt-1 text-[13px] text-slate">
       <li className="flex items-center gap-1.5">
         <i aria-hidden className="size-1.5 rounded-full bg-violet" />
         Needs you
@@ -138,99 +137,101 @@ export function CalendarScreen() {
   };
 
   return (
-    <div
-      data-wide
-      className="grid min-h-screen lg:grid-cols-[300px_minmax(0,1fr)]"
-    >
+    <div className="grid min-h-screen lg:grid-cols-[320px_minmax(0,1fr)]">
       <aside
         aria-label="Month"
-        className="flex flex-col gap-4 border-mist border-b px-5 py-6 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:border-r lg:border-b-0"
+        className="flex flex-col gap-6 border-mist border-b px-4 py-8 md:px-8 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-10"
       >
         <h1 className={PAGE_HEADING_CLASS}>Calendar</h1>
-        <div className="flex items-center justify-between gap-2">
-          <p
-            aria-live="polite"
-            className="font-bold text-inkstone text-sm first-letter:uppercase"
-          >
-            {monthLabel(year, monthIndex)}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="Previous month"
-              onClick={() => moveMonth(-1)}
-              className={ICON_BUTTON_CLASS}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <p
+              aria-live="polite"
+              className="whitespace-nowrap font-display font-semibold text-base text-inkstone first-letter:uppercase"
             >
-              <Chevron direction="left" />
-            </button>
-            <button
-              type="button"
-              onClick={goToday}
-              className={PILL_TOGGLE_CLASS}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              aria-label="Next month"
-              onClick={() => moveMonth(1)}
-              className={ICON_BUTTON_CLASS}
-            >
-              <Chevron direction="right" />
-            </button>
-          </div>
-        </div>
-        <MonthGrid
-          weeks={weeks}
-          monthIndex={monthIndex}
-          entries={allEntries}
-          today={todayKey}
-          selectedDay={focusDay}
-          isLoading={isLoading}
-          onShowDay={showDay}
-        />
-        <Legend />
-        <hr className="border-mist" />
-        <NeedsYou
-          entries={allEntries}
-          selectedItemId={selectedItemId}
-          isLoading={isLoading}
-          onSelect={selectItem}
-        />
-      </aside>
-      <div className="flex min-w-0 flex-col gap-5 px-5 py-6 md:px-7">
-        {loadError && (
-          <div className="flex flex-wrap items-center gap-3">
-            <p role="alert" className={ERROR_CLASS}>
-              {loadError}
+              {monthLabel(year, monthIndex)}
             </p>
-            <button
-              type="button"
-              onClick={() => setRefreshKey((key) => key + 1)}
-              className={GHOST_BUTTON_CLASS}
-            >
-              Retry
-            </button>
+            <div className="-mr-2 flex items-center">
+              <button
+                type="button"
+                aria-label="Previous month"
+                onClick={() => moveMonth(-1)}
+                className={ICON_BUTTON_CLASS}
+              >
+                <Chevron direction="left" />
+              </button>
+              <button
+                type="button"
+                onClick={goToday}
+                className="inline-flex min-h-9 items-center rounded-full px-3 font-medium text-inkstone text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                aria-label="Next month"
+                onClick={() => moveMonth(1)}
+                className={ICON_BUTTON_CLASS}
+              >
+                <Chevron direction="right" />
+              </button>
+            </div>
           </div>
-        )}
-        {selectedItemId ? (
-          <ItemPanel
-            key={selectedItemId}
-            itemId={selectedItemId}
-            onClose={() => selectItem(null)}
-            onChanged={() => setRefreshKey((key) => key + 1)}
+          <MonthGrid
+            weeks={weeks}
+            monthIndex={monthIndex}
+            entries={allEntries}
+            today={todayKey}
+            selectedDay={focusDay}
+            isLoading={isLoading}
+            onShowDay={showDay}
           />
-        ) : (
-          <Agenda
-            eyebrow={focusDay ? "Day" : monthLabel(year, monthIndex)}
-            title={agendaTitle}
-            entries={agendaEntries}
+          <Legend />
+        </div>
+        <div className="border-mist border-t pt-6">
+          <NeedsYou
+            entries={allEntries}
             selectedItemId={selectedItemId}
             isLoading={isLoading}
             onSelect={selectItem}
-            onReset={focusDay ? () => setFocusDay(null) : null}
           />
-        )}
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-col gap-6 px-4 py-8 md:px-12 lg:py-10">
+        <div className="flex w-full max-w-[960px] flex-col gap-6">
+          {loadError && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p role="alert" className={ERROR_CLASS}>
+                {loadError}
+              </p>
+              <button
+                type="button"
+                onClick={() => setRefreshKey((key) => key + 1)}
+                className={GHOST_BUTTON_CLASS}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {selectedItemId ? (
+            <ItemPanel
+              key={selectedItemId}
+              itemId={selectedItemId}
+              onClose={() => selectItem(null)}
+              onChanged={() => setRefreshKey((key) => key + 1)}
+            />
+          ) : (
+            <Agenda
+              eyebrow={focusDay ? "Day" : monthLabel(year, monthIndex)}
+              title={agendaTitle}
+              entries={agendaEntries}
+              selectedItemId={selectedItemId}
+              isLoading={isLoading}
+              onSelect={selectItem}
+              onReset={focusDay ? () => setFocusDay(null) : null}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

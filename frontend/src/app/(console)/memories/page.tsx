@@ -10,6 +10,7 @@ import {
   PAGE_HEADING_CLASS,
   PAGE_SUBHEADING_CLASS,
   PRIMARY_BUTTON_CLASS,
+  SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
 import { MemoryFields } from "@/components/memory/MemoryFields";
 import { MEMORY_CELL_CLASS, MemoryRow } from "@/components/memory/MemoryRow";
@@ -31,9 +32,9 @@ import type {
 
 const ALL = "all";
 const FILTER_SELECT_CLASS =
-  "min-h-10 rounded-full border border-mist bg-porcelain px-4 text-inkstone text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
+  "h-10 cursor-pointer rounded-[10px] border border-mist bg-porcelain pr-8 pl-3 text-inkstone text-sm transition-colors hover:border-ash focus-visible:border-violet focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-soft";
 const HEAD_CELL_CLASS =
-  "border-mist border-b px-3 py-2.5 text-left align-bottom font-medium text-[13px] text-smoke";
+  "border-mist border-b px-3 py-2 text-left align-bottom font-medium text-[13px] text-smoke first:pl-0 last:pr-0";
 const COLUMNS = ["Memory", "Kind", "About", "Source", "Changed"];
 
 function PlusIcon() {
@@ -158,7 +159,7 @@ export default function MemoriesPage() {
   const hasMemories = memories !== null && memories.length > 0;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
           <h1 className={PAGE_HEADING_CLASS}>Memory</h1>
@@ -185,9 +186,9 @@ export default function MemoriesPage() {
       {isAddOpen && (
         <form
           onSubmit={handleAdd}
-          className={`${CARD_CLASS} flex flex-col gap-3 p-4`}
+          className={`${CARD_CLASS} flex flex-col gap-4`}
         >
-          <h2 className="font-medium text-inkstone">
+          <h2 className={SECTION_HEADING_CLASS}>
             What should the agent remember?
           </h2>
           <MemoryFields draft={draft} onChange={setDraft} idPrefix="new" />
@@ -226,17 +227,19 @@ export default function MemoriesPage() {
       {memories === null && !loadError && <MemorySkeleton />}
 
       {memories !== null && memories.length === 0 && (
-        <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+        <div className="flex flex-col items-center px-4 pb-16 text-center">
           <Image
             src="/images/empty-pebble.webp"
             alt=""
-            width={112}
-            height={112}
+            width={1024}
+            height={1024}
+            sizes="288px"
+            className="-my-12 size-72"
           />
-          <h2 className="font-bold text-inkstone text-lg">
+          <h2 className={`${SECTION_HEADING_CLASS} mt-2`}>
             The agent does not remember anything yet
           </h2>
-          <p className="max-w-md text-slate text-sm">
+          <p className="mt-2 max-w-md text-slate text-sm leading-6">
             It learns from your approvals, rejections and instructions. You can
             also tell it something now.
           </p>
@@ -244,7 +247,7 @@ export default function MemoriesPage() {
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className={GHOST_BUTTON_CLASS}
+              className={`${GHOST_BUTTON_CLASS} mt-6`}
             >
               Add a memory
             </button>
@@ -253,7 +256,7 @@ export default function MemoriesPage() {
       )}
 
       {hasMemories && (
-        <>
+        <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <label className="w-full sm:w-72">
               <span className="sr-only">Search memories</span>
@@ -272,7 +275,7 @@ export default function MemoriesPage() {
                 onChange={(event) =>
                   setKindFilter(event.target.value as MemoryKind | typeof ALL)
                 }
-                className={FILTER_SELECT_CLASS}
+                className={`${FILTER_SELECT_CLASS} w-40`}
               >
                 <option value={ALL}>Kind: All</option>
                 {Object.entries(KIND_LABELS).map(([value, label]) => (
@@ -291,7 +294,7 @@ export default function MemoriesPage() {
                     event.target.value as MemorySource | typeof ALL,
                   )
                 }
-                className={FILTER_SELECT_CLASS}
+                className={`${FILTER_SELECT_CLASS} w-64`}
               >
                 <option value={ALL}>Source: All</option>
                 {Object.entries(SOURCE_LABELS).map(([value, label]) => (
@@ -352,7 +355,7 @@ export default function MemoriesPage() {
               </tbody>
             </table>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

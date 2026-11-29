@@ -10,17 +10,17 @@ export const LANDING_GHOST_CLASS = `inline-flex min-h-11 items-center justify-ce
 export const LANDING_LINK_CLASS = `rounded-md ${FOCUS}`;
 
 export const DISPLAY_CLASS =
-  "text-[44px] font-bold leading-[1.05] tracking-[0.04em] text-inkstone sm:text-[56px] lg:text-[72px] lg:tracking-[0.075em]";
+  "font-display text-[44px] font-bold leading-[1.05] tracking-[-0.03em] text-balance text-inkstone sm:text-[56px] lg:text-[72px]";
 
 export const H2_CLASS =
-  "text-[28px] font-bold leading-[1.15] tracking-[0.05em] text-inkstone sm:text-[36px] sm:tracking-[0.075em]";
+  "font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-balance text-inkstone sm:text-[36px]";
 
 export const H3_CLASS =
-  "text-xl font-bold leading-[1.33] tracking-[0.075em] text-inkstone";
+  "font-display text-xl font-semibold leading-[1.3] tracking-[-0.01em] text-inkstone";
 
 export const BODY_CLASS = "text-base leading-[1.5] text-slate";
 
 export const SOFT_CARD_CLASS = "rounded-[36px] bg-cloud p-8";
 
-export const CONTAINER_CLASS =
-  "mx-auto w-full max-w-[1200px] px-4 sm:px-8 lg:px-16";
+// One container for every section: 1200px of content at sm and up, 16px gutters on phones.
+export const CONTAINER_CLASS = "mx-auto w-full max-w-[1264px] px-4 sm:px-8";

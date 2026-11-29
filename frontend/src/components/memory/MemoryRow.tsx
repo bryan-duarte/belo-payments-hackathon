@@ -18,7 +18,8 @@ import {
   SOURCE_LABELS,
 } from "./memoryDraft";
 
-export const MEMORY_CELL_CLASS = "border-mist border-b px-3 py-3 align-middle";
+export const MEMORY_CELL_CLASS =
+  "border-mist border-b px-3 py-3 align-middle first:pl-0 last:pr-0";
 
 const SOURCE_ICON_PATHS: Record<MemorySource, string> = {
   run: "M5 7h14M5 12h14M5 17h9",
@@ -29,7 +30,7 @@ const SOURCE_ICON_PATHS: Record<MemorySource, string> = {
 
 function SourceLabel({ source }: { source: MemorySource }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] text-slate">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-slate">
       <svg
         width="14"
         height="14"
@@ -113,7 +114,7 @@ export function MemoryRow({
 
   if (editDraft !== null) {
     return (
-      <tr className="bg-cloud">
+      <tr>
         {toggle}
         <td colSpan={6} className={MEMORY_CELL_CLASS}>
           <form onSubmit={saveEdit} className="flex flex-col gap-2">
@@ -124,10 +125,7 @@ export function MemoryRow({
             />
             <div className="flex flex-wrap items-center gap-2">
               {error && (
-                <p
-                  role="alert"
-                  className="rounded-[10px] border border-mist bg-porcelain px-3 py-2 text-inkstone text-sm"
-                >
+                <p role="alert" className={ERROR_CLASS}>
                   {error}
                 </p>
               )}
@@ -160,10 +158,12 @@ export function MemoryRow({
   const dim = memory.active ? "" : "opacity-60";
 
   return (
-    <tr className="transition-colors hover:bg-cloud">
+    <tr>
       {toggle}
       <td className={`${MEMORY_CELL_CLASS} min-w-64 text-inkstone ${dim}`}>
-        <p>{memory.text}</p>
+        <p className="line-clamp-2 max-w-[60ch]" title={memory.text}>
+          {memory.text}
+        </p>
         {!memory.active && (
           <span className="text-[13px] text-slate">Turned off</span>
         )}
@@ -189,49 +189,51 @@ export function MemoryRow({
           {formatDate(memory.updated_at)}
         </time>
       </td>
-      <td className={`${MEMORY_CELL_CLASS} whitespace-nowrap text-right`}>
-        {isConfirmingDelete ? (
-          <>
-            <button
-              type="button"
-              onClick={() => setIsConfirmingDelete(false)}
-              className={LINK_BUTTON_CLASS}
-            >
-              Keep it
-            </button>
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={deleteMemory}
-              className={`${LINK_BUTTON_CLASS} font-medium text-inkstone`}
-            >
-              Yes, delete
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                setEditDraft({
-                  kind: memory.kind,
-                  text: memory.text,
-                  counterparty: memory.counterparty,
-                })
-              }
-              className={LINK_BUTTON_CLASS}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsConfirmingDelete(true)}
-              className={LINK_BUTTON_CLASS}
-            >
-              Delete
-            </button>
-          </>
-        )}
+      <td className={`${MEMORY_CELL_CLASS} w-px whitespace-nowrap text-right`}>
+        <div className="-mr-2.5 inline-flex">
+          {isConfirmingDelete ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsConfirmingDelete(false)}
+                className={LINK_BUTTON_CLASS}
+              >
+                Keep it
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={deleteMemory}
+                className={`${LINK_BUTTON_CLASS} font-medium text-inkstone`}
+              >
+                Yes, delete
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setEditDraft({
+                    kind: memory.kind,
+                    text: memory.text,
+                    counterparty: memory.counterparty,
+                  })
+                }
+                className={LINK_BUTTON_CLASS}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsConfirmingDelete(true)}
+                className={LINK_BUTTON_CLASS}
+              >
+                Delete
+              </button>
+            </>
+          )}
+        </div>
       </td>
     </tr>
   );

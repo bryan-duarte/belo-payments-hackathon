@@ -35,15 +35,15 @@ function balancesLine(balances: AccountBalance[] | null): string | null {
 
 function DecisionSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col gap-4">
+    <div aria-hidden className="flex max-w-[720px] flex-col gap-4">
       <div className="h-1 rounded-full bg-cloud" />
-      <div className="flex flex-col gap-5 rounded-2xl border border-mist p-6 sm:p-8">
-        <div className="h-6 w-1/3 animate-pulse rounded-full bg-cloud" />
-        <div className="h-4 w-1/2 animate-pulse rounded bg-cloud" />
-        <div className="h-11 w-2/3 animate-pulse rounded bg-cloud" />
-        <div className="h-12 animate-pulse rounded-xl bg-cloud" />
-        <div className="h-24 animate-pulse rounded bg-cloud" />
-        <div className="h-10 w-1/2 animate-pulse rounded-full bg-cloud" />
+      <div className="flex flex-col gap-6 rounded-2xl bg-cloud p-6">
+        <div className="h-6 w-1/3 animate-pulse rounded-full bg-porcelain" />
+        <div className="h-4 w-1/2 animate-pulse rounded bg-porcelain" />
+        <div className="h-11 w-2/3 animate-pulse rounded bg-porcelain" />
+        <div className="h-12 animate-pulse rounded-xl bg-porcelain" />
+        <div className="h-24 animate-pulse rounded bg-porcelain" />
+        <div className="h-10 w-1/2 animate-pulse rounded-full bg-porcelain" />
       </div>
     </div>
   );
@@ -51,20 +51,23 @@ function DecisionSkeleton() {
 
 function EmptyState() {
   return (
-    <section className="flex flex-col items-center gap-4 rounded-2xl border border-mist px-6 py-12 text-center">
+    <section className="flex flex-col items-center gap-3 px-6 py-12 text-center">
       <Image
         src="/images/empty-pebble.webp"
         alt=""
-        width={128}
-        height={128}
-        className="size-28"
+        width={1024}
+        height={1024}
+        sizes="176px"
+        className="size-44"
       />
-      <h2 className="font-bold text-inkstone text-xl">Nothing waits for you</h2>
+      <h2 className="font-semibold text-inkstone text-xl">
+        Nothing waits for you
+      </h2>
       <p className="max-w-sm text-slate text-sm leading-relaxed">
         Payments over your pay-without-asking limit or monthly budget land here
         for you to approve or reject. Change those limits in your rules.
       </p>
-      <Link href="/rules" className={GHOST_BUTTON_CLASS}>
+      <Link href="/rules" className={`${GHOST_BUTTON_CLASS} mt-2`}>
         Review your rules
       </Link>
     </section>
@@ -123,7 +126,7 @@ export default function ApprovalsPage() {
   const balanceCaption = balancesLine(balances);
 
   return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
+    <div className="flex w-full flex-col gap-8">
       <header className="flex flex-col gap-1">
         <h1 className={PAGE_HEADING_CLASS}>Approvals</h1>
         <p className={PAGE_SUBHEADING_CLASS}>
@@ -134,7 +137,7 @@ export default function ApprovalsPage() {
         </p>
       </header>
       {lastOutcome && (
-        <output className="rounded-xl bg-cloud px-4 py-3 text-inkstone text-sm">
+        <output className="max-w-[720px] rounded-xl bg-cloud px-4 py-3 text-inkstone text-sm">
           {lastOutcome.decisions.at(-1)?.explanation}
         </output>
       )}
@@ -146,7 +149,10 @@ export default function ApprovalsPage() {
       {pending === null && !loadError && <DecisionSkeleton />}
       {pending?.length === 0 && <EmptyState />}
       {current && (
-        <section aria-label="Decision" className="flex flex-col gap-4">
+        <section
+          aria-label="Decision"
+          className="flex max-w-[720px] flex-col gap-4"
+        >
           <div className="flex gap-1.5" aria-hidden>
             {pending?.map((operation, step) => (
               <span

@@ -26,9 +26,9 @@ const CHECK_TONES: Record<string, string> = {
 
 function CheckRows({ checks }: { checks: OrderCheck[] }) {
   return (
-    <ul className="flex flex-col divide-y divide-mist border-mist border-y">
+    <ul className="flex flex-col divide-y divide-mist">
       {checks.map((check) => (
-        <li key={check.id} className="flex items-start gap-3 py-2.5 text-sm">
+        <li key={check.id} className="flex items-start gap-3 py-3 text-sm">
           <span
             className={`inline-flex h-6 w-24 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2.5 font-medium text-xs ${CHECK_TONES[check.result] ?? CHECK_TONES.warn}`}
           >
@@ -83,7 +83,7 @@ export function BeloOrderCard({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <span className="eyebrow">Belo order</span>
-          <p className="font-bold text-inkstone text-lg tabular-nums leading-snug">
+          <p className="font-display font-semibold text-inkstone text-lg tabular-nums leading-snug">
             {formatMoney(order.amount)} to {order.payee}
           </p>
         </div>
@@ -105,7 +105,7 @@ export function BeloOrderCard({
       {order.notes.map((note) => (
         <p
           key={note}
-          className="rounded-xl bg-cloud px-4 py-3 text-inkstone text-sm"
+          className="rounded-xl bg-porcelain px-4 py-3 text-inkstone text-sm"
         >
           {note}
         </p>

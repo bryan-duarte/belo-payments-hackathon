@@ -8,8 +8,11 @@ import {
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import {
+  ACTIONS_CLASS,
   ACTIVE_CARD_CLASS,
+  FIELD_CLASS,
   FormCardHeader,
+  LABEL_CLASS,
 } from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { api } from "@/lib/api";
@@ -49,7 +52,7 @@ export function PasswordCard({ formId, form, onView }: Props) {
         title={`Clave del estado de cuenta de ${form.bank_name}`}
       />
       {(form.hint || form.expected_format) && (
-        <div className="flex flex-col gap-1 rounded-xl bg-cloud px-3.5 py-3">
+        <div className="flex flex-col gap-1 rounded-xl bg-cloud px-4 py-3">
           {form.hint && (
             <>
               <p className="eyebrow">Del correo de {form.bank_name}</p>
@@ -63,25 +66,27 @@ export function PasswordCard({ formId, form, onView }: Props) {
           )}
         </div>
       )}
-      <label htmlFor={inputId} className="text-[13px] text-graphite">
-        Clave del PDF de {form.bank_name}
-      </label>
-      <input
-        id={inputId}
-        type="password"
-        autoComplete="off"
-        maxLength={PASSWORD_MAX_LENGTH}
-        disabled={isSending}
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        className={INPUT_CLASS}
-      />
+      <div className={FIELD_CLASS}>
+        <label htmlFor={inputId} className={LABEL_CLASS}>
+          Clave del PDF de {form.bank_name}
+        </label>
+        <input
+          id={inputId}
+          type="password"
+          autoComplete="off"
+          maxLength={PASSWORD_MAX_LENGTH}
+          disabled={isSending}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          className={INPUT_CLASS}
+        />
+      </div>
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTIONS_CLASS}>
         <button
           type="submit"
           disabled={isSending || !password.trim()}

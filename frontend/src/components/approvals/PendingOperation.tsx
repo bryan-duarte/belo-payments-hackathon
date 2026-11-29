@@ -63,34 +63,35 @@ export function PendingOperation({
   const heldBy = ruleResults.find((result) => result.effect === "review");
 
   return (
-    <article className={`${CARD_CLASS} flex flex-col gap-5 sm:px-8 sm:py-7`}>
+    <article className={`${CARD_CLASS} flex flex-col gap-6`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="inline-flex h-6 items-center rounded-full bg-cloud px-2.5 text-slate text-xs">
+        <span className="inline-flex h-6 items-center rounded-full bg-porcelain px-2.5 text-slate text-xs">
           {request.run_id ? "Agent run" : "Payment"}
         </span>
         <span className="text-smoke text-xs">
           Received {formatTimestamp(operation.created_at)}
         </span>
-        <span className="ml-auto inline-flex h-6 items-center rounded-full border border-violet px-2.5 font-medium text-violet text-xs">
+        <span className="ml-auto inline-flex h-6 items-center rounded-full border border-graphite px-2.5 font-medium text-graphite text-xs">
           Waiting for you
         </span>
       </div>
       <div className="flex flex-col gap-2">
-        <p className="text-slate">
+        <p className="text-slate text-sm">
           Pay {request.counterparty}
           {request.reason ? ` · ${request.reason}` : ""}
         </p>
-        <p className="font-bold text-[36px] text-inkstone tabular-nums leading-none tracking-[-0.02em] sm:text-[44px]">
+        <p className="font-display font-semibold text-[36px] text-inkstone tabular-nums leading-none tracking-[-0.02em] sm:text-[44px]">
           {formatAmount(request.amount.amount)} {request.amount.currency}
         </p>
       </div>
       {heldBy && (
-        <p className="rounded-xl bg-cloud px-4 py-3 text-inkstone text-sm">
-          <span className="font-bold">Your rule held it:</span> {heldBy.reason}
+        <p className="rounded-xl bg-porcelain px-4 py-3 text-inkstone text-sm">
+          <span className="font-medium">Your rule held it:</span>{" "}
+          {heldBy.reason}
         </p>
       )}
       {latestDecision && (
-        <p className="text-base text-inkstone leading-relaxed">
+        <p className="max-w-[65ch] text-inkstone text-sm leading-relaxed">
           {latestDecision.explanation}
         </p>
       )}

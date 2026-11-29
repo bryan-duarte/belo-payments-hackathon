@@ -22,8 +22,8 @@ export function NoticeThread({ item }: { item: InboxItem }) {
   const opensElsewhere =
     item.link !== null && item.link !== `/inbox?item=${item.id}`;
   return (
-    <article className="flex flex-col gap-5">
-      <h2 className="font-bold text-inkstone text-xl leading-snug">
+    <article className="flex flex-col gap-6">
+      <h2 className="font-semibold text-inkstone text-xl leading-snug">
         {item.title}
       </h2>
       {item.subtitle && (

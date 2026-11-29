@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { ERROR_CLASS } from "@/components/console/styles";
+import { Icon } from "@/components/onboarding/forms/FormCard";
 import { OnboardingMessage } from "@/components/onboarding/OnboardingMessage";
 import {
   STEP_LABELS,
@@ -24,50 +25,124 @@ const LOAD_ERROR = "No pude cargar tu configuración. Recarga la página.";
 const LATER_PATH = "/calendar";
 
 type Progress = { step: OnboardingStep; status: OnboardingStatus };
+type StepTone = "done" | "current" | "next";
 
 function spanishList(items: string[]): string {
   if (items.length < 2) return items.join("");
   return `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`;
 }
 
+function stepTone(index: number, current: number): StepTone {
+  if (index < current) return "done";
+  return index === current ? "current" : "next";
+}
+
+const BAR_TONE_CLASS: Record<StepTone, string> = {
+  done: "bg-inkstone",
+  current: "bg-violet",
+  next: "bg-mist",
+};
+
+const RAIL_TONE_CLASS: Record<StepTone, string> = {
+  done: "text-slate",
+  current: "font-medium text-inkstone",
+  next: "text-smoke",
+};
+
+/** Compact progress above the conversation on narrow screens. */
 function StepBar({ position }: { position: StepPosition }) {
   const isDone = position.index >= STEP_TOTAL;
   return (
-    <div className="flex flex-col items-end gap-1.5">
-      <p className="text-[13px] text-inkstone">
+    <div className="flex flex-col gap-3 lg:hidden">
+      <h1 className="font-display font-semibold text-inkstone text-xl leading-[1.25]">
+        Configura tu perfil financiero
+      </h1>
+      <p className="text-[13px] text-slate">
         {isDone ? (
-          <span className="font-bold">Listo</span>
+          <span className="font-medium text-inkstone">Listo</span>
         ) : (
           <>
-            <span className="font-bold">
+            <span className="font-medium text-inkstone">
               Paso {position.index + 1} de {STEP_TOTAL}
-            </span>{" "}
-            <span className="hidden text-slate sm:inline">
-              {position.label}
             </span>
+            {" · "}
+            {position.label}
           </>
         )}
       </p>
-      <div aria-hidden className="flex w-20 gap-1 sm:w-56">
-        {STEP_LABELS.map((label, index) => {
-          const tone =
-            index < position.index
-              ? "bg-inkstone"
-              : index === position.index
-                ? "bg-violet"
-                : "bg-mist";
-          return (
-            <i key={label} className={`h-1 flex-1 rounded-full ${tone}`} />
-          );
-        })}
+      <div aria-hidden className="flex gap-1">
+        {STEP_LABELS.map((label, index) => (
+          <i
+            key={label}
+            className={`h-1 flex-1 rounded-full ${BAR_TONE_CLASS[stepTone(index, position.index)]}`}
+          />
+        ))}
       </div>
     </div>
   );
 }
 
+function StepMarker({ tone, number }: { tone: StepTone; number: number }) {
+  if (tone === "done") {
+    return (
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-inkstone text-white">
+        <Icon name="check" className="size-3.5" />
+      </span>
+    );
+  }
+  const toneClass =
+    tone === "current" ? "bg-violet text-white" : "bg-cloud text-slate";
+  return (
+    <span
+      className={`flex size-6 shrink-0 items-center justify-center rounded-full font-medium text-xs tabular-nums ${toneClass}`}
+    >
+      {number}
+    </span>
+  );
+}
+
+/** The guide beside the conversation on wide screens. */
+function StepRail({ position }: { position: StepPosition | null }) {
+  return (
+    <aside className="sticky top-10 hidden flex-col gap-8 self-start lg:flex">
+      <Image
+        src="/images/onboarding-cards.webp"
+        alt=""
+        width={2480}
+        height={3312}
+        sizes="260px"
+        className="aspect-square w-full object-cover"
+      />
+      <div className="flex flex-col gap-2">
+        <h1 className="font-display font-semibold text-[22px] text-inkstone leading-[1.25]">
+          Configura tu perfil financiero
+        </h1>
+        <p className="text-slate text-sm leading-[1.5]">
+          Te guío paso a paso. Puedes terminar después.
+        </p>
+      </div>
+      <ol className="flex flex-col gap-1">
+        {STEP_LABELS.map((label, index) => {
+          const tone = position ? stepTone(index, position.index) : "next";
+          return (
+            <li
+              key={label}
+              aria-current={tone === "current" ? "step" : undefined}
+              className={`flex min-h-9 items-center gap-3 text-sm ${RAIL_TONE_CLASS[tone]}`}
+            >
+              <StepMarker tone={tone} number={index + 1} />
+              {label}
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  );
+}
+
 function LoadingConversation() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-4">
+    <div aria-busy="true" className="flex flex-col gap-6">
       <div className="flex items-start gap-3">
         <span className="size-7 shrink-0 animate-pulse rounded-full bg-cloud" />
         <div className="flex flex-1 flex-col gap-2 pt-1">
@@ -76,7 +151,7 @@ function LoadingConversation() {
           <span className="h-3 w-3/4 max-w-[420px] animate-pulse rounded-full bg-cloud" />
         </div>
       </div>
-      <span className="h-40 animate-pulse rounded-2xl bg-cloud" />
+      <span className="ml-10 h-40 animate-pulse rounded-2xl bg-cloud" />
     </div>
   );
 }
@@ -146,69 +221,52 @@ export function OnboardingScreen() {
 
   return (
     <div className="flex min-h-screen flex-col bg-porcelain">
-      <header className="sticky top-0 z-10 flex min-h-16 items-center gap-3 sm:gap-4 border-mist border-b bg-porcelain px-5 py-3 md:px-7">
+      <header className="flex h-16 items-center justify-between gap-4 px-5 md:px-10">
         <Wordmark className="shrink-0 text-inkstone" />
-        <span aria-hidden className="hidden text-smoke md:inline">
-          /
-        </span>
-        <span className="hidden min-w-0 truncate text-slate text-sm md:inline">
-          Configura tu perfil financiero
-        </span>
-        <span className="flex-1" />
-        {position && <StepBar position={position} />}
         <Link
           href={LATER_PATH}
-          className="shrink-0 rounded-full text-[13px] text-inkstone underline decoration-ash underline-offset-[3px] hover:decoration-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+          className="inline-flex min-h-10 shrink-0 items-center rounded-full px-1 text-[13px] text-slate underline decoration-ash underline-offset-[3px] transition-colors hover:text-inkstone hover:decoration-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
         >
           Terminar después
         </Link>
       </header>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed right-8 bottom-8 hidden w-[200px] xl:block 2xl:w-[260px]"
-      >
-        <Image
-          src="/images/onboarding-cards.webp"
-          alt=""
-          width={880}
-          height={1184}
-          sizes="260px"
-          className="h-auto w-full"
-        />
+      <div className="mx-auto grid w-full max-w-[1080px] flex-1 items-start gap-16 px-5 pt-6 pb-16 md:px-10 lg:grid-cols-[260px_minmax(0,640px)] lg:justify-between lg:pt-10">
+        <StepRail position={position} />
+        <main className="flex min-w-0 flex-col gap-8">
+          {position && <StepBar position={position} />}
+          {loadError && (
+            <p role="alert" className={ERROR_CLASS}>
+              {loadError}
+            </p>
+          )}
+          {!isReady && !loadError && <LoadingConversation />}
+          <section
+            role="log"
+            aria-live="polite"
+            aria-label="Conversación con el agente"
+            className="flex flex-col gap-6"
+          >
+            {messages.map((message) => (
+              <OnboardingMessage
+                key={message.seq}
+                message={message}
+                isActiveForm={message.seq === activeFormSeq}
+                onView={applyView}
+              />
+            ))}
+          </section>
+          {streamError && (
+            <p className="text-slate text-xs sm:pl-10">{streamError}</p>
+          )}
+          {isReady && position && position.upNext.length > 0 && (
+            <p className="flex items-center gap-2 text-[13px] text-slate sm:pl-10 lg:hidden">
+              <ClockIcon />
+              Después: {spanishList(position.upNext)}.
+            </p>
+          )}
+          <div ref={listEnd} />
+        </main>
       </div>
-      <main className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-3.5 px-5 py-7">
-        {loadError && (
-          <p role="alert" className={ERROR_CLASS}>
-            {loadError}
-          </p>
-        )}
-        {!isReady && !loadError && <LoadingConversation />}
-        <section
-          role="log"
-          aria-live="polite"
-          aria-label="Conversación con el agente"
-          className="flex flex-col gap-3.5"
-        >
-          {messages.map((message) => (
-            <OnboardingMessage
-              key={message.seq}
-              message={message}
-              isActiveForm={message.seq === activeFormSeq}
-              onView={applyView}
-            />
-          ))}
-        </section>
-        {streamError && (
-          <p className="text-center text-slate text-xs">{streamError}</p>
-        )}
-        {isReady && position && position.upNext.length > 0 && (
-          <p className="mt-4 flex items-center gap-2.5 border-mist border-t pt-3.5 text-[13px] text-slate">
-            <ClockIcon />
-            Después: {spanishList(position.upNext)}.
-          </p>
-        )}
-        <div ref={listEnd} />
-      </main>
     </div>
   );
 }

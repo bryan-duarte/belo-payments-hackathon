@@ -9,8 +9,11 @@ import {
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import {
+  ACTIONS_CLASS,
   ACTIVE_CARD_CLASS,
+  FIELD_CLASS,
   FormCardHeader,
+  LABEL_CLASS,
 } from "@/components/onboarding/forms/FormCard";
 import { UploadCard } from "@/components/onboarding/forms/UploadCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
@@ -98,8 +101,8 @@ export function BankSelectCard({ formId, form, onView }: Props) {
         })}
       </fieldset>
       {form.allow_other && (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={otherFieldId} className="text-[13px] text-graphite">
+        <div className={FIELD_CLASS}>
+          <label htmlFor={otherFieldId} className={LABEL_CLASS}>
             Otro banco
           </label>
           <div className="flex gap-2">
@@ -138,7 +141,7 @@ export function BankSelectCard({ formId, form, onView }: Props) {
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTIONS_CLASS}>
         <button
           type="submit"
           disabled={isSending || chosen.length === 0}

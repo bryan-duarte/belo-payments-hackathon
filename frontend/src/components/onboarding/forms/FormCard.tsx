@@ -1,8 +1,16 @@
 import type { ReactNode } from "react";
 
-/** The open form is the one active step: violet edge, soft violet halo. */
+/** The open form: a clean white card with one quiet hairline, no accent edge. */
 export const ACTIVE_CARD_CLASS =
-  "flex flex-col gap-3 rounded-2xl border border-violet bg-porcelain p-5 ring-3 ring-violet-soft";
+  "flex flex-col gap-5 rounded-2xl border border-mist bg-porcelain p-6";
+
+/** A label and its control, stacked. */
+export const FIELD_CLASS = "flex flex-col gap-1.5";
+
+export const LABEL_CLASS = "text-[13px] font-medium text-graphite";
+
+/** The row of actions at the end of a form card. */
+export const ACTIONS_CLASS = "flex flex-wrap items-center gap-2 pt-1";
 
 const ICON_PATHS = {
   mail: (
@@ -73,15 +81,17 @@ export function FormCardHeader({
   subtitle?: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-start gap-3">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-cloud text-inkstone">
         <Icon name={icon} className="size-[18px]" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="font-bold text-base text-inkstone leading-[1.4]">
+      <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center gap-0.5">
+        <h3 className="font-display font-semibold text-base text-inkstone leading-6">
           {title}
         </h3>
-        {subtitle && <p className="text-[13px] text-slate">{subtitle}</p>}
+        {subtitle && (
+          <p className="text-[13px] text-slate leading-[1.5]">{subtitle}</p>
+        )}
       </div>
     </div>
   );

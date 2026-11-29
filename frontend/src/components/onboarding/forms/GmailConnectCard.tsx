@@ -7,6 +7,7 @@ import {
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import {
+  ACTIONS_CLASS,
   ACTIVE_CARD_CLASS,
   FormCardHeader,
 } from "@/components/onboarding/forms/FormCard";
@@ -62,7 +63,7 @@ export function GmailConnectCard({ formId, onView }: Props) {
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTIONS_CLASS}>
         <button
           type="button"
           disabled={isBusy}

@@ -1,33 +1,40 @@
 import type { ReactNode } from "react";
-import { PANEL_CLASS } from "@/components/console/styles";
+import { SECTION_HEADING_CLASS } from "@/components/console/styles";
 
 export const TABLE_CLASS =
-  "w-full border-collapse text-sm tabular-nums [&_tbody_tr:last-child_td]:border-b-0";
-export const HEAD_CELL_CLASS =
-  "border-mist border-b px-4 py-2 text-left font-medium text-[13px] text-smoke";
-export const CELL_CLASS = "border-mist border-b px-4 py-2.5 align-middle";
-export const MEANING_CELL_CLASS = `${CELL_CLASS} text-[13px] text-slate`;
-export const TABLE_INPUT_CLASS =
-  "h-9 w-full min-w-24 rounded-[10px] border border-ash bg-porcelain px-3 text-right text-sm text-inkstone tabular-nums placeholder:text-smoke focus-visible:border-inkstone focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet";
-export const TEXT_BUTTON_CLASS =
-  "inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm text-slate transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:cursor-not-allowed disabled:opacity-40";
+  "w-full border-collapse text-sm tabular-nums [&_tbody_tr:last-child>*]:border-b-0";
+export const HEAD_CELL_BASE_CLASS =
+  "border-mist border-b py-2 text-left font-medium text-[13px] text-smoke";
+export const HEAD_CELL_CLASS = `${HEAD_CELL_BASE_CLASS} pr-4 last:pr-0`;
+export const CELL_BASE_CLASS = "border-mist border-b py-3 align-middle";
+export const CELL_CLASS = `${CELL_BASE_CLASS} pr-4 last:pr-0`;
+export const FIELD_CLASS =
+  "h-10 rounded-[10px] border border-mist bg-porcelain px-3 text-inkstone text-sm transition-colors placeholder:text-smoke hover:border-ash focus-visible:border-violet focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-soft";
+export const AMOUNT_INPUT_CLASS = `${FIELD_CLASS} w-36 text-right tabular-nums`;
 
-export function RulesPanel({
+export function RulesSection({
   title,
+  description,
   action,
   children,
 }: {
   title: string;
+  description?: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className={`${PANEL_CLASS} min-w-0 overflow-hidden`}>
-      <div className="flex min-h-14 flex-wrap items-center gap-2 border-mist border-b px-4 py-2">
-        <h2 className="flex-1 font-bold text-inkstone text-lg">{title}</h2>
+    <section className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex max-w-xl flex-col gap-1">
+          <h2 className={SECTION_HEADING_CLASS}>{title}</h2>
+          {description && (
+            <p className="text-[13px] text-slate leading-5">{description}</p>
+          )}
+        </div>
         {action}
       </div>
-      <div className="overflow-x-auto">{children}</div>
+      <div className="min-w-0 overflow-x-auto">{children}</div>
     </section>
   );
 }

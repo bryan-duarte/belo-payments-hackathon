@@ -20,13 +20,13 @@ import type {
 function PanelSkeleton() {
   return (
     <div className="grid gap-6 lg:grid-cols-2" aria-busy="true">
-      <div className="flex flex-col gap-4 rounded-2xl border border-mist p-6">
-        <div className="h-6 w-40 animate-pulse rounded bg-cloud" />
-        <div className="h-10 animate-pulse rounded-[10px] bg-cloud" />
-        <div className="h-10 animate-pulse rounded-[10px] bg-cloud" />
-        <div className="h-40 animate-pulse rounded-xl bg-cloud" />
+      <div className="flex flex-col gap-5 rounded-2xl bg-cloud p-6">
+        <div className="h-6 w-40 animate-pulse rounded bg-mist" />
+        <div className="h-10 animate-pulse rounded-[10px] bg-mist" />
+        <div className="h-10 animate-pulse rounded-[10px] bg-mist" />
+        <div className="h-40 animate-pulse rounded-xl bg-mist" />
       </div>
-      <div className="h-96 animate-pulse rounded-2xl bg-cloud" />
+      <div className="h-[560px] animate-pulse rounded-2xl bg-cloud" />
     </div>
   );
 }
@@ -59,14 +59,14 @@ export default function WebhooksPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex max-w-xl flex-col gap-2">
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-2">
         <h1 className={PAGE_HEADING_CLASS}>Webhooks</h1>
-        <p className={PAGE_SUBHEADING_CLASS}>
+        <p className={`${PAGE_SUBHEADING_CLASS} max-w-[68ch]`}>
           Add an endpoint and see the exact request we send and how to check it.
           Failed deliveries are retried 3 times with backoff.
         </p>
-      </div>
+      </header>
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}
@@ -90,7 +90,7 @@ export default function WebhooksPage() {
             }}
           />
           {webhooks.length > 0 && (
-            <section className="flex flex-col gap-4">
+            <section className="mt-2 flex flex-col gap-4">
               <h2 className={SECTION_HEADING_CLASS}>
                 Your webhooks{" "}
                 <span className="font-medium text-smoke tabular-nums">

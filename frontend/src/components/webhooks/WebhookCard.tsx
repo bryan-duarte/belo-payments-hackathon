@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import {
   CARD_CLASS,
   ERROR_CLASS,
-  GHOST_BUTTON_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import {
   DONE_TONE,
   errorMessage,
   NEUTRAL_TONE,
+  ON_CARD_BUTTON_CLASS,
   PENDING_TONE,
   STOPPED_TONE,
   TAG_CLASS,
@@ -168,14 +168,16 @@ export function WebhookCard({
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {webhook.description && (
-            <h3 className="font-bold text-inkstone">{webhook.description}</h3>
+            <h3 className="mr-1 font-display font-semibold text-base text-inkstone">
+              {webhook.description}
+            </h3>
           )}
           <span
             className={`${TAG_CLASS} ${webhook.active ? DONE_TONE : STOPPED_TONE}`}
           >
             {webhook.active ? "Active" : "Paused"}
           </span>
-          <span className={`${TAG_CLASS} ${NEUTRAL_TONE}`}>
+          <span className={`${TAG_CLASS} ${NEUTRAL_TONE} bg-porcelain`}>
             {webhook.format === "slack" ? "Slack" : "JSON"}
           </span>
         </div>
@@ -201,7 +203,7 @@ export function WebhookCard({
           type="button"
           disabled={isBusy || !webhook.active}
           onClick={sendTest}
-          className={GHOST_BUTTON_CLASS}
+          className={ON_CARD_BUTTON_CLASS}
         >
           {busyAction === "test" ? "Sending..." : "Send test"}
         </button>
@@ -210,7 +212,7 @@ export function WebhookCard({
           disabled={isBusy}
           onClick={() => setIsLogOpen((open) => !open)}
           aria-expanded={isLogOpen}
-          className={GHOST_BUTTON_CLASS}
+          className={ON_CARD_BUTTON_CLASS}
         >
           {isLogOpen ? "Hide deliveries" : "Deliveries"}
         </button>
@@ -218,7 +220,7 @@ export function WebhookCard({
           type="button"
           disabled={isBusy}
           onClick={toggleActive}
-          className={GHOST_BUTTON_CLASS}
+          className={ON_CARD_BUTTON_CLASS}
         >
           {webhook.active ? "Pause" : "Resume"}
         </button>
@@ -226,7 +228,7 @@ export function WebhookCard({
           type="button"
           disabled={isBusy}
           onClick={rotateSecret}
-          className={GHOST_BUTTON_CLASS}
+          className={ON_CARD_BUTTON_CLASS}
         >
           Rotate secret
         </button>
@@ -244,7 +246,7 @@ export function WebhookCard({
               type="button"
               disabled={isBusy}
               onClick={() => setIsConfirmingDelete(false)}
-              className={GHOST_BUTTON_CLASS}
+              className={ON_CARD_BUTTON_CLASS}
             >
               Keep it
             </button>
@@ -254,7 +256,7 @@ export function WebhookCard({
             type="button"
             disabled={isBusy}
             onClick={() => setIsConfirmingDelete(true)}
-            className={GHOST_BUTTON_CLASS}
+            className={ON_CARD_BUTTON_CLASS}
           >
             Delete
           </button>
@@ -279,7 +281,7 @@ export function WebhookCard({
               {SKELETON_ROWS.map((row) => (
                 <div
                   key={row}
-                  className="h-14 animate-pulse rounded-xl bg-cloud"
+                  className="h-14 animate-pulse rounded-xl bg-mist"
                 />
               ))}
             </div>

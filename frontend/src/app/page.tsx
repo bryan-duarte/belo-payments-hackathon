@@ -131,6 +131,62 @@ const FAQS = [
   },
 ];
 
+function SectionHeader({
+  eyebrow,
+  title,
+  body,
+}: {
+  eyebrow: string;
+  title: string;
+  body?: string;
+}) {
+  return (
+    <div className="max-w-[560px]">
+      <p className="eyebrow">{eyebrow}</p>
+      <h2 className={`${H2_CLASS} mt-3`}>{title}</h2>
+      {body && <p className={`${BODY_CLASS} mt-4`}>{body}</p>}
+    </div>
+  );
+}
+
+// A large Cloud card with the copy on one side and the image running to the card edge.
+// The images have white backgrounds; multiply blends them into the Cloud tint.
+function ShowcaseCard({
+  eyebrow,
+  title,
+  body,
+  image,
+  reverse = false,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+  image: { src: string; width: number; height: number };
+  reverse?: boolean;
+}) {
+  return (
+    <div
+      className={`grid overflow-hidden rounded-[36px] bg-cloud lg:min-h-[520px] ${reverse ? "lg:grid-cols-[7fr_5fr]" : "lg:grid-cols-[5fr_7fr]"}`}
+    >
+      <div
+        className={`flex flex-col justify-end p-8 sm:p-12 ${reverse ? "lg:order-last" : ""}`}
+      >
+        <SectionHeader eyebrow={eyebrow} title={title} body={body} />
+      </div>
+      <div className="relative aspect-[4/3] lg:aspect-auto">
+        <Image
+          src={image.src}
+          alt=""
+          fill
+          loading="eager"
+          sizes="(min-width: 1264px) 700px, (min-width: 1024px) 58vw, 100vw"
+          className="object-cover mix-blend-multiply"
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function LandingPage() {
   return (
     <>
@@ -158,13 +214,13 @@ export default function LandingPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className={`${LANDING_GHOST_CLASS} hidden min-h-10! px-5! text-[15px]! sm:inline-flex`}
+              className={`${LANDING_GHOST_CLASS} min-h-10! px-5! text-[15px]! max-sm:hidden`}
             >
               Sign in
             </Link>
             <Link
               href="/calendar"
-              className={`${LANDING_PRIMARY_CLASS} min-h-10! px-5! text-[15px]!`}
+              className={`${LANDING_PRIMARY_CLASS} min-h-10! whitespace-nowrap px-5! text-[15px]!`}
             >
               Open the console
             </Link>
@@ -172,43 +228,58 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main>
-        <section className="overflow-x-clip pt-12 pb-4 sm:pt-16">
-          <div className={`${CONTAINER_CLASS} text-center`}>
-            <p className="eyebrow">For Belo accounts</p>
-            <h1 className={`${DISPLAY_CLASS} mx-auto mt-4 max-w-[960px]`}>
-              Your bills, paid on time from Belo
-            </h1>
-            <p className="mx-auto mt-6 max-w-[600px] text-[17px] text-slate leading-[1.5]">
-              Forward a bill on WhatsApp or let it land in Gmail. An agent plans
-              the payment, checks it against your rules and prepares the Belo
-              order.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/calendar" className={LANDING_PRIMARY_CLASS}>
-                Open the console
-              </Link>
-              <Link href="/login" className={LANDING_GHOST_CLASS}>
-                Sign in
-              </Link>
+      <main className="flex flex-col gap-24 pb-24 lg:gap-32 lg:pb-32">
+        <section className="relative flex flex-col overflow-x-clip pt-16 lg:block lg:pt-24">
+          <Image
+            src="/images/hero-flow.webp"
+            alt=""
+            width={3840}
+            height={2160}
+            loading="eager"
+            fetchPriority="high"
+            sizes="(min-width: 1024px) max(1280px, 100vw), 100vw"
+            className="pointer-events-none order-2 mt-10 h-auto w-full select-none lg:absolute lg:mt-0 lg:top-0 lg:right-0 lg:w-[max(1280px,100vw)] lg:max-w-none lg:[mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
+          />
+          <div className={`${CONTAINER_CLASS} relative order-1`}>
+            <div className="max-w-[640px]">
+              <p className="eyebrow">For Belo accounts</p>
+              <h1 className={`${DISPLAY_CLASS} mt-5`}>
+                Your bills, paid on time from Belo
+              </h1>
+              <p className="mt-6 max-w-[500px] text-pretty text-[18px] text-slate leading-[1.55]">
+                Forward a bill on WhatsApp or let it land in Gmail. An agent
+                plans the payment, checks it against your rules and prepares the
+                Belo order.
+              </p>
+              <div className="mt-10 flex flex-wrap gap-3">
+                <Link
+                  href="/calendar"
+                  className={`${LANDING_PRIMARY_CLASS} min-h-13 px-8`}
+                >
+                  Open the console
+                </Link>
+                <Link
+                  href="/login"
+                  className={`${LANDING_GHOST_CLASS} min-h-13 px-8`}
+                >
+                  Sign in
+                </Link>
+              </div>
             </div>
+          </div>
+          <div className={`${CONTAINER_CLASS} relative order-3 -mt-6 lg:mt-28`}>
             <ProductCluster />
           </div>
         </section>
 
-        <section
-          id="features"
-          className={`${CONTAINER_CLASS} scroll-mt-20 py-16 lg:py-24`}
-        >
-          <div className="text-center">
-            <p className="eyebrow">What it does</p>
-            <h2 className={`${H2_CLASS} mt-3`}>
-              Bills in, payments planned, you in control
-            </h2>
-          </div>
-          <ul className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <section id="features" className={`${CONTAINER_CLASS} scroll-mt-28`}>
+          <SectionHeader
+            eyebrow="What it does"
+            title="Bills in, payments planned, you in control"
+          />
+          <ul className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ Icon, title, body }) => (
-              <li key={title}>
+              <li key={title} className="max-w-[360px]">
                 <Icon className="size-6 text-violet" />
                 <h3 className={`${H3_CLASS} mt-5`}>{title}</h3>
                 <p className={`${BODY_CLASS} mt-2`}>{body}</p>
@@ -219,33 +290,22 @@ export default function LandingPage() {
 
         <section
           id="how-it-works"
-          className={`${CONTAINER_CLASS} scroll-mt-20 py-16`}
+          className={`${CONTAINER_CLASS} flex scroll-mt-28 flex-col gap-6`}
         >
-          <div className="grid items-center gap-8 md:grid-cols-2">
-            <div>
-              <p className="eyebrow">How it works</p>
-              <h2 className={`${H2_CLASS} mt-3`}>
-                Four steps from bill to paid
-              </h2>
-              <p className={`${BODY_CLASS} mt-4 max-w-[440px]`}>
-                Every bill lands on one calendar with a planned pay day, so you
-                see what leaves your Belo account and when.
-              </p>
-            </div>
-            <div className="relative aspect-video overflow-hidden rounded-[36px] border border-mist">
-              <Image
-                src="/images/calendar-planes.webp"
-                alt=""
-                fill
-                sizes="(min-width: 768px) 536px, 100vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
-          <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <ShowcaseCard
+            eyebrow="How it works"
+            title="Four steps from bill to paid"
+            body="Every bill lands on one calendar with a planned pay day, so you see what leaves your Belo account and when."
+            image={{
+              src: "/images/calendar-planes.webp",
+              width: 3840,
+              height: 2160,
+            }}
+          />
+          <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, i) => (
               <li key={step.title} className={SOFT_CARD_CLASS}>
-                <p className="font-bold text-smoke text-sm tabular-nums tracking-[0.075em]">
+                <p className="font-display font-semibold text-smoke text-sm tabular-nums">
                   {String(i + 1).padStart(2, "0")}
                 </p>
                 <h3 className={`${H3_CLASS} mt-5`}>{step.title}</h3>
@@ -257,56 +317,49 @@ export default function LandingPage() {
 
         <section
           id="security"
-          className={`${CONTAINER_CLASS} scroll-mt-20 py-16 lg:py-24`}
+          className={`${CONTAINER_CLASS} flex scroll-mt-28 flex-col gap-6`}
         >
-          <div className="text-center">
-            <p className="eyebrow">Security and control</p>
-            <h2 className={`${H2_CLASS} mt-3`}>
-              You decide what the agent may pay
-            </h2>
-          </div>
-          <div className="mt-12 grid gap-6 lg:grid-cols-[5fr_7fr]">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[36px] border border-mist lg:aspect-auto lg:min-h-full">
-              <Image
-                src="/images/trust-rings.webp"
-                alt=""
-                fill
-                sizes="(min-width: 1024px) 440px, 100vw"
-                className="object-cover"
-              />
-            </div>
-            <ul className="grid gap-6 sm:grid-cols-2">
-              {CONTROLS.map(({ Icon, title, body }) => (
-                <li key={title} className={SOFT_CARD_CLASS}>
-                  <Icon className="size-6 text-violet" />
-                  <h3 className={`${H3_CLASS} mt-5`}>{title}</h3>
-                  <p className={`${BODY_CLASS} mt-2`}>{body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ShowcaseCard
+            reverse
+            eyebrow="Security and control"
+            title="You decide what the agent may pay"
+            body="Your rules run before every payment, and anything above your limits waits for you."
+            image={{
+              src: "/images/trust-rings.webp",
+              width: 3312,
+              height: 2480,
+            }}
+          />
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {CONTROLS.map(({ Icon, title, body }) => (
+              <li key={title} className={SOFT_CARD_CLASS}>
+                <Icon className="size-6 text-violet" />
+                <h3 className={`${H3_CLASS} mt-5`}>{title}</h3>
+                <p className={`${BODY_CLASS} mt-2`}>{body}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section
           id="faq"
-          className={`${CONTAINER_CLASS} scroll-mt-20 pt-8 pb-20 lg:pb-24`}
+          className={`${CONTAINER_CLASS} grid scroll-mt-28 gap-12 lg:grid-cols-[4fr_8fr] lg:gap-8`}
         >
-          <div className="text-center">
-            <p className="eyebrow">FAQ</p>
-            <h2 className={`${H2_CLASS} mt-3`}>Questions</h2>
-          </div>
-          <div className="mx-auto mt-10 flex max-w-[720px] flex-col gap-3">
+          <SectionHeader eyebrow="FAQ" title="Questions" />
+          <div className="flex flex-col gap-3">
             {FAQS.map((item, i) => (
               <details
                 key={item.q}
                 open={i === 0}
                 className="group rounded-2xl bg-cloud"
               >
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-6 py-4 font-medium text-base text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-6 py-4 font-medium text-base text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
                   {item.q}
                   <ChevronDownIcon className="size-5 shrink-0 text-slate group-open:rotate-180" />
                 </summary>
-                <p className={`${BODY_CLASS} px-6 pb-5`}>{item.a}</p>
+                <p className={`${BODY_CLASS} max-w-[640px] px-6 pb-6`}>
+                  {item.a}
+                </p>
               </details>
             ))}
           </div>

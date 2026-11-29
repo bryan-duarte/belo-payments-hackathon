@@ -42,6 +42,16 @@
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
+}
+
+/* Every heading uses Poppins with tight, natural spacing. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 body {
@@ -54,6 +64,7 @@ body {
 
 /* Uppercase group labels and eyebrows. */
 .eyebrow {
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.075em;

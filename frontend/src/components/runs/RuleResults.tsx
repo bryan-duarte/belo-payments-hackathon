@@ -15,11 +15,11 @@ const EFFECT_CLASS: Record<RuleEffect, string> = {
 export function RuleResults({ results }: { results: RuleResult[] }) {
   if (results.length === 0) return null;
   return (
-    <ul className="flex flex-col divide-y divide-mist border-mist border-y">
+    <ul className="flex flex-col divide-y divide-mist">
       {results.map((result) => (
         <li
           key={result.rule_id}
-          className="flex items-start gap-3 py-2.5 text-sm"
+          className="flex items-start gap-3 py-3 text-sm"
         >
           <span className="w-8 shrink-0 text-smoke text-xs tabular-nums leading-5">
             {result.rule_id}

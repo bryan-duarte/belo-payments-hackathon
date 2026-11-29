@@ -1,55 +1,59 @@
-# Evidence: picked designs applied
+# Evidence: picked designs applied and polished
 
-Screenshots from a production build (`next build` + `next start`) against the local backend, signed in as the local test user `qa01_delta`. Desktop is 1440px wide; mobile is 390px.
+Screenshots after the polish pass (Bryan's review on 2026-11-29: margins, borders, colored left bars, image quality, Poppins titles). Taken against the local backend, signed in as the local test user `qa01_delta`. Desktop is 1440px wide; mobile is 390px. Each screen was also checked at 1920px.
 
 Checks: `next build` passes (TypeScript included), `biome check src` is clean.
 
-## Landing (pick 1)
+## Landing
 
 ![Landing](evidence/01-landing.png)
 
 ![Landing on mobile](evidence/14-landing-mobile.png)
 
-## Sign in (pick 7)
+## Sign in
 
 ![Sign in](evidence/02-sign-in.png)
 
-## Console frame (pick 1) and Calendar (pick 5)
+## Onboarding (fresh session, bank step)
+
+![Onboarding](evidence/11-onboarding.png)
+
+## Calendar
 
 ![Calendar](evidence/03-calendar.png)
 
+![Calendar item detail](evidence/03b-calendar-item.png)
+
 ![Calendar on mobile](evidence/13-calendar-mobile.png)
 
-## Inbox (pick 10)
+## Inbox
 
 ![Inbox](evidence/04-inbox.png)
 
-![Inbox with a run thread open](evidence/12-inbox-thread.png)
+![Inbox with a run open](evidence/12-inbox-thread.png)
 
-## Approvals (pick 3), empty state
+## Approvals (empty state)
 
 ![Approvals](evidence/05-approvals.png)
 
-## Rules (pick 7)
+## Rules
 
 ![Rules](evidence/06-rules.png)
 
-## Memory (pick 6), empty state
+## Memory
 
-![Memory](evidence/07-memories.png)
+![Memory table (test memories, deleted afterwards)](evidence/07-memories.png)
 
-## History (pick 2)
+![Memory empty state](evidence/07b-memories-empty.png)
+
+## History
 
 ![History](evidence/08-history.png)
 
-## Webhooks (pick 4)
+## Webhooks
 
 ![Webhooks](evidence/09-webhooks.png)
 
-## Belo account (pick 2), not connected
+## Belo account (not connected)
 
 ![Belo account](evidence/10-belo.png)
-
-## Onboarding (pick 1), finished session
-
-![Onboarding](evidence/11-onboarding.png)

@@ -1,7 +1,11 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { ERROR_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/console/styles";
+import {
+  ERROR_CLASS,
+  INPUT_CLASS,
+  PRIMARY_BUTTON_CLASS,
+} from "@/components/console/styles";
 import { ApiError, api, GuardrailBlockedError } from "@/lib/api";
 import type { RunView } from "@/lib/types";
 
@@ -39,8 +43,11 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-2 md:max-w-md">
-      <div className="flex items-center gap-2 rounded-[10px] border border-ash bg-porcelain py-1 pr-1 pl-3 transition-colors focus-within:border-inkstone focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-violet">
+    <form
+      onSubmit={submit}
+      className="flex w-full flex-col gap-2 lg:w-auto lg:min-w-[320px] lg:max-w-md lg:flex-1"
+    >
+      <div className="flex items-center gap-2">
         <label htmlFor="ask-agent" className="sr-only">
           Ask the agent
         </label>
@@ -51,7 +58,7 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
           disabled={isSending}
           onChange={(event) => setInstruction(event.target.value)}
           placeholder="Ask the agent, for example: Pay the 21,500 ARS Edesur bill"
-          className="min-h-8 min-w-0 flex-1 bg-transparent text-inkstone text-sm outline-none placeholder:text-smoke disabled:text-slate"
+          className={`${INPUT_CLASS} min-w-0 flex-1 truncate`}
         />
         <button
           type="submit"

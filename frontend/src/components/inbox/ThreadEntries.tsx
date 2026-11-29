@@ -47,6 +47,7 @@ type Entry =
       key: string;
       label: string;
       detail?: string;
+      duration?: string;
       state: "done" | "working" | "error";
       output?: string;
     }
@@ -136,7 +137,7 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
           kind: "step",
           key,
           label: TOOL_LABELS[tool] ?? tool,
-          detail: result ? `${result.durationMs} ms` : "working",
+          duration: result ? `${result.durationMs} ms` : "Working",
           state:
             result === undefined ? "working" : result.ok ? "done" : "error",
           output: result?.summary,
@@ -237,11 +238,11 @@ export function Bubble({
 }) {
   const side =
     align === "end"
-      ? "self-end rounded-2xl rounded-br-[4px] bg-cloud"
-      : "self-start rounded-2xl rounded-bl-[4px] border border-mist bg-porcelain";
+      ? "self-end rounded-2xl rounded-br-[4px] bg-cloud px-4 py-3"
+      : "self-start";
   return (
     <div
-      className={`flex max-w-[85%] flex-col gap-1 px-4 py-3 text-inkstone ${side}`}
+      className={`flex max-w-[85%] min-w-0 flex-col gap-1 break-words text-inkstone ${side}`}
     >
       {children}
     </div>
@@ -300,12 +301,12 @@ export function ThreadEntry({
           <span className="flex items-center gap-2 text-smoke text-xs">
             {entry.who}
             {entry.tag && (
-              <span className="inline-flex h-5 items-center rounded-full border border-graphite px-2 font-medium text-[11px] text-graphite">
+              <span className="inline-flex h-5 items-center rounded-full bg-porcelain px-2 font-medium text-[11px] text-graphite">
                 {entry.tag}
               </span>
             )}
           </span>
-          <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">
             {entry.text}
           </p>
         </Bubble>
@@ -314,8 +315,8 @@ export function ThreadEntry({
       return (
         <Bubble align="start">
           <span className="text-smoke text-xs">Agent</span>
-          <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
-            {entry.text}
+          <p className="whitespace-pre-wrap text-sm leading-relaxed">
+            {entry.text.replace(/\*\*/g, "")}
           </p>
         </Bubble>
       );
@@ -325,7 +326,7 @@ export function ThreadEntry({
           <summary className="cursor-pointer select-none rounded-sm hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
             Agent reasoning
           </summary>
-          <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap border-mist border-l pl-3 italic">
+          <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-cloud px-4 py-3">
             {entry.text.trim()}
           </p>
         </details>
@@ -337,25 +338,34 @@ export function ThreadEntry({
             aria-hidden
             className={`mt-1.5 size-2 shrink-0 rounded-full ${STEP_DOT[entry.state]}`}
           />
-          <div className="flex min-w-0 flex-col">
-            <span className="font-medium text-inkstone">
-              {entry.label}
-              {entry.state === "error" && (
-                <span className="font-normal text-slate">
-                  {" "}
-                  · returned an error
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-baseline gap-3">
+              <span className="min-w-0 flex-1 font-medium text-inkstone">
+                {entry.label}
+                {entry.state === "error" && (
+                  <span className="font-normal text-slate">
+                    {" "}
+                    · returned an error
+                  </span>
+                )}
+              </span>
+              {entry.duration && (
+                <span className="shrink-0 text-[13px] text-smoke tabular-nums">
+                  {entry.duration}
                 </span>
               )}
-            </span>
+            </div>
             {entry.detail && (
-              <span className="text-slate tabular-nums">{entry.detail}</span>
+              <span className="text-[13px] text-slate leading-relaxed">
+                {entry.detail}
+              </span>
             )}
             {entry.output && (
-              <details className="text-slate text-xs">
-                <summary className="cursor-pointer select-none rounded-sm hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
+              <details className="text-[13px] text-slate">
+                <summary className="cursor-pointer select-none self-start rounded-sm hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
                   Tool output
                 </summary>
-                <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-cloud p-3 font-mono text-graphite">
+                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-cloud px-4 py-3 font-mono text-graphite text-xs [overflow-wrap:anywhere]">
                   {entry.output}
                 </pre>
               </details>
@@ -365,10 +375,12 @@ export function ThreadEntry({
       );
     case "findings":
       return (
-        <section className="flex flex-col gap-2">
-          <span className="eyebrow text-smoke">Findings</span>
+        <section className="flex flex-col gap-3 pt-4">
+          <h3 className="eyebrow text-smoke">Findings</h3>
           {entry.summary && (
-            <p className="text-inkstone text-sm">{entry.summary}</p>
+            <p className="text-inkstone text-sm leading-relaxed">
+              {entry.summary}
+            </p>
           )}
           <FindingsList offers={entry.offers} />
         </section>

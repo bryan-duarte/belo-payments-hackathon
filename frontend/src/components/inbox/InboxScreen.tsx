@@ -132,7 +132,7 @@ function LabelList({
   return (
     <nav
       aria-label="Labels"
-      className="flex gap-1 overflow-x-auto md:flex-col md:gap-0.5 md:overflow-visible"
+      className="flex gap-1 overflow-x-auto md:flex-col md:gap-4 md:overflow-visible"
     >
       {LABEL_GROUPS.map((group) => (
         <div
@@ -140,7 +140,7 @@ function LabelList({
           className="flex shrink-0 gap-1 md:flex-col md:gap-0.5"
         >
           {group.title && (
-            <span className="eyebrow hidden px-2.5 pt-3 pb-1 text-smoke md:block">
+            <span className="eyebrow hidden px-3 pb-1 text-smoke md:block">
               {group.title}
             </span>
           )}
@@ -153,12 +153,12 @@ function LabelList({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => onChange(key)}
-                className={`flex min-h-10 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] px-2.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet md:min-h-9 ${isActive ? "bg-porcelain text-violet shadow-[inset_2px_0_0_var(--color-violet)]" : "text-graphite hover:bg-mist/60"}`}
+                className={`flex min-h-10 shrink-0 items-center gap-3 whitespace-nowrap rounded-[10px] px-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet md:min-h-9 ${isActive ? "bg-cloud font-medium text-inkstone" : "text-graphite hover:bg-cloud"}`}
               >
                 <LabelIcon filter={key} />
                 {label}
                 <span
-                  className={`ml-auto pl-2 text-xs tabular-nums ${isActive ? "text-violet" : "text-smoke"}`}
+                  className={`ml-auto pl-2 text-xs tabular-nums ${isActive ? "text-inkstone" : "text-smoke"}`}
                 >
                   {count ?? ""}
                 </span>
@@ -188,9 +188,9 @@ function ApprovalThread({
   if (!operation) {
     return (
       <div aria-hidden className="flex flex-col gap-4">
-        <div className="h-5 w-1/2 animate-pulse rounded bg-cloud" />
+        <div className="h-6 w-1/3 animate-pulse rounded-full bg-cloud" />
         <div className="h-10 w-2/3 animate-pulse rounded bg-cloud" />
-        <div className="h-32 animate-pulse rounded-2xl bg-cloud" />
+        <div className="h-48 animate-pulse rounded-2xl bg-cloud" />
       </div>
     );
   }
@@ -249,7 +249,7 @@ function ThreadPane({
 function DrawerPill({ item }: { item: InboxItem }) {
   if (item.kind === "notice") {
     return (
-      <span className={`${PILL_CLASS} border border-violet text-violet`}>
+      <span className={`${PILL_CLASS} border border-graphite text-graphite`}>
         Needs you
       </span>
     );
@@ -257,7 +257,7 @@ function DrawerPill({ item }: { item: InboxItem }) {
   if (item.kind === "suggestion") {
     const tone =
       item.status === "high"
-        ? "border border-violet text-violet"
+        ? "border border-graphite font-medium text-graphite"
         : "bg-cloud text-slate";
     return <span className={`${PILL_CLASS} ${tone}`}>{statusLabel(item)}</span>;
   }
@@ -266,15 +266,16 @@ function DrawerPill({ item }: { item: InboxItem }) {
 
 function EmptyList({ filter }: { filter: Filter }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
       <Image
         src="/images/empty-pebble.webp"
         alt=""
-        width={112}
-        height={112}
-        className="size-24"
+        width={1024}
+        height={1024}
+        sizes="112px"
+        className="size-28"
       />
-      <p className="font-bold text-inkstone">
+      <p className="font-display font-semibold text-inkstone">
         {filter === "all" ? "Nothing here yet" : "Nothing under this label"}
       </p>
       <p className="max-w-sm text-slate text-sm leading-relaxed">
@@ -351,12 +352,9 @@ export function InboxScreen() {
   }
 
   return (
-    <div
-      data-wide
-      className="flex min-h-screen flex-col md:h-screen md:overflow-hidden"
-    >
-      <header className="flex flex-col gap-4 border-mist border-b px-5 py-5 md:px-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <div className="flex min-h-screen flex-col md:h-screen md:overflow-hidden">
+      <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-mist border-b px-6 py-5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className={PAGE_HEADING_CLASS}>Inbox</h1>
           <InboxMetrics counts={view?.counts ?? null} balances={balances} />
           <StreamBadge state={streamState} />
@@ -364,21 +362,21 @@ export function InboxScreen() {
         <AskAgent onStarted={handleStarted} />
       </header>
       {loadError && (
-        <p role="alert" className={`${ERROR_CLASS} mx-5 mt-4 md:mx-6`}>
+        <p role="alert" className={`${ERROR_CLASS} mx-6 mt-4`}>
           {loadError}
         </p>
       )}
-      <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[228px_1fr]">
+      <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[248px_1fr]">
         <aside
           aria-label="Inbox labels"
-          className="flex flex-col gap-3 border-mist border-b bg-cloud px-3 py-3 md:min-h-0 md:overflow-y-auto md:border-r md:border-b-0 md:py-4"
+          className="flex flex-col gap-4 border-mist border-b px-3 py-3 md:min-h-0 md:overflow-y-auto md:border-r md:border-b-0 md:py-4"
         >
           <LabelList
             items={view?.items ?? null}
             filter={filter}
             onChange={setFilter}
           />
-          <div className="md:mt-auto md:pt-4">
+          <div className="px-3 md:mt-auto">
             <ScanNow
               onScanned={() => {
                 refresh();
@@ -406,9 +404,9 @@ export function InboxScreen() {
             ref={drawerRef}
             tabIndex={-1}
             aria-label={`Thread: ${selectedItem.title}`}
-            className="fixed inset-0 z-40 flex flex-col bg-porcelain outline-none md:absolute md:inset-y-0 md:right-0 md:left-auto md:w-full md:max-w-[560px] md:rounded-l-2xl md:border-mist md:border-l md:shadow-float"
+            className="fixed inset-0 z-40 flex flex-col bg-porcelain outline-none md:absolute md:inset-y-0 md:right-0 md:left-auto md:w-full md:max-w-[600px] md:shadow-float"
           >
-            <div className="flex items-center gap-3 border-mist border-b px-5 py-3 md:px-6">
+            <div className="flex min-h-14 items-center gap-3 border-mist border-b px-5 py-2 md:px-8">
               <DrawerPill item={selectedItem} />
               <span className="min-w-0 truncate text-smoke text-xs">
                 {KIND_LABELS[selectedItem.kind]} ·{" "}
@@ -433,7 +431,7 @@ export function InboxScreen() {
                 </svg>
               </button>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-5 pb-6 md:px-6">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-6 pb-8 md:px-8">
               <ThreadPane
                 item={selectedItem}
                 owner={owner}

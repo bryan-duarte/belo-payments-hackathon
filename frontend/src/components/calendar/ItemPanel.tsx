@@ -7,7 +7,9 @@ import {
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
+  PAGE_HEADING_CLASS,
   PRIMARY_BUTTON_CLASS,
+  SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
 import { BeloOrderCard } from "@/components/runs/BeloOrderCard";
 import { FindingsList } from "@/components/runs/FindingsList";
@@ -56,7 +58,7 @@ function dateLine(item: CalendarItem): string | null {
 
 function RunHistory({ runs }: { runs: RunView[] | null }) {
   if (runs === null) {
-    return <span aria-hidden className="h-10 rounded-lg bg-cloud" />;
+    return <span aria-hidden className="h-14 rounded-[10px] bg-cloud" />;
   }
   if (runs.length === 0) {
     return (
@@ -66,17 +68,17 @@ function RunHistory({ runs }: { runs: RunView[] | null }) {
   return (
     <ol className="flex flex-col">
       {runs.map((run) => (
-        <li key={run.id}>
+        <li key={run.id} className="border-mist border-t first:border-t-0">
           <Link
             href={`/inbox?item=${run.id}`}
-            className="flex min-h-12 items-start justify-between gap-3 border-mist border-t py-2.5 text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet"
+            className="-mx-3 flex min-h-14 items-center justify-between gap-4 rounded-[10px] px-3 py-3 text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet"
           >
-            <span className="flex min-w-0 flex-col">
-              <span className="text-inkstone">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-medium text-inkstone">
                 {formatTimestamp(run.created_at)}
               </span>
               {run.summary && (
-                <span className="line-clamp-2 text-slate text-xs">
+                <span className="line-clamp-2 max-w-[68ch] text-[13px] text-slate">
                   {run.summary}
                 </span>
               )}
@@ -111,7 +113,7 @@ function FrequencySelect({
       onChange={(event) =>
         onChange({ frequency_days: Number(event.target.value) })
       }
-      className={`${INPUT_CLASS} w-auto`}
+      className={`${INPUT_CLASS} max-w-[220px]`}
     >
       {FREQUENCY_DAYS.map((days) => (
         <option key={days} value={days}>
@@ -232,14 +234,13 @@ export function ItemPanel({
   }
   if (item === null) {
     return (
-      <div aria-hidden className="flex flex-col gap-5">
-        <span className="h-3 w-28 rounded-full bg-cloud" />
-        <span className="h-8 w-2/3 rounded-lg bg-cloud" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <span className="h-[72px] rounded-2xl bg-cloud" />
-          <span className="h-[72px] rounded-2xl bg-cloud" />
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
+      <div aria-hidden className="flex flex-col gap-8">
+        <span className="flex flex-col gap-3">
+          <span className="h-8 w-28 rounded-full bg-cloud" />
+          <span className="h-8 w-2/3 rounded-lg bg-cloud" />
+        </span>
+        <span className="h-[84px] rounded-2xl bg-cloud" />
+        <div className="grid gap-3 md:grid-cols-2">
           <span className="h-44 rounded-2xl bg-cloud" />
           <span className="h-44 rounded-2xl bg-cloud" />
         </div>
@@ -253,15 +254,13 @@ export function ItemPanel({
   const tileRows = tiles(item);
   const showMarkPaid =
     isPayable && !item.order && !CLOSED_STATUSES.has(item.status);
-  const hasSideCard =
-    (isPayable && item.order !== null) || showMarkPaid || item.kind === "offer";
   return (
-    <article className="flex flex-col gap-5">
+    <article className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="eyebrow flex items-center gap-2">
+          <span className="flex items-center gap-2.5">
             <KindIcon kind={item.kind} />
-            {KIND_LABELS[item.kind]}
+            <span className="eyebrow">{KIND_LABELS[item.kind]}</span>
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {isResearch && (
@@ -281,7 +280,7 @@ export function ItemPanel({
             </button>
           </div>
         </div>
-        <h2 className="font-bold text-[26px] text-inkstone leading-[1.2] tracking-[-0.01em]">
+        <h2 className={`${PAGE_HEADING_CLASS} max-w-[28ch] text-balance`}>
           {item.title}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -289,18 +288,19 @@ export function ItemPanel({
             <span className="sr-only">Needs you:</span>
           )}
           <StatusPill status={item.status} />
-          {subline && <span className="text-[13px] text-slate">{subline}</span>}
+          {subline && (
+            <span className="inline-block text-[13px] text-slate first-letter:uppercase">
+              {subline}
+            </span>
+          )}
         </div>
       </header>
       {tileRows.length > 0 && (
-        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-6 gap-y-5 rounded-2xl bg-cloud px-6 py-5">
           {tileRows.map(([label, value]) => (
-            <div
-              key={label}
-              className="flex flex-col gap-1 rounded-2xl bg-cloud px-4 py-3.5"
-            >
-              <dt className="eyebrow">{label}</dt>
-              <dd className="font-bold text-inkstone text-lg tabular-nums">
+            <div key={label} className="flex flex-col gap-1.5">
+              <dt className="text-[13px] text-slate">{label}</dt>
+              <dd className="font-display font-semibold text-inkstone text-lg tabular-nums">
                 {value}
               </dd>
             </div>
@@ -312,26 +312,28 @@ export function ItemPanel({
           {actionErrorText}
         </p>
       )}
-      <div
-        className={`grid items-start gap-4 ${hasSideCard ? "md:grid-cols-2" : ""}`}
-      >
-        <section className={`${CARD_CLASS} flex flex-col gap-3 p-5`}>
-          <h3 className="font-bold text-base text-inkstone">Item</h3>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[13px]">
+      {item.kind === "offer" && (
+        <section className="flex flex-col gap-3">
+          <h3 className={SECTION_HEADING_CLASS}>What the agent found</h3>
+          <FindingsList offers={[item.details as unknown as Offer]} />
+        </section>
+      )}
+      <div className="flex flex-col gap-4">
+        <section className={`${CARD_CLASS} flex flex-col gap-4`}>
+          <h3 className={SECTION_HEADING_CLASS}>Item</h3>
+          <dl className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-4 md:grid-cols-[140px_minmax(0,1fr)] md:gap-x-6 gap-y-3 text-sm">
             <dt className="text-slate">Kind</dt>
-            <dd className="text-right text-inkstone">
-              {KIND_LABELS[item.kind]}
-            </dd>
+            <dd className="text-inkstone">{KIND_LABELS[item.kind]}</dd>
             {item.payee && (
               <>
                 <dt className="text-slate">Payee</dt>
-                <dd className="text-right text-inkstone">{item.payee}</dd>
+                <dd className="text-inkstone">{item.payee}</dd>
               </>
             )}
             {isResearch ? (
               <>
                 <dt className="self-center text-slate">How often</dt>
-                <dd className="text-right">
+                <dd>
                   <FrequencySelect item={item} onChange={change} busy={busy} />
                 </dd>
               </>
@@ -339,7 +341,7 @@ export function ItemPanel({
               item.frequency_days && (
                 <>
                   <dt className="text-slate">How often</dt>
-                  <dd className="text-right text-inkstone">
+                  <dd className="text-inkstone">
                     Every {item.frequency_days} days
                   </dd>
                 </>
@@ -348,7 +350,7 @@ export function ItemPanel({
             {item.last_run_at && (
               <>
                 <dt className="text-slate">Last run</dt>
-                <dd className="text-right text-inkstone">
+                <dd className="text-inkstone">
                   {formatTimestamp(item.last_run_at)}
                 </dd>
               </>
@@ -368,8 +370,8 @@ export function ItemPanel({
           />
         )}
         {showMarkPaid && (
-          <section className={`${CARD_CLASS} flex flex-col gap-3 p-5`}>
-            <h3 className="font-bold text-base text-inkstone">Belo order</h3>
+          <section className={`${CARD_CLASS} flex flex-col gap-4`}>
+            <h3 className={SECTION_HEADING_CLASS}>Belo order</h3>
             <p className="text-slate text-sm">
               The agent prepares a Belo order on the planned pay day.
             </p>
@@ -383,18 +385,10 @@ export function ItemPanel({
             </button>
           </section>
         )}
-        {item.kind === "offer" && (
-          <section className={`${CARD_CLASS} flex flex-col gap-3 p-5`}>
-            <h3 className="font-bold text-base text-inkstone">
-              What the agent found
-            </h3>
-            <FindingsList offers={[item.details as unknown as Offer]} />
-          </section>
-        )}
       </div>
       {item.kind !== "subscription" && item.kind !== "offer" && (
-        <section className={`${CARD_CLASS} flex flex-col gap-2 p-5`}>
-          <h3 className="font-bold text-base text-inkstone">Runs</h3>
+        <section className="flex flex-col gap-2">
+          <h3 className={SECTION_HEADING_CLASS}>Runs</h3>
           <RunHistory runs={runs} />
         </section>
       )}

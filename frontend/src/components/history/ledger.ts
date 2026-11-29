@@ -30,11 +30,12 @@ const EVENTS: Record<string, { label: string; tone: EventTone }> = {
   "onboarding.completed": { label: "Setup finished", tone: "neutral" },
 };
 
-export const TONE_CLASS: Record<EventTone, string> = {
-  done: "bg-inkstone text-white",
-  pending: "border border-graphite text-inkstone",
-  stopped: "bg-cloud text-inkstone",
-  neutral: "border border-mist text-slate",
+// A small marker before the event label: filled for done, outlined for pending, hollow gray otherwise.
+export const TONE_DOT_CLASS: Record<EventTone, string> = {
+  done: "bg-inkstone",
+  pending: "border-[1.5px] border-graphite",
+  stopped: "bg-ash",
+  neutral: "border-[1.5px] border-ash",
 };
 
 export function eventInfo(eventType: string) {

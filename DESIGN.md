@@ -485,14 +485,18 @@ Decision (Bryan, 2026-11-29): the product uses abstract imagery, like top fintec
 - **Style:** abstract 3D forms in frosted glass and matte porcelain, soft studio light, white background, Signal Violet as the only accent (as translucent glass or soft light), graphite and pale gray for the rest. No text, logos, people or UI inside the image.
 - **Source:** generated with Cenini. Files live in `frontend/public/images/` as `.webp`.
 - **Where:** landing hero and section bands, sign in, onboarding welcome, Belo connect hero, empty states. Never inside tables, lists or the calendar grid.
-- **How:** decorative images get `alt=""`. Keep generous white space around them; never crop the violet element.
+- **How:** images are big, never a small image in a gray box. Inside Cloud showcase cards they use `mix-blend-multiply` so the white ground takes the card tint. Files are served as they are (`images.unoptimized`), so they stay sharp. Decorative images get `alt=""`. Keep generous white space around them; never crop the violet element.
 
 | File | Ratio | Use |
 |------|-------|-----|
-| `hero-flow.webp` | 16:9 | Landing hero (ribbon through discs, empty left third) |
-| `calendar-planes.webp` | 16:9 | Landing "how it works" band |
-| `trust-rings.webp` | 4:3 | Landing trust and security section |
-| `signin-ribbon.webp` | 16:9 | Sign in background band |
-| `onboarding-cards.webp` | 3:4 | Onboarding welcome panel |
-| `wallet-bridge.webp` | 4:3 | Belo connect hero |
-| `empty-pebble.webp` | 1:1 | Empty states |
+| `hero-flow.webp` | 16:9, 3840x2160 | Landing hero, full-bleed behind the headline; the product cluster overlaps it |
+| `calendar-planes.webp` | 16:9, 3840x2160 | Landing "how it works" showcase card |
+| `trust-rings.webp` | 4:3, 3312x2480 | Landing security showcase card |
+| `signin-ribbon.webp` | 16:9, 3840x2160 | Sign in page floor, shown whole at full width |
+| `onboarding-cards.webp` | 3:4, 2480x3312 | Onboarding guide column |
+| `wallet-bridge.webp` | 4:3, 3312x2480 | Belo connect hero |
+| `empty-pebble.webp` | 1:1, 1024x1024, transparent | Empty states |
+
+## Typography update
+
+Decision (Bryan, 2026-11-29): titles and headers use **Poppins** (600, 700 for the landing display headline) with tracking -0.02em. Body and UI text stay in Inter (500, 700). This replaces Aeonik for headings and drops the 0.075em tracking on headlines; tracking stays only on small uppercase eyebrows, which align with their heading. Token: `--font-display` (`font-display` utility). Every `h1`, `h2` and `h3` gets it by default.

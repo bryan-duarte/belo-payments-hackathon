@@ -26,6 +26,18 @@ export function statusLabel(item: InboxItem): string {
   return STATUS_LABELS[item.status] ?? item.status;
 }
 
+// Research runs append the raw query JSON to the instruction; the list shows only the sentence before it.
+const QUERY_SUFFIX = /\.?\s*Research query:[\s\S]*$/;
+
+export function shortTitle(title: string): string {
+  return title.replace(QUERY_SUFFIX, "").trim() || title;
+}
+
+/** One plain line for the list: markdown emphasis and line breaks removed. */
+function plainLine(text: string): string {
+  return text.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+}
+
 // Monoline 16px marks, one per kind of thread. Stroke follows the text color.
 const MARK_PATHS = {
   run: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 9v6l5-3-5-3Z",
@@ -45,14 +57,14 @@ function markPath(item: InboxItem): string {
 export function KindMark({ item }: { item: InboxItem }) {
   const isLive = item.status === "running" || item.status === "queued";
   const tone = item.needs_you
-    ? "border-violet text-violet"
+    ? "bg-violet-soft text-violet"
     : isLive
-      ? "border-inkstone bg-inkstone text-porcelain"
-      : "border-mist bg-porcelain text-graphite";
+      ? "bg-inkstone text-porcelain"
+      : "bg-cloud text-graphite";
   return (
     <span
       aria-hidden
-      className={`flex size-7 shrink-0 items-center justify-center rounded-full border ${tone}`}
+      className={`flex size-8 shrink-0 items-center justify-center rounded-full ${tone}`}
     >
       <svg
         aria-hidden="true"
@@ -80,7 +92,7 @@ export function InboxList({
   onSelect: (item: InboxItem) => void;
 }) {
   return (
-    <ul className="divide-y divide-mist border-mist border-b">
+    <ul className="flex flex-col gap-0.5 px-3 py-3 md:py-4">
       {items.map((item) => {
         const isSelected = item.id === selectedId;
         return (
@@ -88,29 +100,28 @@ export function InboxList({
             <button
               type="button"
               aria-current={isSelected}
+              title={item.title}
               onClick={() => onSelect(item)}
-              className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-violet focus-visible:-outline-offset-2 md:px-6 ${isSelected ? "bg-cloud shadow-[inset_3px_0_0_var(--color-violet)]" : "hover:bg-cloud"}`}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-violet focus-visible:-outline-offset-2 ${isSelected ? "bg-cloud" : "hover:bg-cloud"}`}
             >
               <KindMark item={item} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-inkstone text-sm">
-                  {item.title}
+                <span
+                  className={`line-clamp-1 break-all text-inkstone text-sm ${item.needs_you ? "font-bold" : "font-medium"}`}
+                >
+                  {shortTitle(item.title)}
                 </span>
-                <span className="truncate text-slate text-xs">
-                  <span
-                    className={
-                      item.needs_you ? "font-medium text-inkstone" : ""
-                    }
-                  >
+                <span className="line-clamp-1 break-all text-[13px] text-slate">
+                  <span className={item.needs_you ? "text-inkstone" : ""}>
                     {statusLabel(item)}
                   </span>
-                  {item.subtitle && ` · ${item.subtitle}`}
+                  {item.subtitle && ` · ${plainLine(item.subtitle)}`}
                 </span>
               </span>
-              <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs">
+              <span className="flex shrink-0 flex-col items-end gap-0.5 pl-3 text-[13px] tabular-nums">
                 <span className="text-smoke">{formatRelative(item.at)}</span>
                 {item.amount && (
-                  <span className="text-inkstone tabular-nums">
+                  <span className="font-medium text-inkstone">
                     {formatMoney(item.amount)}
                   </span>
                 )}
@@ -125,10 +136,10 @@ export function InboxList({
 
 export function InboxListSkeleton() {
   return (
-    <ul aria-hidden className="divide-y divide-mist">
+    <ul aria-hidden className="flex flex-col gap-0.5 px-3 py-3 md:py-4">
       {[0, 1, 2, 3, 4].map((row) => (
-        <li key={row} className="flex items-center gap-3 px-4 py-3 md:px-6">
-          <span className="size-7 shrink-0 animate-pulse rounded-full bg-cloud" />
+        <li key={row} className="flex items-center gap-3 px-3 py-3">
+          <span className="size-8 shrink-0 animate-pulse rounded-full bg-cloud" />
           <span className="flex flex-1 flex-col gap-2">
             <span className="h-3.5 w-2/3 animate-pulse rounded bg-cloud" />
             <span className="h-3 w-1/2 animate-pulse rounded bg-cloud" />

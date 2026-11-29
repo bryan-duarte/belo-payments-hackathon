@@ -8,6 +8,7 @@ import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import { shortTitle } from "@/components/inbox/InboxList";
 import { ThreadEntry, threadEntries } from "@/components/inbox/ThreadEntries";
 import { OperationCard } from "@/components/runs/OperationCard";
 import { StatusTag } from "@/components/runs/StatusTag";
@@ -70,13 +71,13 @@ function AuditPanel({ events }: { events: RunEvent[] }) {
     ["Tokens in / out", `${stats.inputTokens} / ${stats.outputTokens}`],
   ];
   return (
-    <section className="flex flex-col gap-3 border-mist border-t pt-4">
+    <section className="flex flex-col gap-3 border-mist border-t pt-6">
       <h3 className="eyebrow text-smoke">Audit</h3>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cells.map(([label, value]) => (
           <div key={label} className="flex flex-col">
             <dt className="text-slate text-xs">{label}</dt>
-            <dd className="font-bold text-inkstone text-sm tabular-nums">
+            <dd className="font-medium text-inkstone text-sm tabular-nums">
               {value}
             </dd>
           </div>
@@ -147,7 +148,7 @@ function RunControls({
   return (
     <form
       onSubmit={sendSteer}
-      className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-mist border-t bg-porcelain px-5 pt-3 pb-1 md:-mx-6 md:px-6"
+      className="sticky bottom-0 -mx-5 -mb-8 flex flex-col gap-2 border-mist border-t bg-porcelain px-5 py-4 md:-mx-8 md:px-8"
     >
       <label htmlFor={`steer-${runId}`} className="sr-only">
         Steer the agent
@@ -245,13 +246,19 @@ export function RunThread({
     setDecidedOperation(outcome);
     onChanged();
   }
+  const title = run ? shortTitle(run.instruction) : "";
+  const hasFullText = run !== null && title !== run.instruction.trim();
+
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-4">
           {run ? (
-            <h2 className="min-w-0 flex-1 font-bold text-inkstone text-xl leading-snug">
-              {run.instruction}
+            <h2
+              title={run.instruction}
+              className="line-clamp-2 min-w-0 flex-1 break-words font-semibold text-inkstone text-xl leading-snug"
+            >
+              {title}
             </h2>
           ) : (
             <span
@@ -259,15 +266,24 @@ export function RunThread({
               className="h-6 w-2/3 animate-pulse rounded bg-cloud"
             />
           )}
-          {run && <StatusTag status={run.status} />}
+          {run && (
+            <span className="pt-0.5">
+              <StatusTag status={run.status} />
+            </span>
+          )}
         </div>
+        {hasFullText && (
+          <p className="max-h-32 overflow-y-auto rounded-xl [overflow-wrap:anywhere] bg-cloud px-4 py-3 font-mono text-slate text-xs leading-relaxed">
+            {run.instruction}
+          </p>
+        )}
         {run?.summary && !isLive && (
-          <p className="text-[15px] text-slate leading-relaxed">
-            {run.summary}
+          <p className="whitespace-pre-line text-slate text-sm leading-relaxed">
+            {run.summary.replace(/\*\*/g, "")}
           </p>
         )}
       </header>
-      <div aria-live="polite" className="flex flex-col gap-3">
+      <div aria-live="polite" className="flex flex-col gap-4">
         {entries.length === 0 && !streamError && (
           <p className="text-slate text-sm">Waiting for the agent...</p>
         )}

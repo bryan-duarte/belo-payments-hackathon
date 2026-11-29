@@ -24,7 +24,7 @@ export function OperationCard({
     <article className={`${CARD_CLASS} flex flex-col gap-4`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-bold text-inkstone text-lg tabular-nums leading-snug">
+          <p className="font-display font-semibold text-inkstone text-lg tabular-nums leading-snug">
             {formatMoney(operation.request.amount)} to{" "}
             {operation.request.counterparty}
           </p>

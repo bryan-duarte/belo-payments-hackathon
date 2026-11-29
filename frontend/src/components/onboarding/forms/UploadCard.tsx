@@ -8,8 +8,11 @@ import {
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import {
+  ACTIONS_CLASS,
   ACTIVE_CARD_CLASS,
+  FIELD_CLASS,
   FormCardHeader,
+  LABEL_CLASS,
 } from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { api } from "@/lib/api";
@@ -58,50 +61,54 @@ export function UploadCard({ formId, bankOptions, onView, onCancel }: Props) {
         title="Sube tus estados de cuenta"
         subtitle={`Hasta ${MAX_FILES} PDF a la vez.`}
       />
-      <label htmlFor={bankFieldId} className="text-[13px] text-graphite">
-        Banco
-      </label>
-      {bankOptions.length > 0 ? (
-        <select
-          id={bankFieldId}
-          value={bank}
-          disabled={isSending}
-          onChange={(event) => setBank(event.target.value)}
-          className={INPUT_CLASS}
-        >
-          {bankOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      ) : (
+      <div className={FIELD_CLASS}>
+        <label htmlFor={bankFieldId} className={LABEL_CLASS}>
+          Banco
+        </label>
+        {bankOptions.length > 0 ? (
+          <select
+            id={bankFieldId}
+            value={bank}
+            disabled={isSending}
+            onChange={(event) => setBank(event.target.value)}
+            className={INPUT_CLASS}
+          >
+            {bankOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={bankFieldId}
+            value={bank}
+            disabled={isSending}
+            onChange={(event) => setBank(event.target.value)}
+            className={INPUT_CLASS}
+          />
+        )}
+      </div>
+      <div className={FIELD_CLASS}>
+        <label htmlFor={fileFieldId} className={LABEL_CLASS}>
+          Estados de cuenta en PDF
+        </label>
         <input
-          id={bankFieldId}
-          value={bank}
+          id={fileFieldId}
+          type="file"
+          accept="application/pdf,.pdf"
+          multiple
           disabled={isSending}
-          onChange={(event) => setBank(event.target.value)}
-          className={INPUT_CLASS}
+          onChange={(event) => onFiles(event.target.files)}
+          className="text-slate text-sm file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-cloud file:px-5 file:font-medium file:text-inkstone file:text-sm hover:file:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:opacity-40"
         />
-      )}
-      <label htmlFor={fileFieldId} className="text-[13px] text-graphite">
-        Estados de cuenta en PDF
-      </label>
-      <input
-        id={fileFieldId}
-        type="file"
-        accept="application/pdf,.pdf"
-        multiple
-        disabled={isSending}
-        onChange={(event) => onFiles(event.target.files)}
-        className="text-slate text-sm file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border file:border-mist file:bg-porcelain file:px-4 file:font-medium file:text-inkstone file:text-sm hover:file:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:opacity-40"
-      />
+      </div>
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTIONS_CLASS}>
         <button
           type="submit"
           disabled={isSending || !bank.trim() || files.length === 0}

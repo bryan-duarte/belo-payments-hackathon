@@ -1,10 +1,9 @@
-import Image from "next/image";
 import { ChatIcon, FileIcon } from "./icons";
 
 // Hero visual: a WhatsApp bill, the payment calendar and the Belo order it produced,
 // layered as product panels. Sample content only; nothing here is fetched.
 
-const PANEL_CLASS = "rounded-2xl border border-mist bg-porcelain shadow-float";
+const PANEL_CLASS = "rounded-2xl bg-porcelain shadow-float";
 
 const ROWS = [
   {
@@ -43,18 +42,8 @@ export function ProductCluster() {
   return (
     <figure
       aria-label="Preview: a bill sent on WhatsApp, the payment calendar and the Belo payment order"
-      className="relative mx-auto mt-14 grid text-left w-full max-w-[1072px] gap-4 sm:grid-cols-2 lg:block lg:h-[520px]"
+      className="relative grid w-full gap-4 text-left sm:grid-cols-2 lg:block lg:h-[520px]"
     >
-      <Image
-        src="/images/hero-flow.webp"
-        alt=""
-        width={1360}
-        height={768}
-        loading="eager"
-        sizes="(min-width: 1024px) 880px, 140vw"
-        className="pointer-events-none absolute -top-10 left-1/2 w-[140%] max-w-none -translate-x-1/2 select-none sm:w-full lg:top-8 lg:right-[-56px] lg:left-auto lg:w-[880px] lg:translate-x-0"
-      />
-
       <PhonePanel />
       <CalendarPanel />
       <OrderPanel />
@@ -65,7 +54,7 @@ export function ProductCluster() {
 function PhonePanel() {
   return (
     <div
-      className={`${PANEL_CLASS} relative z-[2] flex flex-col gap-2.5 p-4 lg:absolute lg:top-[100px] lg:left-0 lg:h-[410px] lg:w-[250px]`}
+      className={`${PANEL_CLASS} relative z-[2] flex flex-col gap-2.5 p-4 lg:absolute lg:top-[112px] lg:left-0 lg:w-[272px]`}
     >
       <div className="flex items-center gap-2 border-mist border-b pb-3 font-bold text-[13px] text-inkstone">
         <span className="grid size-8 place-items-center rounded-full bg-cloud">
@@ -94,10 +83,10 @@ function PhonePanel() {
 function CalendarPanel() {
   return (
     <div
-      className={`${PANEL_CLASS} relative z-[1] p-5 sm:order-last sm:col-span-2 sm:p-6 lg:absolute lg:top-10 lg:left-[200px] lg:h-[420px] lg:w-[580px] lg:pl-16`}
+      className={`${PANEL_CLASS} relative z-[1] p-5 sm:order-last sm:col-span-2 sm:p-6 lg:absolute lg:top-[48px] lg:left-[216px] lg:w-[600px] lg:pl-[88px]`}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="font-bold text-inkstone text-xl tracking-[0.075em]">
+        <p className="font-display font-semibold text-inkstone text-xl tracking-[-0.01em]">
           December 2026
         </p>
         <span className="rounded-full bg-cloud px-3 py-1 font-medium text-inkstone text-xs">
@@ -108,7 +97,7 @@ function CalendarPanel() {
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1.6fr_1fr]">
         <div className="rounded-xl bg-cloud p-3">
           <p className="text-slate text-xs">USD available</p>
-          <p className="font-bold text-inkstone text-xl tabular-nums">
+          <p className="font-display font-semibold text-inkstone text-xl tabular-nums">
             1,240.50
           </p>
           <svg
@@ -128,7 +117,9 @@ function CalendarPanel() {
         </div>
         <div className="rounded-xl bg-cloud p-3">
           <p className="text-slate text-xs">Waiting for you</p>
-          <p className="font-bold text-inkstone text-xl tabular-nums">2</p>
+          <p className="font-display font-semibold text-inkstone text-xl tabular-nums">
+            2
+          </p>
           <p className="text-slate text-xs">1 approval, 1 password</p>
         </div>
       </div>
@@ -169,7 +160,7 @@ function CalendarPanel() {
 function OrderPanel() {
   return (
     <div
-      className={`${PANEL_CLASS} relative z-0 px-6 py-5 font-mono text-[13px] text-graphite leading-[1.7] lg:absolute lg:top-0 lg:right-0 lg:w-[340px] lg:pl-16`}
+      className={`${PANEL_CLASS} relative z-0 px-6 py-5 font-mono text-[13px] text-graphite leading-[1.7] lg:absolute lg:top-0 lg:right-0 lg:w-[420px] lg:pl-[64px]`}
     >
       <p className="mb-1 font-sans text-slate text-xs">Belo payment order</p>
       <pre className="overflow-x-auto font-mono">

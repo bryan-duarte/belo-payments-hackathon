@@ -38,6 +38,9 @@ const FORM_ICONS: Record<FormSpec["kind"], IconName> = {
   retry: "file",
 };
 
+/** Anything the agent attaches sits on the same left edge as its text. */
+const AGENT_INDENT_CLASS = "sm:pl-10";
+
 function AgentText({ text }: { text: string }) {
   return (
     <div className="flex items-start gap-3">
@@ -47,9 +50,9 @@ function AgentText({ text }: { text: string }) {
       >
         <span className="size-2 rounded-full bg-inkstone" />
       </span>
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-smoke text-xs">Agente</span>
-        <p className="max-w-[560px] whitespace-pre-wrap text-base text-inkstone leading-[1.55]">
+      <div className="flex min-w-0 flex-col gap-1 pt-0.5">
+        <span className="text-smoke text-xs leading-5">Agente</span>
+        <p className="max-w-[560px] whitespace-pre-wrap text-[15px] text-inkstone leading-[1.6]">
           {text}
         </p>
       </div>
@@ -69,7 +72,7 @@ function ClosedForm({
       ? `${FORM_TITLES.password} de ${form.bank_name}`
       : FORM_TITLES[form.kind];
   return (
-    <p className="flex items-center gap-2.5 rounded-xl border border-mist px-3.5 py-2.5 text-graphite text-sm">
+    <p className="flex min-h-12 items-center gap-3 rounded-xl bg-cloud px-4 py-2.5 text-graphite text-sm">
       <Icon name={FORM_ICONS[form.kind]} />
       <span className="min-w-0 flex-1">{title}</span>
       {isAnswered ? (
@@ -78,7 +81,7 @@ function ClosedForm({
           Respondido
         </span>
       ) : (
-        <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-cloud px-2.5 text-inkstone text-xs">
+        <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-porcelain px-2.5 text-slate text-xs">
           Cerrado
         </span>
       )}
@@ -121,8 +124,8 @@ export function OnboardingMessage({ message, isActiveForm, onView }: Props) {
   if (message.role === "user") {
     return (
       <div className="flex max-w-[85%] flex-col items-end gap-1 self-end">
-        <span className="text-smoke text-xs">Tú</span>
-        <p className="max-w-[420px] whitespace-pre-wrap rounded-2xl rounded-br-[4px] bg-cloud px-3.5 py-2.5 text-[15px] text-inkstone">
+        <span className="text-smoke text-xs leading-5">Tú</span>
+        <p className="max-w-[420px] whitespace-pre-wrap rounded-2xl rounded-br-md bg-cloud px-4 py-2.5 text-[15px] text-inkstone leading-[1.5]">
           {message.text}
         </p>
       </div>
@@ -130,7 +133,9 @@ export function OnboardingMessage({ message, isActiveForm, onView }: Props) {
   }
   if (message.kind === "progress") {
     return (
-      <p className="flex items-center gap-2.5 rounded-xl bg-cloud px-3.5 py-2.5 text-graphite text-sm">
+      <p
+        className={`${AGENT_INDENT_CLASS} flex items-center gap-2 text-[13px] text-slate`}
+      >
         <Icon name="file" />
         {message.text}
       </p>
@@ -139,25 +144,29 @@ export function OnboardingMessage({ message, isActiveForm, onView }: Props) {
   const agentText = message.text ? <AgentText text={message.text} /> : null;
   if (message.kind === "summary" && message.data) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {agentText}
-        <SummaryCard data={message.data} />
+        <div className={AGENT_INDENT_CLASS}>
+          <SummaryCard data={message.data} />
+        </div>
       </div>
     );
   }
   if (message.kind === "form" && message.form && message.form_id) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {agentText}
-        {!isActiveForm ? (
-          <ClosedForm form={message.form} isAnswered={message.answered} />
-        ) : (
-          <OpenForm
-            formId={message.form_id}
-            form={message.form}
-            onView={onView}
-          />
-        )}
+        <div className={AGENT_INDENT_CLASS}>
+          {!isActiveForm ? (
+            <ClosedForm form={message.form} isAnswered={message.answered} />
+          ) : (
+            <OpenForm
+              formId={message.form_id}
+              form={message.form}
+              onView={onView}
+            />
+          )}
+        </div>
       </div>
     );
   }

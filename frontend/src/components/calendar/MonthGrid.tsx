@@ -27,7 +27,18 @@ function dayDescription(day: string, entries: CalendarEntry[]): string {
   return parts.join(", ");
 }
 
-function DayDots({ entries }: { entries: CalendarEntry[] }) {
+function dotTone(isUrgent: boolean, onDark: boolean): string {
+  if (onDark) return isUrgent ? "bg-violet-soft" : "bg-ash";
+  return isUrgent ? "bg-violet" : "bg-graphite";
+}
+
+function DayDots({
+  entries,
+  onDark,
+}: {
+  entries: CalendarEntry[];
+  onDark: boolean;
+}) {
   // Needs-you entries first so the violet dot survives the cap.
   const sorted = [...entries].sort(
     (left, right) => Number(needsYou(right)) - Number(needsYou(left)),
@@ -37,7 +48,7 @@ function DayDots({ entries }: { entries: CalendarEntry[] }) {
       {sorted.slice(0, MAX_DOTS).map((entry) => (
         <i
           key={`${entry.item_id}-${entry.marker}-${entry.run_id ?? ""}`}
-          className={`size-1 rounded-full ${needsYou(entry) ? "bg-violet" : "bg-graphite"}`}
+          className={`size-1 rounded-full ${dotTone(needsYou(entry), onDark)}`}
         />
       ))}
     </span>
@@ -67,7 +78,10 @@ export function MonthGrid({
     <div aria-busy={isLoading} className="flex flex-col gap-0.5">
       <div aria-hidden className="grid grid-cols-7 text-center">
         {weekdayLabels().map((label) => (
-          <span key={label} className="py-1 text-[11px] text-smoke">
+          <span
+            key={label}
+            className="py-1.5 font-medium text-[11px] text-smoke"
+          >
             {label.slice(0, 1)}
           </span>
         ))}
@@ -79,13 +93,14 @@ export function MonthGrid({
             const dayEntries = byDay.get(key) ?? [];
             const isSelected = key === selectedDay;
             const isToday = key === today;
+            const isTodayFilled = isToday && !isSelected;
             const tone =
               day.getMonth() !== monthIndex ? "text-ash" : "text-inkstone";
             const frame = isSelected
-              ? "bg-violet-soft shadow-[inset_0_0_0_2px_var(--color-violet)]"
-              : isToday
-                ? "shadow-[inset_0_0_0_1px_var(--color-inkstone)] hover:bg-cloud"
-                : "hover:bg-cloud";
+              ? "bg-violet-soft font-semibold text-inkstone"
+              : isTodayFilled
+                ? "bg-inkstone font-semibold text-white"
+                : `${tone} font-medium hover:bg-cloud`;
             return (
               <button
                 key={key}
@@ -94,10 +109,10 @@ export function MonthGrid({
                 aria-current={isToday ? "date" : undefined}
                 aria-label={dayDescription(key, dayEntries)}
                 onClick={() => onShowDay(key)}
-                className={`flex h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] font-medium text-[13px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet ${tone} ${frame}`}
+                className={`flex h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] text-[13px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet ${frame}`}
               >
                 {day.getDate()}
-                <DayDots entries={dayEntries} />
+                <DayDots entries={dayEntries} onDark={isTodayFilled} />
               </button>
             );
           })}
