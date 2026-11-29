@@ -38,7 +38,7 @@ def test_pending_approval_shows_amount_payee_and_a_primary_approve_button() -> N
     assert body["blocks"][0]["text"]["text"] == ":raising_hand: Pago esperando tu aprobación"
     assert _block(body, "section")["text"]["text"] == "Resumen del evento"
     fields = [field["text"] for field in body["blocks"][2]["fields"]]
-    assert fields == ["*Monto*\n$189.990 CLP", "*Destinatario*\nEntel", "*Cuenta*\nacc_clp"]
+    assert fields == ["*Monto*\n$189.990 CLP", "*Destinatario*\nEntel", "*Cuenta*\nBelo en CLP"]
     button = _block(body, "actions")["elements"][0]
     assert button["text"]["text"] == "Revisar y aprobar"
     assert button["style"] == "primary"
@@ -48,8 +48,7 @@ def test_pending_approval_shows_amount_payee_and_a_primary_approve_button() -> N
 def test_footer_uses_slack_date_token_so_each_reader_sees_local_time() -> None:
     footer = _block(_render(DomainEventType.RUN_COMPLETED, {}), "context")["elements"][0]["text"]
     assert footer == (
-        f"Kalendium · <!date^{OCCURRED_UNIX}^{{date_short_pretty}} a las {{time}}"
-        "|29-11-2026 15:49 UTC>"
+        f"Kalendium · <!date^{OCCURRED_UNIX}^{{date_short_pretty}} · {{time}}|29-11-2026 15:49 UTC>"
     )
 
 
