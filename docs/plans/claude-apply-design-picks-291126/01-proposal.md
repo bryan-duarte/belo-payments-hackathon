@@ -15,7 +15,7 @@
 3. **Runs removed.** The `/runs` list and `/runs/[id]` pages, `RunDetailView`, `StepTimeline` and the nav item go. Run threads stay in the Inbox, which already shows steps, rules, the Belo order, steering and stop. Shared run components (`OperationCard`, `StatusTag`, `RuleResults`, `BeloOrderCard`, `FindingsList`) stay because Inbox, Approvals and Calendar use them.
 4. **Landing (pick 1).** A new public page at `/` with the layered product cluster hero, features, how it works, trust (rules, approvals, tamper-proof history, Belo permissions), FAQ and dark footer. The `/` to `/calendar` redirect goes.
 5. **Screens.** Each console screen and the sign-in page take the layout of its pick, using only data the API already returns. Mock content that has no API behind it is left out, not faked.
-6. **Imagery.** Eight abstract images (frosted glass and porcelain forms, one violet accent, no text) in `frontend/public/images/`, used on the landing, sign in, onboarding, Belo connect and empty states. `DESIGN.md` gets an "Imagery" update that allows them.
+6. **Imagery.** Seven abstract images (frosted glass and porcelain forms, one violet accent, no text) in `frontend/public/images/`, used on the landing, sign in, onboarding, Belo connect and empty states. `DESIGN.md` gets an "Imagery" update that allows them.
 
 ## Why
 
