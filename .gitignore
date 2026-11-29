@@ -43,3 +43,6 @@ build/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Database dumps (infra/postgres/backup.sh)
+backups/
