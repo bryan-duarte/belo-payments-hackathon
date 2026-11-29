@@ -16,6 +16,7 @@ from clients.prompts import PromptsClient
 from contracts.events import DomainEvent, DomainEventType
 from contracts.gmail import MailAttachment
 from contracts.statements import (
+    STANDALONE_INGEST_KEY,
     BankProfileView,
     BankRef,
     PasswordHint,
@@ -292,7 +293,9 @@ class StatementsService:
 
     async def _start_ingest(self, owner_id: UUID, statement_id: UUID) -> StatementView:
         self._deps.registry.spawn(
-            uuid4(), self._ingest_one(owner_id, statement_id, None), owner_id=owner_id
+            uuid4(),
+            self._ingest_one(owner_id, statement_id, None, is_standalone=True),
+            owner_id=owner_id,
         )
         return await self._view(owner_id, statement_id)
 
@@ -305,11 +308,12 @@ class StatementsService:
         owner_id: UUID,
         statement_id: UUID,
         on_progress: StatementProgressHandler | None,
+        is_standalone: bool = False,
     ) -> None:
         statement = await self._repository.get(owner_id, statement_id)
         if statement is None:
             return
-        final_status = await self._advance_safely(statement)
+        final_status = await self._advance_safely(statement, is_standalone)
         if on_progress is not None:
             await on_progress(
                 StatementProgress(
@@ -317,11 +321,13 @@ class StatementsService:
                 )
             )
 
-    async def _advance_safely(self, statement: StoredStatement) -> StatementStatus:
+    async def _advance_safely(
+        self, statement: StoredStatement, is_standalone: bool
+    ) -> StatementStatus:
         if statement.status in FINISHED_STATUSES:
             return statement.status
         try:
-            return await self._advance(statement)
+            return await self._advance(statement, is_standalone)
         except Exception as error:
             logger.exception(
                 "statement_ingest_failed",
@@ -334,7 +340,7 @@ class StatementsService:
             await self._repository.mark(statement.id, StatementStatus.FAILED, reason)
             return StatementStatus.FAILED
 
-    async def _advance(self, statement: StoredStatement) -> StatementStatus:
+    async def _advance(self, statement: StoredStatement, is_standalone: bool) -> StatementStatus:
         bank_pdf = await self._bank_pdf(statement)
         if bank_pdf is None:
             await self._repository.mark(statement.id, StatementStatus.FAILED, DUPLICATE_ERROR)
@@ -355,7 +361,7 @@ class StatementsService:
             extraction.statement_header(extracted),
             extraction.statement_transactions(statement.owner_id, statement.bank_slug, extracted),
         )
-        await self._publish_ingested(statement, len(extracted.rows), inserted_count)
+        await self._publish_ingested(statement, len(extracted.rows), inserted_count, is_standalone)
         return StatementStatus.EXTRACTED
 
     async def _bank_pdf(self, statement: StoredStatement) -> bytes | None:
@@ -414,7 +420,11 @@ class StatementsService:
         )
 
     async def _publish_ingested(
-        self, statement: StoredStatement, row_count: int, inserted_count: int
+        self,
+        statement: StoredStatement,
+        row_count: int,
+        inserted_count: int,
+        is_standalone: bool,
     ) -> None:
         logger.info(
             "statement_extracted",
@@ -433,6 +443,7 @@ class StatementsService:
                     "bank_slug": statement.bank_slug,
                     "row_count": row_count,
                     "inserted_count": inserted_count,
+                    STANDALONE_INGEST_KEY: is_standalone,
                 },
             )
         )

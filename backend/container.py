@@ -33,6 +33,7 @@ from clients.realtime import RealtimeClient
 from clients.statements import StatementsClient
 from clients.webhooks import WebhooksClient
 from clients.whatsapp import WhatsAppClient
+from contracts.events import DomainEventType
 from core.background import ExecutionRegistry
 from core.config import (
     BeloSettings,
@@ -234,6 +235,7 @@ async def build_clients(
                 prompts=prompts,
                 memory=memory,
                 events=events,
+                registry=registry,
             )
         )
     )
@@ -298,6 +300,11 @@ async def build_clients(
         WebhooksService(WebhooksRepository(pools.product.sessionmaker), settings.webhooks)
     )
     events.subscribe("webhooks", webhooks.handle_event)
+    events.subscribe(
+        "financial_memory",
+        financial_memory.refresh_after_ingest,
+        frozenset({DomainEventType.STATEMENT_INGESTED}),
+    )
     calendar.bind_launcher(agent)
     whatsapp = WhatsAppClient(
         WhatsAppGatewayService(

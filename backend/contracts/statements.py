@@ -26,6 +26,9 @@ WORKING_STATUSES = frozenset(
     {StatementStatus.FOUND, StatementStatus.DOWNLOADED, StatementStatus.PARSED}
 )
 
+STANDALONE_INGEST_KEY = "standalone"
+"""In a statement.ingested payload: true when no flow reads the statement afterwards."""
+
 
 class StatementSource(StrEnum):
     GMAIL = "gmail"

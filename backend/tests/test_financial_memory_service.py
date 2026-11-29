@@ -130,6 +130,7 @@ def _service(
             prompts=prompts,
             memory=memory,
             events=recorder.client,
+            registry=ExecutionRegistry(),
         )
     )
     return service, memory

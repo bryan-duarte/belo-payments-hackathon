@@ -8,7 +8,7 @@ import asyncio
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from clients.decisions import DecisionsClient
 from clients.events import EventsClient
@@ -27,7 +27,8 @@ from contracts.financial_memory import (
     MerchantProfile,
 )
 from contracts.memory import MemoryKind
-from contracts.statements import BankRef, StatementTransaction
+from contracts.statements import STANDALONE_INGEST_KEY, BankRef, StatementTransaction
+from core.background import ExecutionRegistry
 from core.logging_config import get_logger
 from modules.financial_memory import normalize
 from modules.financial_memory.errors import MemoryGenerationError
@@ -54,6 +55,7 @@ class FinancialMemoryDependencies:
     prompts: PromptsClient
     memory: MemoryClient
     events: EventsClient
+    registry: ExecutionRegistry
 
 
 class FinancialMemoryService:
@@ -86,6 +88,18 @@ class FinancialMemoryService:
             )
         )
         return report
+
+    async def refresh_after_ingest(self, event: DomainEvent) -> None:
+        """A flow that ingests statements itself (onboarding, bill intake) generates itself."""
+        if event.payload.get(STANDALONE_INGEST_KEY) is not True:
+            return
+        self._deps.registry.spawn(uuid4(), self._refresh(event.owner_id), owner_id=event.owner_id)
+
+    async def _refresh(self, owner_id: UUID) -> None:
+        try:
+            await self.generate(owner_id, GenerationMode.DAILY)
+        except MemoryGenerationError:
+            logger.warning("memory_refresh_failed", owner_id=str(owner_id))
 
     async def profile(self, owner_id: UUID) -> FinancialProfile:
         rows = await self._rows(owner_id, date.today())

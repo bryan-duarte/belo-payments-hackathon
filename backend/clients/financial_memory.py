@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from contracts.events import DomainEvent
 from contracts.financial_memory import (
     FinancialEvent,
     FinancialFact,
@@ -19,6 +20,9 @@ class FinancialMemoryClient:
 
     async def generate(self, owner_id: UUID, mode: GenerationMode) -> GenerationReport:
         return await self._service.generate(owner_id, mode)
+
+    async def refresh_after_ingest(self, event: DomainEvent) -> None:
+        await self._service.refresh_after_ingest(event)
 
     async def profile(self, owner_id: UUID) -> FinancialProfile:
         return await self._service.profile(owner_id)
