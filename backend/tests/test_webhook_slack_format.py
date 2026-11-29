@@ -81,3 +81,32 @@ def test_test_event_is_branded_kalendium() -> None:
 def test_every_event_type_has_a_spanish_label() -> None:
     for event_type in DomainEventType:
         assert formatting.event_label(event_type) != event_type.value
+
+
+def test_suggestion_shows_detail_full_width_and_warning_priority() -> None:
+    body = _render(
+        DomainEventType.SUGGESTION_CREATED,
+        {"severity": "warning", "insight": "Netflix te cobró **dos veces** el 7 de noviembre."},
+    )
+    sections = [block for block in body["blocks"] if block["type"] == "section"]
+    assert sections[1]["text"]["text"] == "Netflix te cobró *dos veces* el 7 de noviembre."
+    assert [field["text"] for field in sections[2]["fields"]] == ["*Prioridad*\nMedia"]
+
+
+def test_agent_markdown_becomes_slack_mrkdwn() -> None:
+    event_summary = (
+        "La mejor oferta es el **Black Friday de LATAM**, ver [la promo](https://latam.com/bf)."
+    )
+    event: dict[str, object] = {
+        "event_id": str(uuid4()),
+        "type": DomainEventType.RUN_COMPLETED,
+        "owner_id": str(uuid4()),
+        "subject_id": None,
+        "summary": event_summary,
+        "payload": {},
+        "occurred_at": OCCURRED_AT,
+    }
+    body = json.loads(formatting.render_body(WebhookFormat.SLACK, uuid4(), event, CONSOLE_URL))
+    assert _block(body, "section")["text"]["text"] == (
+        "La mejor oferta es el *Black Friday de LATAM*, ver <https://latam.com/bf|la promo>."
+    )

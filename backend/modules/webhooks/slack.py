@@ -5,6 +5,7 @@ with the facts the reader needs to act (amount, payee, bank, ...), a button that
 matching console page, and a footer whose time Slack shows in the reader's own time zone.
 """
 
+import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
@@ -18,6 +19,8 @@ DEFAULT_EMOJI = ":bell:"
 MAX_FIELDS = 10
 MAX_FIELD_CHARS = 1900
 FOOTER_DATE_FORMAT = "{date_short_pretty} · {time}"
+MARKDOWN_BOLD = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
+MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 
 EVENT_EMOJIS: dict[str, str] = {
     DomainEventType.RUN_STARTED: ":robot_face:",
@@ -90,6 +93,7 @@ SOURCE_NAMES: dict[str, str] = {
 
 SEVERITY_NAMES: dict[str, str] = {
     "high": "Alta",
+    "warning": "Media",
     "medium": "Media",
     "low": "Baja",
     "info": "Informativa",
@@ -98,10 +102,12 @@ SEVERITY_NAMES: dict[str, str] = {
 
 def slack_body(event: dict[str, object], label: str, console_url: str | None) -> dict[str, object]:
     event_type = str(event["type"])
-    summary = str(event["summary"])
+    summary = _mrkdwn(str(event["summary"]))
     emoji = EVENT_EMOJIS.get(event_type, DEFAULT_EMOJI)
     payload = event.get("payload")
-    facts = _facts(event_type, payload if isinstance(payload, dict) else {})
+    data = payload if isinstance(payload, dict) else {}
+    facts = _facts(event_type, data)
+    detail = _detail(event_type, data)
     blocks: list[dict[str, object]] = [
         {
             "type": "header",
@@ -109,6 +115,8 @@ def slack_body(event: dict[str, object], label: str, console_url: str | None) ->
         },
         {"type": "section", "text": {"type": "mrkdwn", "text": summary}},
     ]
+    if detail:
+        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": detail}})
     if facts:
         blocks.append({"type": "section", "fields": [_field(name, value) for name, value in facts]})
     button = _button(event_type, console_url)
@@ -116,6 +124,19 @@ def slack_body(event: dict[str, object], label: str, console_url: str | None) ->
         blocks.append({"type": "actions", "elements": [button]})
     blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": _footer(event)}]})
     return {"text": f"{label}: {summary}", "blocks": blocks}
+
+
+def _mrkdwn(text: str) -> str:
+    """Agent Markdown to Slack mrkdwn: **bold** to *bold*, [text](url) to <url|text>."""
+    text = MARKDOWN_BOLD.sub(r"*\1*", text)
+    return MARKDOWN_LINK.sub(r"<\2|\1>", text)
+
+
+def _detail(event_type: str, payload: dict[str, object]) -> str:
+    """Long text that reads better full width than squeezed into a field column."""
+    if event_type == DomainEventType.SUGGESTION_CREATED:
+        return _mrkdwn(_text(payload.get("insight")))[:MAX_FIELD_CHARS]
+    return ""
 
 
 def _field(name: str, value: str) -> dict[str, str]:
@@ -194,10 +215,7 @@ def _facts(event_type: str, payload: dict[str, object]) -> list[tuple[str, str]]
         case DomainEventType.BILL_DETECTED:
             facts = [("Fecha de pago planificada", _day(payload.get("planned_date")))]
         case DomainEventType.SUGGESTION_CREATED:
-            facts = [
-                ("Prioridad", SEVERITY_NAMES.get(str(payload.get("severity")), "")),
-                ("Detalle", _text(payload.get("insight"))),
-            ]
+            facts = [("Prioridad", SEVERITY_NAMES.get(str(payload.get("severity")), ""))]
         case _:
             facts = []
     return [(name, value) for name, value in facts if value][:MAX_FIELDS]
