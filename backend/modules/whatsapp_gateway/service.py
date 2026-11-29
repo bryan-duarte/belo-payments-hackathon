@@ -1,6 +1,6 @@
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -44,6 +44,7 @@ MESSAGE_RECEIVED_EVENT = "whatsapp.message.received"
 RESPONSE_DATA_KEY = "data"
 DOWNLOAD_URL_KEY = "download_url"
 REQUEST_TIMEOUT_SECONDS = 30
+DEMO_MEDIA_SCHEME = "demo://"
 PDF_ONLY_REPLY = "Por ahora solo puedo leer boletas en PDF. Envíame la boleta como archivo PDF."
 SANDBOX_SESSIONS_PATH = "/sandbox_sessions"
 SANDBOX_SESSION_KEY = "whatsapp_sandbox_session"
@@ -66,7 +67,12 @@ class WhatsAppGatewayService:
         max_document_bytes: int,
         transport: httpx.AsyncBaseTransport | None = None,
         console_url: str = "",
+        is_demo_user: Callable[[UUID], Awaitable[bool]] | None = None,
+        demo_document: Callable[[str], bytes] | None = None,
     ) -> None:
+        """`is_demo_user` and `demo_document` let demo accounts skip Kapso entirely."""
+        self._is_demo_user = is_demo_user
+        self._demo_document = demo_document
         self._repository = repository
         self._settings = settings
         self._max_document_bytes = max_document_bytes
@@ -84,6 +90,10 @@ class WhatsAppGatewayService:
             return await self.state(owner_id)
         await self._repository.register(owner_id, phone_e164)
         logger.info("whatsapp_phone_registered", owner_id=str(owner_id))
+        if self._is_demo_user is not None and await self._is_demo_user(owner_id):
+            await self._repository.mark_active(owner_id)
+            logger.info("whatsapp_phone_activated", owner_id=str(owner_id), via="demo")
+            return await self.state(owner_id)
         await self._start_activation(owner_id, phone_e164)
         return await self.state(owner_id)
 
@@ -336,6 +346,9 @@ class WhatsAppGatewayService:
         return routed_documents
 
     async def download_document(self, document: WhatsAppDocument) -> bytes:
+        media_url = document.media_url or ""
+        if self._demo_document is not None and media_url.startswith(DEMO_MEDIA_SCHEME):
+            return self._demo_document(media_url.removeprefix(DEMO_MEDIA_SCHEME))
         async with self._http_client() as http_client:
             if document.media_id is not None:
                 download_url = await self._media_download_url(http_client, document)

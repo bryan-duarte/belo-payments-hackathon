@@ -7,6 +7,7 @@ from clients.auth import AuthClient
 from clients.belo_connection import BeloConnectionClient
 from clients.bill_intake import BillIntakeClient
 from clients.gmail import GmailClient
+from clients.whatsapp import WhatsAppClient
 from contracts.advisor import ScanTrigger
 from contracts.belo import BeloConnectionState
 from contracts.bill_intake import InboundMessage, MessageSource
@@ -18,10 +19,21 @@ from contracts.demo import (
     DemoScenarioResult,
 )
 from contracts.gmail import GmailConnectionStatus, MailAttachment
+from contracts.whatsapp import WhatsAppDocument, WhatsAppLinkStatus
 from core.logging_config import get_logger
 from modules.demo_mode.bills import demo_bills
-from modules.demo_mode.errors import DemoGmailMissingError, DemoModeError, NotADemoAccountError
-from modules.demo_mode.mailbox import bill_message_id, bill_payload, demo_today
+from modules.demo_mode.errors import (
+    DemoGmailMissingError,
+    DemoModeError,
+    DemoWhatsAppMissingError,
+    NotADemoAccountError,
+)
+from modules.demo_mode.mailbox import (
+    DEMO_FILE_SCHEME,
+    bill_message_id,
+    bill_payload,
+    demo_today,
+)
 from modules.demo_mode.persona import BCI_PDF_PASSWORD, DEMO_EMAIL
 
 logger = get_logger(__name__)
@@ -38,6 +50,7 @@ class DemoModeDependencies:
     gmail: GmailClient
     auth: AuthClient
     belo_connection: BeloConnectionClient
+    whatsapp: WhatsAppClient
 
 
 class DemoModeService:
@@ -57,7 +70,7 @@ class DemoModeService:
                 )
                 for bill in demo_bills(demo_today()).values()
             ],
-            whatsapp_ready=False,
+            whatsapp_ready=True,
         )
 
     async def connect_belo(self, owner_id: UUID, operate: bool) -> BeloConnectionState:
@@ -69,6 +82,8 @@ class DemoModeService:
         match request.kind:
             case DemoScenarioKind.BILL_GMAIL:
                 return await self._bill_by_gmail(owner_id, request.bill_key or DEFAULT_BILL)
+            case DemoScenarioKind.BILL_WHATSAPP:
+                return await self._bill_by_whatsapp(owner_id, request.bill_key or DEFAULT_BILL)
             case DemoScenarioKind.ADVISOR_SCAN:
                 result = await self._deps.advisor.scan(owner_id, ScanTrigger.MANUAL)
                 return DemoScenarioResult(
@@ -117,6 +132,50 @@ class DemoModeService:
         return DemoScenarioResult(
             kind=DemoScenarioKind.BILL_GMAIL,
             message=f"Llegó a tu Gmail la boleta de {bills[bill_key].company}. "
+            "Kalendium la está leyendo.",
+            link=CALENDAR_LINK,
+        )
+
+    async def _bill_by_whatsapp(self, owner_id: UUID, bill_key: str) -> DemoScenarioResult:
+        bills = demo_bills(demo_today())
+        if bill_key not in bills:
+            raise DemoModeError("unknown demo bill")
+        state = await self._deps.whatsapp.state(owner_id)
+        if state.status is not WhatsAppLinkStatus.ACTIVE or state.phone is None:
+            raise DemoWhatsAppMissingError
+        bill = bills[bill_key]
+        message_id = bill_message_id(bill_key)
+        received_at = datetime.now(UTC)
+        document = WhatsAppDocument(
+            message_id=message_id,
+            phone_number_id="demo",
+            sender_phone=state.phone,
+            filename=bill.filename,
+            caption=f"Boleta de {bill.company}",
+            media_url=f"{DEMO_FILE_SCHEME}{message_id}",
+            media_id=None,
+            received_at=received_at,
+        )
+        await self._deps.bill_intake.receive_simulated(
+            InboundMessage(
+                id=uuid4(),
+                owner_id=owner_id,
+                source=MessageSource.WHATSAPP,
+                external_id=message_id,
+                sender=state.phone,
+                subject=document.filename,
+                body_text=document.caption,
+                received_at=received_at,
+                attachments=(
+                    MailAttachment(attachment_id="", filename=bill.filename, mime_type=None),
+                ),
+                whatsapp_document=document,
+            )
+        )
+        logger.info("demo_bill_sent", owner_id=str(owner_id), bill=bill_key, source="whatsapp")
+        return DemoScenarioResult(
+            kind=DemoScenarioKind.BILL_WHATSAPP,
+            message=f"Enviaste por WhatsApp la boleta de {bill.company}. "
             "Kalendium la está leyendo.",
             link=CALENDAR_LINK,
         )

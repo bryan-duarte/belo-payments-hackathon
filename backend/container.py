@@ -79,6 +79,7 @@ from modules.demo_mode import (
     DemoMailbox,
     DemoModeDependencies,
     DemoModeService,
+    demo_file,
 )
 from modules.events import EventBusService
 from modules.financial_memory import (
@@ -329,6 +330,8 @@ async def build_clients(
             settings.kapso,
             settings.onboarding.max_pdf_bytes,
             console_url=settings.belo.console_url,
+            is_demo_user=auth.is_demo,
+            demo_document=demo_file,
         )
     )
     onboarding = OnboardingClient(
@@ -355,6 +358,8 @@ async def build_clients(
             settings.kapso,
             settings.onboarding.max_pdf_bytes,
             console_url=settings.belo.console_url,
+            is_demo_user=auth.is_demo,
+            demo_document=demo_file,
         )
     )
     bill_intake = BillIntakeClient(
@@ -388,6 +393,7 @@ async def build_clients(
                 gmail=gmail,
                 auth=auth,
                 belo_connection=belo_connection,
+                whatsapp=whatsapp,
             )
         )
     )

@@ -29,6 +29,7 @@ from modules.demo_access.errors import DemoModeDisabledError, OpenSignupDisabled
 from modules.demo_mode.errors import (
     DemoGmailMissingError,
     DemoModeError,
+    DemoWhatsAppMissingError,
     NotADemoAccountError,
 )
 from modules.financial_memory.errors import MemoryGenerationError
@@ -81,6 +82,10 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     DemoGmailMissingError: (
         status.HTTP_409_CONFLICT,
         "primero conecta el Gmail de demostración en la bienvenida",
+    ),
+    DemoWhatsAppMissingError: (
+        status.HTTP_409_CONFLICT,
+        "primero conecta tu WhatsApp en Ajustes, WhatsApp",
     ),
     DemoModeError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "esa simulación no existe"),
     OperationNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos la operación"),

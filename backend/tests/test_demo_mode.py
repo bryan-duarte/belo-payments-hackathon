@@ -14,10 +14,12 @@ from clients.auth import AuthClient
 from clients.belo_connection import BeloConnectionClient
 from clients.bill_intake import BillIntakeClient
 from clients.gmail import GmailClient
+from clients.whatsapp import WhatsAppClient
 from contracts.belo import BeloConnectionStatus
 from contracts.bill_intake import InboundMessage, MessageSource
 from contracts.demo import DemoScenarioKind, DemoScenarioRequest
 from contracts.gmail import GmailConnectionStatus
+from contracts.whatsapp import WhatsAppLinkStatus
 from core.config import ComposioSettings, JwtSettings
 from core.db import Pools
 from modules.auth import AuthService, UsersRepository
@@ -29,8 +31,10 @@ from modules.demo_mode import (
     DemoMailbox,
     DemoModeDependencies,
     DemoModeService,
+    DemoWhatsAppMissingError,
     NotADemoAccountError,
 )
+from modules.demo_mode.mailbox import demo_file
 from modules.demo_mode.persona import (
     BCI_PDF_PASSWORD,
     DEMO_EMAIL,
@@ -43,9 +47,12 @@ from modules.demo_mode.persona import (
 from modules.mail_gateway import GmailConnectionsRepository, GmailService
 from modules.statements import banks
 from modules.statements.discovery import gmail_queries, merged, window_start
+from modules.whatsapp_gateway import WhatsAppGatewayService, WhatsAppPhonesRepository
 from scripts.seed_demo_bank import seed_bank_for
 from tests.fake_gmail_provider import REDIRECT_URL, FakeGmailProvider
 from tests.test_belo_connection import _service as belo_service
+from tests.test_whatsapp_activation import FakeKapsoSandbox, _fresh_phone
+from tests.test_whatsapp_activation import _service as kapso_service
 
 JWT = JwtSettings(secret=SecretStr("test-secret-that-is-long-enough-for-hs256"))
 CONSOLE_URL = "http://localhost:3000"
@@ -114,7 +121,9 @@ async def test_demo_login_opens_a_fresh_demo_account(pools: Pools) -> None:
 
 async def test_demo_login_is_refused_when_the_mode_is_off(pools: Pools) -> None:
     auth = _auth(pools)
-    service = DemoAccessService(False, auth, partial(seed_bank_for, sessionmaker=pools.product.sessionmaker))
+    service = DemoAccessService(
+        False, auth, partial(seed_bank_for, sessionmaker=pools.product.sessionmaker)
+    )
     with pytest.raises(DemoModeDisabledError):
         await service.enter_demo()
 
@@ -192,7 +201,10 @@ class RecordingBillIntake:
 
 
 def _demo_service(
-    auth: AuthClient, gmail: GmailClient, intake: RecordingBillIntake
+    auth: AuthClient,
+    gmail: GmailClient,
+    intake: RecordingBillIntake,
+    whatsapp: WhatsAppClient | None = None,
 ) -> DemoModeService:
     return DemoModeService(
         DemoModeDependencies(
@@ -201,6 +213,7 @@ def _demo_service(
             gmail=gmail,
             auth=auth,
             belo_connection=BeloConnectionClient(None),  # type: ignore[arg-type]
+            whatsapp=whatsapp or WhatsAppClient(None),  # type: ignore[arg-type]
         )
     )
 
@@ -241,3 +254,55 @@ async def test_bill_by_gmail_reaches_the_real_intake_with_a_readable_pdf(pools: 
     assert first.external_id != second.external_id
     pdf = await gmail.download_attachment(owner_id, first.external_id, first.attachments[0])
     assert "VTR" in PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+
+
+def _whatsapp(pools: Pools, auth: AuthClient, kapso: FakeKapsoSandbox) -> WhatsAppClient:
+    base = kapso_service(pools, kapso)
+    return WhatsAppClient(
+        WhatsAppGatewayService(
+            WhatsAppPhonesRepository(pools.product.sessionmaker),
+            base._settings,
+            1_000_000,
+            transport=base._transport,
+            is_demo_user=auth.is_demo,
+            demo_document=demo_file,
+        )
+    )
+
+
+async def test_demo_whatsapp_activates_without_kapso_and_receives_a_bill(pools: Pools) -> None:
+    auth = _auth(pools)
+    kapso = FakeKapsoSandbox()
+    whatsapp = _whatsapp(pools, auth, kapso)
+    gmail = _gmail(pools, auth, FakeGmailProvider())
+    intake = RecordingBillIntake()
+    service = _demo_service(auth, gmail, intake, whatsapp)
+    owner_id = (await auth.create_demo_user()).user_id
+
+    with pytest.raises(DemoWhatsAppMissingError):
+        await service.run(owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_WHATSAPP))
+
+    state = await whatsapp.register(owner_id, _fresh_phone())
+    assert state.status is WhatsAppLinkStatus.ACTIVE
+    assert kapso.created == []
+
+    await service.run(
+        owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_WHATSAPP, bill_key="aguas")
+    )
+    (message,) = intake.received
+    assert message.source is MessageSource.WHATSAPP
+    assert message.whatsapp_document is not None
+    pdf = await whatsapp.download_document(message.whatsapp_document)
+    assert "Aguas Andinas" in PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+
+
+async def test_real_whatsapp_users_still_get_a_kapso_code(pools: Pools) -> None:
+    auth = _auth(pools)
+    kapso = FakeKapsoSandbox()
+    whatsapp = _whatsapp(pools, auth, kapso)
+    user = await auth.ensure_user_with_password(f"real-{uuid4().hex[:6]}@example.com", "secret")
+
+    state = await whatsapp.register(user.user_id, _fresh_phone())
+
+    assert state.status is WhatsAppLinkStatus.PENDING
+    assert len(kapso.created) == 1

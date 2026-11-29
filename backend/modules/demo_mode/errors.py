@@ -8,3 +8,7 @@ class NotADemoAccountError(DemoModeError):
 
 class DemoGmailMissingError(DemoModeError):
     """A bill by Gmail needs the simulated Gmail connected first."""
+
+
+class DemoWhatsAppMissingError(DemoModeError):
+    """A bill by WhatsApp needs the demo WhatsApp connected first."""
