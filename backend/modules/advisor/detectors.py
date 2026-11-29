@@ -23,10 +23,25 @@ from contracts.advisor import (
 from contracts.belo import BeloTransaction, TransactionDirection
 from contracts.cards import CardView
 from contracts.money import Currency, Money
+from core.category_labels import category_label
 from core.money_format import format_money
 
 UNKNOWN_CATEGORY = "unknown"
 SUBSCRIPTIONS_CATEGORY = "subscriptions"
+SPANISH_MONTHS = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
 
 
 @dataclass(frozen=True)
@@ -178,18 +193,18 @@ def _duplicate_draft(earlier: BeloTransaction, later: BeloTransaction) -> Sugges
         kind=SuggestionKind.DUPLICATE_CHARGE,
         severity=SuggestionSeverity.WARNING,
         fingerprint=f"duplicate_charge:{later.transaction_id}",
-        title=f"{later.counterparty} charged you twice",
+        title=f"{later.counterparty} te cobró dos veces",
         insight=(
-            f"{later.counterparty} charged {amount} twice on {day}, {gap} apart. "
-            "One of them is probably a duplicate you can ask them to refund."
+            f"{later.counterparty} te cobró {amount} dos veces el {day}, con {gap} de diferencia. "
+            "Probablemente uno de los cobros está duplicado y puedes pedir que te lo devuelvan."
         ),
         action=SuggestionAction(
             kind=SuggestionActionKind.AGENT_RUN,
-            label=f"Ask {later.counterparty} for a refund",
+            label=f"Pedir a {later.counterparty} un reembolso",
             instruction=(
-                f"Draft a refund request to {later.counterparty} for the duplicate charge of "
-                f"{amount} on {day}, transaction {later.transaction_id}. "
-                f"Reason: charged twice, {gap} apart."
+                f"Redacta una solicitud de reembolso a {later.counterparty} por el cobro duplicado "
+                f"de {amount} del {day}, movimiento {later.transaction_id}. "
+                f"Motivo: cobro doble, con {gap} de diferencia."
             ),
         ),
         evidence=[earlier.transaction_id, later.transaction_id],
@@ -201,21 +216,21 @@ def _unknown_merchant_draft(
 ) -> SuggestionDraft:
     amount = format_money(debit.amount)
     reason = (
-        f"about {(debit.amount.amount / typical).quantize(Decimal(1))}x your typical "
-        f"{debit.amount.currency.value} payment"
+        f"cerca de {(debit.amount.amount / typical).quantize(Decimal(1))} veces tu pago "
+        f"habitual en {debit.amount.currency.value}"
         if typical
-        else "a merchant you have never paid before"
+        else "un comercio al que nunca le habías pagado"
     )
-    action = _freeze_action(context, debit, "I recognize it")
+    action = _freeze_action(context, debit, "Lo reconozco")
     return SuggestionDraft(
         kind=SuggestionKind.UNKNOWN_MERCHANT,
         severity=SuggestionSeverity.HIGH,
         fingerprint=f"unknown_merchant:{debit.transaction_id}",
-        title=f"Unrecognized charge of {amount}",
+        title=f"Cobro no reconocido de {amount}",
         insight=(
-            f"{debit.counterparty} charged {amount} on {_day(debit.executed_at)}. It is the first "
-            f"time you pay them, and it is {reason}. If you don't recognize it, freeze the card "
-            "now and dispute it."
+            f"{debit.counterparty} te cobró {amount} el {_day(debit.executed_at)}. Es la primera "
+            f"vez que le pagas, y es {reason}. Si no lo reconoces, congela la tarjeta ahora y "
+            "desconoce el cobro."
         ),
         action=action,
         evidence=[debit.transaction_id],
@@ -226,7 +241,7 @@ def _upcoming_bill_draft(context: ScanContext, charge: RecurringCharge) -> Sugge
     amount = format_money(charge.amount)
     due = _day(charge.next_due)
     days_left = max((charge.next_due - context.now).days, 0)
-    when = "tomorrow" if days_left <= 1 else f"in about {days_left} days"
+    when = "mañana" if days_left <= 1 else f"en unos {days_left} días"
     available = context.available(charge.account_id)
     fingerprint = (
         f"upcoming_bill:{charge.counterparty}:{charge.amount.currency.value}:"
@@ -241,31 +256,31 @@ def _upcoming_bill_draft(context: ScanContext, charge: RecurringCharge) -> Sugge
             kind=SuggestionKind.UPCOMING_BILL,
             severity=SuggestionSeverity.HIGH,
             fingerprint=fingerprint,
-            title=f"Not enough for {charge.counterparty} ({amount})",
+            title=f"No te alcanza para {charge.counterparty} ({amount})",
             insight=(
-                f"You usually pay {charge.counterparty} {amount} every month. The next one is "
-                f"due {when} ({due}), but your {charge.account_id} account has "
-                f"{format_money(available)}. You are {format_money(shortfall)} short."
+                f"Sueles pagarle {amount} a {charge.counterparty} cada mes. El próximo pago vence "
+                f"{when} ({due}), pero tu cuenta {charge.account_id} tiene "
+                f"{format_money(available)}. Te faltan {format_money(shortfall)}."
             ),
-            action=_acknowledge("I'll top up"),
+            action=_acknowledge("Voy a cargar saldo"),
             evidence=evidence,
         )
     return SuggestionDraft(
         kind=SuggestionKind.UPCOMING_BILL,
         severity=SuggestionSeverity.INFO,
         fingerprint=fingerprint,
-        title=f"{charge.counterparty} ({amount}) is due {when}",
+        title=f"{charge.counterparty} ({amount}) vence {when}",
         insight=(
-            f"You paid {charge.counterparty} {amount} every month for the last "
-            f"{len(charge.occurrences)} months. The next one is due around {due}. "
-            "I can pay it now, within your rules."
+            f"Le pagaste {amount} a {charge.counterparty} cada mes durante los últimos "
+            f"{len(charge.occurrences)} meses. El próximo pago vence cerca del {due}. "
+            "Puedo pagarlo ahora, dentro de tus reglas."
         ),
         action=SuggestionAction(
             kind=SuggestionActionKind.AGENT_RUN,
-            label=f"Pay {amount} now",
+            label=f"Pagar {amount} ahora",
             instruction=(
-                f"Pay {amount} to {charge.counterparty} from account {charge.account_id}. "
-                f"Reason: monthly {charge.category or 'bill'} due {due}."
+                f"Paga {amount} a {charge.counterparty} desde la cuenta {charge.account_id}. "
+                f"Motivo: {_bill_label(charge)} mensual que vence el {due}."
             ),
         ),
         evidence=evidence,
@@ -284,9 +299,9 @@ def _subscriptions_draft(
         kind=SuggestionKind.SUBSCRIPTIONS_REVIEW,
         severity=SuggestionSeverity.INFO,
         fingerprint=f"subscriptions_review:{currency.value}:{context.now:%Y-%m}",
-        title=f"{len(charges)} subscriptions cost you {format_money(total)} a month",
-        insight=f"Your recurring subscriptions are {names}. Cancel the ones you no longer use.",
-        action=_acknowledge("Reviewed"),
+        title=f"{len(charges)} suscripciones te cuestan {format_money(total)} al mes",
+        insight=f"Tus suscripciones recurrentes son {names}. Cancela las que ya no uses.",
+        action=_acknowledge("Revisado"),
         evidence=[c.occurrences[-1].transaction_id for c in charges],
     )
 
@@ -306,7 +321,7 @@ def _freeze_action(
         return _acknowledge(fallback_label)
     return SuggestionAction(
         kind=SuggestionActionKind.FREEZE_CARD,
-        label=f"Freeze {card.label} •{card.last4}",
+        label=f"Congelar {card.label} •{card.last4}",
         card_id=card.card_id,
     )
 
@@ -348,10 +363,14 @@ def _acknowledge(label: str) -> SuggestionAction:
     return SuggestionAction(kind=SuggestionActionKind.ACKNOWLEDGE, label=label)
 
 
+def _bill_label(charge: RecurringCharge) -> str:
+    return category_label(charge.category) if charge.category else "cuenta"
+
+
 def _day(moment: datetime) -> str:
-    return moment.strftime("%b %-d")
+    return f"{moment.day} de {SPANISH_MONTHS[moment.month - 1]}"
 
 
 def _minutes(gap: timedelta) -> str:
     minutes = max(int(gap.total_seconds() // 60), 1)
-    return f"{minutes} minute{'s' if minutes != 1 else ''}"
+    return f"{minutes} minuto{'s' if minutes != 1 else ''}"

@@ -141,7 +141,7 @@ class CalendarService:
             owner_id,
             CalendarItemDraft(
                 kind=CalendarItemKind.BILL,
-                title=f"Pay {draft.payee}",
+                title=f"Pagar {draft.payee}",
                 payee=draft.payee,
                 amount=draft.amount,
                 due_date=draft.due_date,

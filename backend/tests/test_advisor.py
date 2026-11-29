@@ -106,28 +106,28 @@ async def test_scan_raises_the_seeded_findings(pools: Pools, owner_id: UUID) -> 
     [duplicate] = by_kind[SuggestionKind.DUPLICATE_CHARGE]
     assert "Netflix" in duplicate.title
     assert duplicate.action.kind is SuggestionActionKind.AGENT_RUN
-    assert duplicate.action.label == "Ask Netflix for a refund"
+    assert duplicate.action.label == "Pedir a Netflix un reembolso"
     assert duplicate.action.card_id is None
     assert duplicate.evidence[1] in (duplicate.action.instruction or "")
-    assert "Draft a refund request to Netflix" in (duplicate.action.instruction or "")
+    assert "Redacta una solicitud de reembolso a Netflix" in (duplicate.action.instruction or "")
     assert len(duplicate.evidence) == 2
 
     [unknown] = by_kind[SuggestionKind.UNKNOWN_MERCHANT]
-    assert "189.00 USD" in unknown.title
+    assert "189,00 USD" in unknown.title
     assert unknown.severity is SuggestionSeverity.HIGH
     assert unknown.action.card_id == "card-1"
 
     bills = {s.title: s for s in by_kind[SuggestionKind.UPCOMING_BILL]}
     rent = next(s for title, s in bills.items() if "Arriendo depto Providencia" in title)
     assert rent.action.kind is SuggestionActionKind.AGENT_RUN
-    assert "Pay 680,000.00 CLP to Arriendo depto Providencia" in (rent.action.instruction or "")
+    assert "Paga 680.000 CLP a Arriendo depto Providencia" in (rent.action.instruction or "")
     assert not any("Smart Fit" in title for title in bills)
     utility = next(s for title, s in bills.items() if "Enel" in title)
     assert utility.action.kind is SuggestionActionKind.AGENT_RUN
-    assert "Pay 38,500.00 CLP to Enel from account clp-main" in (utility.action.instruction or "")
+    assert "Paga 38.500 CLP a Enel desde la cuenta clp-main" in (utility.action.instruction or "")
 
     [subscriptions] = by_kind[SuggestionKind.SUBSCRIPTIONS_REVIEW]
-    assert subscriptions.title.startswith("3 subscriptions cost you 30.97 USD")
+    assert subscriptions.title.startswith("3 suscripciones te cuestan 30,97 USD")
 
     assert all(s.status is SuggestionStatus.OPEN for s in result.created)
     assert all(s.trigger is ScanTrigger.MANUAL for s in result.created)
@@ -303,7 +303,7 @@ def test_a_bill_larger_than_the_balance_asks_for_a_top_up() -> None:
 
     assert bill.severity is SuggestionSeverity.HIGH
     assert bill.action.kind is SuggestionActionKind.ACKNOWLEDGE
-    assert "You are 400.00 USD short" in bill.insight
+    assert "Te faltan 400,00 USD" in bill.insight
 
 
 async def test_open_suggestions_feed_the_inbox(pools: Pools, owner_id: UUID) -> None:

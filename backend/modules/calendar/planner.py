@@ -76,7 +76,7 @@ def _subscription(subscription: SubscriptionView) -> CalendarItemDraft:
     """Information only: a subscription never gets a pay action."""
     return CalendarItemDraft(
         kind=CalendarItemKind.SUBSCRIPTION,
-        title=f"{subscription.display} charge",
+        title=f"Cargo de {subscription.display}",
         subject_key=subscription.subject_key,
         payee=subscription.display,
         amount=subscription.amount,
@@ -99,7 +99,7 @@ def _subscription_research(
     check = first_subscription_check(subscription.expected_next, settings.today)
     return CalendarItemDraft(
         kind=CalendarItemKind.RESEARCH,
-        title=f"Look for a cheaper {subscription.display} plan",
+        title=f"Buscar un plan más barato de {subscription.display}",
         subject_key=subscription.subject_key,
         next_run_at=run_time(check, settings.timezone),
         frequency_days=CADENCE_DAYS[subscription.cadence],
@@ -114,7 +114,7 @@ def _merchant_research(
 ) -> CalendarItemDraft:
     return CalendarItemDraft(
         kind=CalendarItemKind.RESEARCH,
-        title=f"Find promos for {merchant.display}",
+        title=f"Promos para {merchant.display}",
         subject_key=merchant.subject_key,
         next_run_at=run_time(settings.today, settings.timezone),
         frequency_days=research_frequency_days(merchant.median_gap_days, None),
@@ -145,10 +145,10 @@ def _card_statement(
     due = statement.due_date or settings.today
     planned = planned_pay_date(due, settings.today, salary_day, settings.pay_buffer_days)
     bank = banks.get(statement.bank_slug, statement.bank_slug.upper())
-    card = f" ending {statement.card_last4}" if statement.card_last4 else ""
+    card = f" terminada en {statement.card_last4}" if statement.card_last4 else ""
     return CalendarItemDraft(
         kind=CalendarItemKind.CARD_STATEMENT,
-        title=f"Pay the {bank} card{card}",
+        title=f"Pagar la tarjeta {bank}{card}",
         payee=bank,
         amount=statement.total_due,
         due_date=due,
