@@ -7,10 +7,13 @@ import {
 
 const RATIO_STEP = "0.05";
 const RISK_SIGNALS: { label: string; weight: string }[] = [
-  { label: "New counterparty", weight: "0.35" },
-  { label: "3x your 30-day average (2x adds 0.15)", weight: "0.30" },
-  { label: "3 or more payments in 24 hours", weight: "0.20" },
-  { label: "Between midnight and 6 AM", weight: "0.15" },
+  { label: "Contraparte nueva", weight: "0,35" },
+  {
+    label: "3 veces tu promedio de 30 días (2 veces suma 0,15)",
+    weight: "0,30",
+  },
+  { label: "3 o más pagos en 24 horas", weight: "0,20" },
+  { label: "Entre medianoche y las 6 AM", weight: "0,15" },
 ];
 
 function asPercent(ratio: string): string {
@@ -70,20 +73,20 @@ export function RiskTable({
 }) {
   return (
     <RulesSection
-      title="When to ask you first"
-      description="Each signal below adds to the risk score of a payment."
+      title="Cuándo preguntarte antes"
+      description="Cada señal de abajo suma al puntaje de riesgo de un pago."
     >
       <div className="flex flex-col">
         <RatioSlider
           id="review-threshold"
-          label="Ask me when the risk score reaches"
+          label="Pregúntame cuando el puntaje de riesgo llegue a"
           value={reviewThreshold}
-          shownValue={Number(reviewThreshold).toFixed(2)}
+          shownValue={Number(reviewThreshold).toFixed(2).replace(".", ",")}
           onChange={onReviewThresholdChange}
         />
         <RatioSlider
           id="min-confidence"
-          label="Ask me when the agent is less sure than"
+          label="Pregúntame cuando la confianza del agente sea menor a"
           value={minConfidence}
           shownValue={asPercent(minConfidence)}
           onChange={onMinConfidenceChange}
@@ -92,10 +95,10 @@ export function RiskTable({
           <thead>
             <tr>
               <th scope="col" className={HEAD_CELL_CLASS}>
-                Signal
+                Señal
               </th>
               <th scope="col" className={`${HEAD_CELL_CLASS} text-right`}>
-                Adds to risk
+                Suma al riesgo
               </th>
             </tr>
           </thead>

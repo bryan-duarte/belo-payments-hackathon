@@ -48,11 +48,11 @@ function Legend() {
     <ul className="flex gap-4 pt-1 text-[13px] text-slate">
       <li className="flex items-center gap-1.5">
         <i aria-hidden className="size-1.5 rounded-full bg-violet" />
-        Needs you
+        Te necesita
       </li>
       <li className="flex items-center gap-1.5">
         <i aria-hidden className="size-1.5 rounded-full bg-graphite" />
-        Planned
+        Planificado
       </li>
     </ul>
   );
@@ -89,7 +89,7 @@ export function CalendarScreen() {
         setLoadError(null);
       })
       .catch(() => {
-        if (!isCancelled) setLoadError("The calendar could not be loaded.");
+        if (!isCancelled) setLoadError("No pudimos cargar el calendario.");
       });
     return () => {
       isCancelled = true;
@@ -128,8 +128,8 @@ export function CalendarScreen() {
   const agendaTitle = focusDay
     ? dayLabel(focusDay)
     : agendaFrom === todayKey
-      ? "From today"
-      : "This month";
+      ? "Desde hoy"
+      : "Este mes";
   const isLoading = calendarWindow === null && loadError === null;
   const showDay = (day: string) => {
     setFocusDay(day);
@@ -139,10 +139,10 @@ export function CalendarScreen() {
   return (
     <div className="grid min-h-screen lg:grid-cols-[320px_minmax(0,1fr)]">
       <aside
-        aria-label="Month"
+        aria-label="Mes"
         className="flex flex-col gap-6 border-mist border-b px-4 py-8 md:px-8 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-10"
       >
-        <h1 className={PAGE_HEADING_CLASS}>Calendar</h1>
+        <h1 className={PAGE_HEADING_CLASS}>Calendario</h1>
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <p
@@ -154,7 +154,7 @@ export function CalendarScreen() {
             <div className="-mr-2 flex items-center">
               <button
                 type="button"
-                aria-label="Previous month"
+                aria-label="Mes anterior"
                 onClick={() => moveMonth(-1)}
                 className={ICON_BUTTON_CLASS}
               >
@@ -165,11 +165,11 @@ export function CalendarScreen() {
                 onClick={goToday}
                 className="inline-flex min-h-9 items-center rounded-full px-3 font-medium text-inkstone text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
               >
-                Today
+                Hoy
               </button>
               <button
                 type="button"
-                aria-label="Next month"
+                aria-label="Mes siguiente"
                 onClick={() => moveMonth(1)}
                 className={ICON_BUTTON_CLASS}
               >
@@ -209,7 +209,7 @@ export function CalendarScreen() {
                 onClick={() => setRefreshKey((key) => key + 1)}
                 className={GHOST_BUTTON_CLASS}
               >
-                Retry
+                Reintentar
               </button>
             </div>
           )}
@@ -222,7 +222,7 @@ export function CalendarScreen() {
             />
           ) : (
             <Agenda
-              eyebrow={focusDay ? "Day" : monthLabel(year, monthIndex)}
+              eyebrow={focusDay ? "Día" : monthLabel(year, monthIndex)}
               title={agendaTitle}
               entries={agendaEntries}
               selectedItemId={selectedItemId}

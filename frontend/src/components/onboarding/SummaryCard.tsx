@@ -25,6 +25,33 @@ const CADENCE_LABELS: Record<string, string> = {
   annual: "anual",
 };
 
+// Mirrors SPEND_CATEGORIES in backend/contracts/financial_memory.py.
+const CATEGORY_LABELS: Record<string, string> = {
+  groceries: "supermercado",
+  fast_food: "comida rápida",
+  restaurants: "restaurantes",
+  coffee: "café",
+  delivery: "delivery",
+  health: "salud",
+  pharmacy: "farmacia",
+  fitness: "deporte",
+  transport: "transporte",
+  fuel: "combustible",
+  streaming: "streaming",
+  telecom: "telefonía e internet",
+  utilities: "servicios básicos",
+  housing: "vivienda",
+  education: "educación",
+  shopping: "compras",
+  electronics: "tecnología",
+  travel: "viajes",
+  entertainment: "entretención",
+  insurance: "seguros",
+  financial: "servicios financieros",
+  pets: "mascotas",
+  other: "otros",
+};
+
 type Row = Record<string, unknown>;
 
 function rows(value: unknown): Row[] {
@@ -61,7 +88,8 @@ function profileFacts(data: Row): string[] {
     );
   }
   for (const merchant of rows(data.top_merchants)) {
-    const category = text(merchant, "category");
+    const rawCategory = text(merchant, "category");
+    const category = CATEGORY_LABELS[rawCategory] ?? rawCategory;
     facts.push(
       `Gastas seguido en ${text(merchant, "name")}${category ? ` (${category})` : ""}`,
     );

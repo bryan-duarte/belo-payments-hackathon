@@ -23,34 +23,34 @@ type NavItem = {
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "Today",
+    label: "Hoy",
     items: [
-      { href: "/calendar", label: "Calendar", icon: "calendar" },
-      { href: "/inbox", label: "Inbox", icon: "inbox", badge: "inbox" },
+      { href: "/calendar", label: "Calendario", icon: "calendar" },
+      { href: "/inbox", label: "Bandeja", icon: "inbox", badge: "inbox" },
       {
         href: "/approvals",
-        label: "Approvals",
+        label: "Aprobaciones",
         icon: "approvals",
         badge: "approvals",
       },
     ],
   },
   {
-    label: "Agents",
-    items: [{ href: "/history", label: "History", icon: "history" }],
+    label: "Agentes",
+    items: [{ href: "/history", label: "Historial", icon: "history" }],
   },
   {
     label: "Control",
     items: [
-      { href: "/rules", label: "Rules", icon: "rules" },
-      { href: "/memories", label: "Memory", icon: "memory" },
+      { href: "/rules", label: "Reglas", icon: "rules" },
+      { href: "/memories", label: "Memoria", icon: "memory" },
     ],
   },
   {
-    label: "Settings",
+    label: "Ajustes",
     items: [
       { href: "/webhooks", label: "Webhooks", icon: "webhooks" },
-      { href: "/belo", label: "Belo account", icon: "belo" },
+      { href: "/belo", label: "Cuenta Belo", icon: "belo" },
     ],
   },
 ];
@@ -99,7 +99,7 @@ function NavLinks({
 }) {
   return (
     <nav
-      aria-label="Console"
+      aria-label="Consola"
       className="relative -mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:gap-5 md:overflow-visible md:px-0"
     >
       {NAV_GROUPS.map((group) => (
@@ -117,10 +117,7 @@ function NavLinks({
                 <NavIcon name={item.icon} />
                 {item.label}
                 {item.badge ? (
-                  <CountBadge
-                    count={badges[item.badge]}
-                    label="waiting for you"
-                  />
+                  <CountBadge count={badges[item.badge]} label="esperándote" />
                 ) : null}
               </Link>
             );
@@ -153,20 +150,24 @@ function BeloCard({
   if (connection.status !== "connected") {
     const label =
       connection.status === "needs_reconnect"
-        ? "Belo needs a reconnect"
-        : "Belo is not connected";
+        ? "Belo necesita reconectarse"
+        : "Belo no está conectado";
     return (
       <Link
         href="/belo"
         className="flex flex-col gap-1 rounded-xl bg-cloud p-3 text-sm transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-violet"
       >
         <span className="font-medium">{label}</span>
-        <span className="text-slate text-xs">Connect it to pay bills</span>
+        <span className="text-slate text-xs">
+          Conéctalo para pagar tus cuentas
+        </span>
       </Link>
     );
   }
-  const usd = balances?.find((balance) => balance.currency === "USD");
-  const others = (balances ?? []).filter((balance) => balance !== usd);
+  const main =
+    balances?.find((balance) => balance.currency === "CLP") ??
+    balances?.find((balance) => balance.currency === "USD");
+  const others = (balances ?? []).filter((balance) => balance !== main);
   return (
     <Link
       href="/belo"
@@ -174,13 +175,13 @@ function BeloCard({
     >
       <span className="flex items-center gap-1.5 text-slate text-xs">
         <span aria-hidden className="size-1.5 rounded-full bg-inkstone" />
-        Belo connected
+        Belo conectado
       </span>
-      {usd ? (
+      {main ? (
         <span className="flex flex-col">
-          <span className="text-slate text-xs">USD available</span>
+          <span className="text-slate text-xs">{main.currency} disponible</span>
           <span className="font-bold text-xl tabular-nums">
-            {formatAmount(usd.available)}
+            {formatAmount(main.available, main.currency)}
           </span>
         </span>
       ) : null}
@@ -190,7 +191,7 @@ function BeloCard({
             <div key={balance.account_id} className="flex justify-between">
               <dt className="text-slate">{balance.currency}</dt>
               <dd className="tabular-nums">
-                {formatAmount(balance.available)}
+                {formatAmount(balance.available, balance.currency)}
               </dd>
             </div>
           ))}
@@ -228,7 +229,7 @@ function UserRow({ user }: { user: CurrentUser | null }) {
           onClick={signOut}
           className="w-fit text-left text-slate text-xs transition-colors hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet"
         >
-          Sign out
+          Cerrar sesión
         </button>
       </span>
     </div>
@@ -329,7 +330,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             onClick={signOut}
             className="inline-flex min-h-10 items-center rounded-full px-3 text-slate text-sm transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet md:hidden"
           >
-            Sign out
+            Cerrar sesión
           </button>
         </div>
         <Suspense fallback={<NavLinks pathname={null} badges={badges} />}>

@@ -13,9 +13,9 @@ import { formatMoney, formatTimestamp } from "@/lib/format";
 export type OrderCheck = { id: string; result: string; reason: string };
 
 const CHECK_LABELS: Record<string, string> = {
-  pass: "Pass",
-  warn: "Look first",
-  fail: "Fail",
+  pass: "Cumple",
+  warn: "Revisar",
+  fail: "No cumple",
 };
 
 const CHECK_TONES: Record<string, string> = {
@@ -66,31 +66,31 @@ export function BeloOrderCard({
       setPaid(true);
       onPaid?.();
     } catch {
-      setError("Could not save it. Try again.");
+      setError("No pudimos guardarlo. Inténtalo de nuevo.");
     } finally {
       setBusy(false);
     }
   }
 
   const facts = [
-    ["Pay by", dayLabel(order.pay_by)],
-    ["Reference", order.reference ?? "None"],
-    ["Prepared", formatTimestamp(order.prepared_at)],
+    ["Pagar antes del", dayLabel(order.pay_by)],
+    ["Referencia", order.reference ?? "Sin referencia"],
+    ["Preparada", formatTimestamp(order.prepared_at)],
   ];
 
   return (
     <article className={`${CARD_CLASS} flex flex-col gap-4`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <span className="eyebrow">Belo order</span>
+          <span className="eyebrow">Orden en Belo</span>
           <p className="font-display font-semibold text-inkstone text-lg tabular-nums leading-snug">
-            {formatMoney(order.amount)} to {order.payee}
+            {formatMoney(order.amount)} a {order.payee}
           </p>
         </div>
         <span
           className={`inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 font-medium text-xs ${paid ? "bg-inkstone text-porcelain" : "border border-graphite text-graphite"}`}
         >
-          {paid ? "Paid" : "Ready to pay"}
+          {paid ? "Pagada" : "Lista para pagar"}
         </span>
       </header>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -119,7 +119,7 @@ export function BeloOrderCard({
               rel="noopener noreferrer"
               className={PRIMARY_BUTTON_CLASS}
             >
-              Open Belo
+              Abrir Belo
             </a>
             <button
               type="button"
@@ -127,12 +127,12 @@ export function BeloOrderCard({
               disabled={busy}
               className={GHOST_BUTTON_CLASS}
             >
-              {busy ? "Saving..." : "Mark as paid"}
+              {busy ? "Guardando..." : "Marcar como pagada"}
             </button>
           </div>
           <p className="text-slate text-xs">
-            You pay in Belo. &quot;Mark as paid&quot; only tells the agent that
-            you paid. This app moves no money.
+            Tú pagas en Belo. &quot;Marcar como pagada&quot; solo le avisa al
+            agente que ya pagaste. Esta app no mueve dinero.
           </p>
         </div>
       )}

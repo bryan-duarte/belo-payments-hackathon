@@ -85,20 +85,20 @@ export function MemoryRow({
     run(async () => {
       onSaved(await api.updateMemory(memory.id, cleanDraft(editDraft)));
       setEditDraft(null);
-    }, "Could not save this memory.");
+    }, "No pudimos guardar este recuerdo.");
   }
 
   function toggleActive() {
     run(async () => {
       onSaved(await api.updateMemory(memory.id, { active: !memory.active }));
-    }, "Could not change this memory.");
+    }, "No pudimos cambiar este recuerdo.");
   }
 
   function deleteMemory() {
     run(async () => {
       await api.deleteMemory(memory.id);
       onDeleted(memory.id);
-    }, "Could not delete this memory.");
+    }, "No pudimos borrar este recuerdo.");
   }
 
   const toggle = (
@@ -107,7 +107,7 @@ export function MemoryRow({
         checked={memory.active}
         onChange={toggleActive}
         disabled={isBusy}
-        label={`In use: ${memory.text.slice(0, 48)}`}
+        label={`En uso: ${memory.text.slice(0, 48)}`}
       />
     </td>
   );
@@ -138,14 +138,14 @@ export function MemoryRow({
                   }}
                   className={GHOST_BUTTON_CLASS}
                 >
-                  Cancel
+                  Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isBusy}
                   className={PRIMARY_BUTTON_CLASS}
                 >
-                  {isBusy ? "Saving..." : "Save"}
+                  {isBusy ? "Guardando..." : "Guardar"}
                 </button>
               </div>
             </div>
@@ -165,7 +165,7 @@ export function MemoryRow({
           {memory.text}
         </p>
         {!memory.active && (
-          <span className="text-[13px] text-slate">Turned off</span>
+          <span className="text-[13px] text-slate">Desactivado</span>
         )}
         {error && (
           <p role="alert" className={`${ERROR_CLASS} mt-2`}>
@@ -177,7 +177,7 @@ export function MemoryRow({
         {KIND_LABELS[memory.kind]}
       </td>
       <td className={`${MEMORY_CELL_CLASS} ${dim}`}>
-        {memory.counterparty ?? <span className="text-smoke">Any</span>}
+        {memory.counterparty ?? <span className="text-smoke">Cualquiera</span>}
       </td>
       <td className={`${MEMORY_CELL_CLASS} ${dim}`}>
         <SourceLabel source={memory.source} />
@@ -198,7 +198,7 @@ export function MemoryRow({
                 onClick={() => setIsConfirmingDelete(false)}
                 className={LINK_BUTTON_CLASS}
               >
-                Keep it
+                Conservarlo
               </button>
               <button
                 type="button"
@@ -206,7 +206,7 @@ export function MemoryRow({
                 onClick={deleteMemory}
                 className={`${LINK_BUTTON_CLASS} font-medium text-inkstone`}
               >
-                Yes, delete
+                Sí, borrar
               </button>
             </>
           ) : (
@@ -222,14 +222,14 @@ export function MemoryRow({
                 }
                 className={LINK_BUTTON_CLASS}
               >
-                Edit
+                Editar
               </button>
               <button
                 type="button"
                 onClick={() => setIsConfirmingDelete(true)}
                 className={LINK_BUTTON_CLASS}
               >
-                Delete
+                Borrar
               </button>
             </>
           )}

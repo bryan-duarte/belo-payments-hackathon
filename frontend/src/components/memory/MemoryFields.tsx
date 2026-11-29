@@ -16,19 +16,19 @@ export function MemoryFields({
   return (
     <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_9.5rem_10rem]">
       <label htmlFor={`${idPrefix}-text`} className="min-w-0">
-        <span className="sr-only">What should the agent remember?</span>
+        <span className="sr-only">¿Qué debería recordar el agente?</span>
         <textarea
           id={`${idPrefix}-text`}
           rows={1}
           maxLength={TEXT_MAX_CHARS}
           value={draft.text}
-          placeholder="Netflix is fine up to 20 USD without asking."
+          placeholder="Puedes pagar Netflix hasta 10.000 CLP sin preguntarme."
           onChange={(event) => onChange({ ...draft, text: event.target.value })}
           className={`${INPUT_CLASS} field-sizing-content resize-none`}
         />
       </label>
       <label htmlFor={`${idPrefix}-kind`}>
-        <span className="sr-only">Kind</span>
+        <span className="sr-only">Tipo</span>
         <select
           id={`${idPrefix}-kind`}
           value={draft.kind}
@@ -45,11 +45,11 @@ export function MemoryFields({
         </select>
       </label>
       <label htmlFor={`${idPrefix}-about`}>
-        <span className="sr-only">About (optional)</span>
+        <span className="sr-only">Sobre (opcional)</span>
         <input
           id={`${idPrefix}-about`}
           value={draft.counterparty ?? ""}
-          placeholder="About (optional)"
+          placeholder="Sobre (opcional)"
           onChange={(event) =>
             onChange({ ...draft, counterparty: event.target.value })
           }

@@ -27,6 +27,12 @@ type Props = {
   onCancel?: () => void;
 };
 
+function fileSummary(files: File[]): string {
+  if (files.length === 0) return "Ningún archivo elegido";
+  if (files.length === 1) return files[0].name;
+  return `${files.length} archivos elegidos`;
+}
+
 export function UploadCard({ formId, bankOptions, onView, onCancel }: Props) {
   const [bank, setBank] = useState(bankOptions[0] ?? "");
   const [files, setFiles] = useState<File[]>([]);
@@ -90,18 +96,32 @@ export function UploadCard({ formId, bankOptions, onView, onCancel }: Props) {
         )}
       </div>
       <div className={FIELD_CLASS}>
-        <label htmlFor={fileFieldId} className={LABEL_CLASS}>
+        <span id={`${fileFieldId}-label`} className={LABEL_CLASS}>
           Estados de cuenta en PDF
-        </label>
-        <input
-          id={fileFieldId}
-          type="file"
-          accept="application/pdf,.pdf"
-          multiple
-          disabled={isSending}
-          onChange={(event) => onFiles(event.target.files)}
-          className="text-slate text-sm file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-cloud file:px-5 file:font-medium file:text-inkstone file:text-sm hover:file:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:opacity-40"
-        />
+        </span>
+        {/* The native file input shows browser-language text, so it stays hidden behind a Spanish label. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            id={fileFieldId}
+            type="file"
+            accept="application/pdf,.pdf"
+            multiple
+            disabled={isSending}
+            aria-labelledby={`${fileFieldId}-label ${fileFieldId}-button`}
+            onChange={(event) => onFiles(event.target.files)}
+            className="peer sr-only"
+          />
+          <label
+            id={`${fileFieldId}-button`}
+            htmlFor={fileFieldId}
+            className={`${GHOST_BUTTON_CLASS} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet peer-disabled:cursor-not-allowed peer-disabled:opacity-40`}
+          >
+            Elegir archivos
+          </label>
+          <span className="min-w-0 text-slate text-sm [overflow-wrap:anywhere]">
+            {fileSummary(files)}
+          </span>
+        </div>
       </div>
       {error && (
         <p role="alert" className={ERROR_CLASS}>

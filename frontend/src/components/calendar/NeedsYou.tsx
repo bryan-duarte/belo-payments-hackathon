@@ -37,7 +37,7 @@ export function NeedsYou({
       className="flex flex-col gap-3"
     >
       <h2 id="needs-you-heading" className="eyebrow flex items-center gap-2">
-        Needs you
+        Te necesita
         {!isLoading && items.length > 0 && (
           <span className="rounded-full bg-violet-soft px-1.5 text-[11px] text-violet tabular-nums tracking-normal">
             {items.length}
@@ -48,9 +48,7 @@ export function NeedsYou({
         <span aria-hidden className="h-12 rounded-[10px] bg-cloud" />
       )}
       {!isLoading && items.length === 0 && (
-        <p className="text-slate text-sm">
-          Nothing waits on you in these weeks.
-        </p>
+        <p className="text-slate text-sm">Nada te espera en estas semanas.</p>
       )}
       <ul className="-mx-2 flex flex-col gap-0.5">
         {items.map((entry) => (

@@ -13,17 +13,17 @@ const STATUS_TAGS: Record<
   OperationStatus | RunStatus,
   { label: string; tone: Tone }
 > = {
-  proposed: { label: "Proposed", tone: "outline" },
-  pending_approval: { label: "Waiting for approval", tone: "outline" },
-  approving: { label: "Approving", tone: "outline" },
-  executed: { label: "Paid", tone: "filled" },
-  blocked: { label: "Blocked", tone: "sunken" },
-  rejected: { label: "Rejected", tone: "sunken" },
-  queued: { label: "Queued", tone: "outline" },
-  running: { label: "Running", tone: "outline" },
-  completed: { label: "Completed", tone: "filled" },
-  failed: { label: "Failed", tone: "sunken" },
-  stopped: { label: "Stopped", tone: "sunken" },
+  proposed: { label: "Propuesta", tone: "outline" },
+  pending_approval: { label: "Esperando aprobación", tone: "outline" },
+  approving: { label: "Aprobando", tone: "outline" },
+  executed: { label: "Pagada", tone: "filled" },
+  blocked: { label: "Bloqueada", tone: "sunken" },
+  rejected: { label: "Rechazada", tone: "sunken" },
+  queued: { label: "En cola", tone: "outline" },
+  running: { label: "En curso", tone: "outline" },
+  completed: { label: "Completada", tone: "filled" },
+  failed: { label: "Falló", tone: "sunken" },
+  stopped: { label: "Detenida", tone: "sunken" },
 };
 
 export function StatusTag({ status }: { status: OperationStatus | RunStatus }) {

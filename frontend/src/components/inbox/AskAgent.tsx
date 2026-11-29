@@ -18,7 +18,7 @@ function startErrorMessage(error: unknown): string {
     return reason ? `${error.message} ${reason}` : error.message;
   }
   if (error instanceof ApiError) return error.message;
-  return "Could not start the run. Try again.";
+  return "No pudimos iniciar la ejecución. Inténtalo de nuevo.";
 }
 
 export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
@@ -49,7 +49,7 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
     >
       <div className="flex items-center gap-2">
         <label htmlFor="ask-agent" className="sr-only">
-          Ask the agent
+          Pregúntale al agente
         </label>
         <input
           id="ask-agent"
@@ -57,7 +57,7 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
           maxLength={MAX_INSTRUCTION_LENGTH}
           disabled={isSending}
           onChange={(event) => setInstruction(event.target.value)}
-          placeholder="Ask the agent, for example: Pay the 21,500 ARS Edesur bill"
+          placeholder="Pídele al agente, por ejemplo: Paga la cuenta de Enel de 32.450 CLP"
           className={`${INPUT_CLASS} min-w-0 flex-1 truncate`}
         />
         <button
@@ -65,7 +65,7 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
           disabled={isSending || trimmed.length < MIN_INSTRUCTION_LENGTH}
           className={`${PRIMARY_BUTTON_CLASS} shrink-0`}
         >
-          {isSending ? "Sending..." : "Send"}
+          {isSending ? "Enviando..." : "Enviar"}
         </button>
       </div>
       {error && (

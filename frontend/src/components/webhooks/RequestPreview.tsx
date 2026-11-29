@@ -6,7 +6,7 @@ import type { WebhookEventTypeInfo } from "@/lib/types";
 // Mirrors backend/modules/webhooks: formatting.py (body and Slack detection) and signing.py.
 const SLACK_HOST = "hooks.slack.com";
 const SLACK_PATH_PREFIX = "/services/";
-const FALLBACK_PATH = "/your/endpoint";
+const FALLBACK_PATH = "/tu/endpoint";
 
 const EVENT_DATA_KEYS: Record<string, string[]> = {
   operation: [
@@ -24,7 +24,7 @@ const EVENT_DATA_KEYS: Record<string, string[]> = {
 
 const NODE_SNIPPET = `import crypto from "node:crypto";
 
-// rawBody is the request body exactly as received, before JSON.parse.
+// rawBody es el cuerpo de la solicitud tal como llegó, antes de JSON.parse.
 export function verify(secret, header, rawBody) {
   const parts = Object.fromEntries(
     header.split(",").map((part) => part.split("=", 2)),
@@ -34,7 +34,7 @@ export function verify(secret, header, rawBody) {
     .update(\`\${parts.t}.\${rawBody}\`)
     .digest("hex");
   const received = parts.v1 ?? "";
-  // Reject old timestamps to stop replays.
+  // Rechaza marcas de tiempo antiguas para evitar repeticiones.
   const isFresh = Math.abs(Date.now() / 1000 - Number(parts.t)) < 300;
   return (
     isFresh &&
@@ -48,7 +48,7 @@ import hmac
 import time
 
 
-# raw_body is the request body exactly as received, before json.loads.
+# raw_body es el cuerpo de la solicitud tal como llegó, antes de json.loads.
 def verify(secret: str, header: str, raw_body: bytes) -> bool:
     parts = dict(part.split("=", 1) for part in header.split(",") if "=" in part)
     timestamp = parts.get("t", "")
@@ -56,16 +56,16 @@ def verify(secret: str, header: str, raw_body: bytes) -> bool:
         return False
     signed = f"{timestamp}.".encode() + raw_body
     expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
-    # Reject old timestamps to stop replays.
+    # Rechaza marcas de tiempo antiguas para evitar repeticiones.
     is_fresh = abs(time.time() - int(timestamp)) < 300
     return is_fresh and hmac.compare_digest(expected, parts.get("v1", ""))`;
 
 type Tab = "request" | "node" | "python";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "request", label: "Request" },
-  { id: "node", label: "Verify in Node" },
-  { id: "python", label: "Verify in Python" },
+  { id: "request", label: "Solicitud" },
+  { id: "node", label: "Verificar en Node" },
+  { id: "python", label: "Verificar en Python" },
 ];
 
 const CODE_CLASS =
@@ -90,7 +90,7 @@ function parseTarget(url: string) {
 
 function dataLines(eventType: string | null): string {
   const keys = eventType ? EVENT_DATA_KEYS[eventType.split(".")[0]] : null;
-  if (!keys) return `  "data": { "...": "<fields for this event>" }`;
+  if (!keys) return `  "data": { "...": "<campos de este evento>" }`;
   const fields = keys.map((key) => `    "${key}": "<${key}>"`).join(",\n");
   return `  "data": {\n${fields}\n  }`;
 }
@@ -100,11 +100,11 @@ function genericBody(eventType: string | null): string {
     "{",
     `  "delivery_id": "<uuid>",`,
     `  "event_id": "<uuid>",`,
-    `  "type": "${eventType ?? "<pick an event>"}",`,
-    `  "occurred_at": "<ISO 8601 time>",`,
+    `  "type": "${eventType ?? "<elige un evento>"}",`,
+    `  "occurred_at": "<hora ISO 8601>",`,
     `  "owner_id": "<uuid>",`,
-    `  "subject_id": "<uuid or null>",`,
-    `  "summary": "<what happened, in one sentence>",`,
+    `  "subject_id": "<uuid o null>",`,
+    `  "summary": "<qué pasó, en una frase>",`,
     `${dataLines(eventType)}`,
     "}",
   ].join("\n");
@@ -113,11 +113,11 @@ function genericBody(eventType: string | null): string {
 function slackBody(label: string): string {
   return [
     "{",
-    `  "text": "${label}: <what happened>",`,
+    `  "text": "${label}: <qué pasó>",`,
     `  "blocks": [`,
     `    { "type": "header", "text": "${label}" },`,
-    `    { "type": "section", "text": "<what happened>" },`,
-    `    { "type": "context", "text": "<event type> at <time>" }`,
+    `    { "type": "section", "text": "<qué pasó>" },`,
+    `    { "type": "context", "text": "<tipo de evento> a las <hora>" }`,
     "  ]",
     "}",
   ].join("\n");
@@ -137,13 +137,13 @@ export function RequestPreview({
     `POST ${target.path}`,
     ...(target.host ? [`Host: ${target.host}`] : []),
     "Content-Type: application/json",
-    `X-Belo-Event: ${type ?? "<event type>"}`,
-    "X-Belo-Signature: t=<unix seconds>,v1=<hex digest>",
+    `X-Belo-Event: ${type ?? "<tipo de evento>"}`,
+    "X-Belo-Signature: t=<segundos unix>,v1=<digest hex>",
   ].join("\n");
 
   return (
     <section
-      aria-label="Preview of the request we send"
+      aria-label="Vista previa de la solicitud que enviamos"
       className="flex min-w-0 flex-col gap-5 overflow-hidden rounded-2xl bg-inkstone p-6"
     >
       <div role="tablist" className="-mx-3 -my-1 flex flex-wrap gap-1">
@@ -171,26 +171,27 @@ export function RequestPreview({
         {tab === "request" && (
           <>
             <div className={BLOCK_CLASS}>
-              <p className={CAPTION_CLASS}>Headers</p>
+              <p className={CAPTION_CLASS}>Encabezados</p>
               <pre className={CODE_CLASS}>{headers}</pre>
             </div>
             <div className={BLOCK_CLASS}>
-              <p className={CAPTION_CLASS}>Body</p>
+              <p className={CAPTION_CLASS}>Cuerpo</p>
               {target.isSlack && (
                 <p className="text-ash text-xs">
-                  Slack URLs get this Slack message instead of the JSON event.
+                  Las URL de Slack reciben este mensaje de Slack en vez del
+                  evento JSON.
                 </p>
               )}
               <pre className={CODE_CLASS}>
                 {target.isSlack
-                  ? slackBody(eventType?.label ?? "<event name>")
+                  ? slackBody(eventType?.label ?? "<nombre del evento>")
                   : genericBody(type)}
               </pre>
             </div>
             <div className={BLOCK_CLASS}>
-              <p className={CAPTION_CLASS}>Signature</p>
+              <p className={CAPTION_CLASS}>Firma</p>
               <pre className={CODE_CLASS}>
-                v1 = HMAC-SHA256(secret, t + "." + raw body)
+                v1 = HMAC-SHA256(secreto, t + "." + cuerpo sin procesar)
               </pre>
             </div>
           </>

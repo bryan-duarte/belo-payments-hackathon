@@ -28,9 +28,12 @@ function isTyping(target: EventTarget | null): boolean {
 function balancesLine(balances: AccountBalance[] | null): string | null {
   if (!balances || balances.length === 0) return null;
   return balances
-    .map((balance) => `${formatAmount(balance.available)} ${balance.currency}`)
+    .map(
+      (balance) =>
+        `${formatAmount(balance.available, balance.currency)} ${balance.currency}`,
+    )
     .join(" · ")
-    .concat(" available");
+    .concat(" disponibles");
 }
 
 function DecisionSkeleton() {
@@ -60,15 +63,14 @@ function EmptyState() {
         sizes="176px"
         className="size-44"
       />
-      <h2 className="font-semibold text-inkstone text-xl">
-        Nothing waits for you
-      </h2>
+      <h2 className="font-semibold text-inkstone text-xl">Nada te espera</h2>
       <p className="max-w-sm text-slate text-sm leading-relaxed">
-        Payments over your pay-without-asking limit or monthly budget land here
-        for you to approve or reject. Change those limits in your rules.
+        Los pagos que superan tu límite de pago sin preguntar o tu presupuesto
+        mensual llegan aquí para que los apruebes o rechaces. Puedes cambiar
+        esos límites en tus reglas.
       </p>
       <Link href="/rules" className={`${GHOST_BUTTON_CLASS} mt-2`}>
-        Review your rules
+        Revisar tus reglas
       </Link>
     </section>
   );
@@ -88,7 +90,9 @@ export default function ApprovalsPage() {
         setBalances(accountBalances);
         setLoadError(null);
       })
-      .catch(() => setLoadError("Could not load pending approvals."));
+      .catch(() =>
+        setLoadError("No pudimos cargar las aprobaciones pendientes."),
+      );
   }, []);
 
   useEffect(() => refresh(), [refresh]);
@@ -128,11 +132,11 @@ export default function ApprovalsPage() {
   return (
     <div className="flex w-full flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h1 className={PAGE_HEADING_CLASS}>Approvals</h1>
+        <h1 className={PAGE_HEADING_CLASS}>Aprobaciones</h1>
         <p className={PAGE_SUBHEADING_CLASS}>
           {pending === null
-            ? "Loading..."
-            : `${total} ${total === 1 ? "payment waits" : "payments wait"} for you`}
+            ? "Cargando..."
+            : `${total} ${total === 1 ? "pago te espera" : "pagos te esperan"}`}
           {balanceCaption ? ` · ${balanceCaption}` : ""}
         </p>
       </header>
@@ -150,7 +154,7 @@ export default function ApprovalsPage() {
       {pending?.length === 0 && <EmptyState />}
       {current && (
         <section
-          aria-label="Decision"
+          aria-label="Decisión"
           className="flex max-w-[720px] flex-col gap-4"
         >
           <div className="flex gap-1.5" aria-hidden>
@@ -163,11 +167,11 @@ export default function ApprovalsPage() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-slate text-sm">
             <span aria-live="polite">
-              Decision {position + 1} of {total}
+              Decisión {position + 1} de {total}
             </span>
             {next && (
               <span className="tabular-nums">
-                Next: {next.request.counterparty},{" "}
+                Siguiente: {next.request.counterparty},{" "}
                 {formatMoney(next.request.amount)}
               </span>
             )}
@@ -180,7 +184,7 @@ export default function ApprovalsPage() {
           />
           {total > 1 && (
             <nav
-              aria-label="Move between decisions"
+              aria-label="Moverse entre decisiones"
               className="flex flex-wrap items-center gap-2"
             >
               <button
@@ -189,7 +193,7 @@ export default function ApprovalsPage() {
                 disabled={position === 0}
                 className={GHOST_BUTTON_CLASS}
               >
-                Previous
+                Anterior
               </button>
               <button
                 type="button"
@@ -197,16 +201,16 @@ export default function ApprovalsPage() {
                 disabled={position >= total - 1}
                 className={GHOST_BUTTON_CLASS}
               >
-                Next
+                Siguiente
               </button>
               <span className="ml-auto hidden items-center gap-4 text-slate text-xs sm:flex">
                 <span className="flex items-center gap-1.5">
                   <kbd className={KBD_CLASS}>K</kbd>
-                  Previous
+                  Anterior
                 </span>
                 <span className="flex items-center gap-1.5">
                   <kbd className={KBD_CLASS}>J</kbd>
-                  Next
+                  Siguiente
                 </span>
               </span>
             </nav>

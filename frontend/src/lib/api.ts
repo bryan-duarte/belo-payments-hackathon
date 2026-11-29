@@ -63,7 +63,10 @@ export class ApiError extends Error {
 
 export class GuardrailBlockedError extends ApiError {
   constructor(readonly violations: GuardrailViolation[]) {
-    super(HTTP_UNPROCESSABLE, "The safety check blocked this instruction.");
+    super(
+      HTTP_UNPROCESSABLE,
+      "El control de seguridad bloqueó esta instrucción.",
+    );
   }
 }
 
@@ -102,7 +105,10 @@ async function failure(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const violations = violationsFrom(body);
   if (violations) return new GuardrailBlockedError(violations);
-  return new ApiError(response.status, detailFrom(body, response.statusText));
+  return new ApiError(
+    response.status,
+    detailFrom(body, `La solicitud falló (${response.status}).`),
+  );
 }
 
 export async function authorizedFetch(

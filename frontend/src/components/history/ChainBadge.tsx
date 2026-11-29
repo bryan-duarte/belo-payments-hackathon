@@ -5,10 +5,10 @@ const STATUS_CLASS = "inline-flex items-center gap-2 text-sm whitespace-nowrap";
 
 function statusText(verification: ChainVerification): string {
   if (!verification.is_intact) {
-    return `Chain broken at record #${verification.first_broken_seq}`;
+    return `Cadena rota en el registro #${verification.first_broken_seq}`;
   }
-  if (verification.records_checked === 0) return "Chain empty";
-  return "Chain verified";
+  if (verification.records_checked === 0) return "Cadena vacía";
+  return "Cadena verificada";
 }
 
 function ShieldIcon({ isIntact }: { isIntact: boolean }) {
@@ -43,7 +43,7 @@ export function ChainBadge({
           aria-hidden
           className="size-2 animate-pulse rounded-full bg-ash"
         />
-        Verifying chain...
+        Verificando la cadena...
       </span>
     );
   }
@@ -52,7 +52,7 @@ export function ChainBadge({
       <ShieldIcon isIntact={verification.is_intact} />
       <span className="font-medium">{statusText(verification)}</span>
       <span className="text-smoke tabular-nums">
-        {verification.records_checked.toLocaleString("en-US")} records
+        {verification.records_checked.toLocaleString("es-CL")} registros
       </span>
     </output>
   );
@@ -68,18 +68,18 @@ export function ChainDetails({
   return (
     <span>
       {verification.is_intact
-        ? "Every fingerprint matches the record before it"
-        : `The chain breaks at record #${verification.first_broken_seq}`}
+        ? "Cada huella coincide con el registro anterior"
+        : `La cadena se rompe en el registro #${verification.first_broken_seq}`}
       {verification.head_hash && (
         <>
-          . Head{" "}
+          . Cabeza{" "}
           <span className="font-mono text-xs">
             {verification.head_hash.slice(0, HASH_PREVIEW_LENGTH)}
           </span>
         </>
       )}
       {verification.pending_events > 0 &&
-        `. ${verification.pending_events} waiting to be recorded`}
+        `. ${verification.pending_events} por registrar`}
       {verification.reason && `. ${verification.reason}`}
     </span>
   );

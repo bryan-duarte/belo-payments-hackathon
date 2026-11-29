@@ -4,24 +4,24 @@ import { formatMoney, formatRelative } from "@/lib/format";
 import type { InboxItem } from "@/lib/types";
 
 export const KIND_LABELS: Record<InboxItem["kind"], string> = {
-  run: "Agent run",
-  approval: "Needs your approval",
-  suggestion: "Suggestion",
-  notice: "Notice",
+  run: "Ejecución del agente",
+  approval: "Requiere tu aprobación",
+  suggestion: "Sugerencia",
+  notice: "Aviso",
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  queued: "Queued",
-  running: "Working",
-  completed: "Finished",
-  failed: "Failed",
-  stopped: "Stopped",
-  pending_approval: "Waiting for you",
-  flagged: "Held for review",
-  needs_password: "Needs a password",
-  high: "Act soon",
-  warning: "Worth a look",
-  info: "For you",
+  queued: "En cola",
+  running: "Trabajando",
+  completed: "Terminada",
+  failed: "Falló",
+  stopped: "Detenida",
+  pending_approval: "Esperándote",
+  flagged: "Retenido para revisión",
+  needs_password: "Requiere una clave",
+  high: "Actúa pronto",
+  warning: "Vale la pena revisarlo",
+  info: "Para ti",
 };
 
 export function statusLabel(item: InboxItem): string {

@@ -95,20 +95,20 @@ export const NEEDS_YOU_STATUSES: ReadonlySet<CalendarItemStatus> = new Set([
 ]);
 
 export const STATUS_LABELS: Record<CalendarItemStatus, string> = {
-  scheduled: "Scheduled",
-  running: "Running",
-  awaiting_payment: "Ready to pay",
-  paid: "Paid",
-  done: "Done",
-  paused: "Paused",
-  cancelled: "Cancelled",
-  failed: "Failed",
+  scheduled: "Programado",
+  running: "En curso",
+  awaiting_payment: "Listo para pagar",
+  paid: "Pagado",
+  done: "Hecho",
+  paused: "En pausa",
+  cancelled: "Cancelado",
+  failed: "Falló",
 };
 
 export const KIND_LABELS: Record<CalendarItemKind, string> = {
-  research: "Research",
-  bill: "Bill",
-  card_statement: "Card statement",
-  subscription: "Subscription",
-  offer: "Offer",
+  research: "Investigación",
+  bill: "Cuenta",
+  card_statement: "Estado de cuenta",
+  subscription: "Suscripción",
+  offer: "Oferta",
 };

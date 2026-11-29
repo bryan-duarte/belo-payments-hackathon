@@ -5,29 +5,29 @@ import type { AuditRecord } from "@/lib/types";
 export type EventTone = "done" | "pending" | "stopped" | "neutral";
 
 const EVENTS: Record<string, { label: string; tone: EventTone }> = {
-  "run.started": { label: "Run started", tone: "pending" },
-  "run.completed": { label: "Run completed", tone: "done" },
-  "run.failed": { label: "Run failed", tone: "stopped" },
-  "run.stopped": { label: "Run stopped", tone: "stopped" },
+  "run.started": { label: "Ejecución iniciada", tone: "pending" },
+  "run.completed": { label: "Ejecución completada", tone: "done" },
+  "run.failed": { label: "Ejecución fallida", tone: "stopped" },
+  "run.stopped": { label: "Ejecución detenida", tone: "stopped" },
   "operation.pending_approval": {
-    label: "Waiting for approval",
+    label: "Esperando aprobación",
     tone: "pending",
   },
-  "operation.executed": { label: "Payment made", tone: "done" },
-  "operation.blocked": { label: "Payment blocked", tone: "stopped" },
-  "operation.rejected": { label: "Payment rejected", tone: "stopped" },
-  "suggestion.created": { label: "Suggestion", tone: "neutral" },
-  "policy.updated": { label: "Rules updated", tone: "neutral" },
-  "gmail.connected": { label: "Gmail connected", tone: "neutral" },
-  "message.flagged": { label: "Message flagged", tone: "neutral" },
-  "statement.ingested": { label: "Statement read", tone: "neutral" },
-  "memory.generated": { label: "Memory saved", tone: "neutral" },
-  "calendar.item_created": { label: "Added to calendar", tone: "neutral" },
-  "calendar.item_due": { label: "Payment due", tone: "pending" },
-  "bill.detected": { label: "Bill detected", tone: "neutral" },
-  "belo_order.prepared": { label: "Belo order ready", tone: "pending" },
-  "belo_order.paid": { label: "Belo order paid", tone: "done" },
-  "onboarding.completed": { label: "Setup finished", tone: "neutral" },
+  "operation.executed": { label: "Pago realizado", tone: "done" },
+  "operation.blocked": { label: "Pago bloqueado", tone: "stopped" },
+  "operation.rejected": { label: "Pago rechazado", tone: "stopped" },
+  "suggestion.created": { label: "Sugerencia", tone: "neutral" },
+  "policy.updated": { label: "Reglas actualizadas", tone: "neutral" },
+  "gmail.connected": { label: "Gmail conectado", tone: "neutral" },
+  "message.flagged": { label: "Mensaje marcado", tone: "neutral" },
+  "statement.ingested": { label: "Estado de cuenta leído", tone: "neutral" },
+  "memory.generated": { label: "Recuerdo guardado", tone: "neutral" },
+  "calendar.item_created": { label: "Agregado al calendario", tone: "neutral" },
+  "calendar.item_due": { label: "Pago por vencer", tone: "pending" },
+  "bill.detected": { label: "Cuenta detectada", tone: "neutral" },
+  "belo_order.prepared": { label: "Orden en Belo lista", tone: "pending" },
+  "belo_order.paid": { label: "Orden en Belo pagada", tone: "done" },
+  "onboarding.completed": { label: "Configuración terminada", tone: "neutral" },
 };
 
 // A small marker before the event label: filled for done, outlined for pending, hollow gray otherwise.
@@ -45,10 +45,10 @@ export function eventInfo(eventType: string) {
 export type LedgerFilter = "all" | "payments" | "stopped" | "rules";
 
 export const FILTERS: { id: LedgerFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "payments", label: "Payments" },
-  { id: "stopped", label: "Stopped" },
-  { id: "rules", label: "Rules changes" },
+  { id: "all", label: "Todos" },
+  { id: "payments", label: "Pagos" },
+  { id: "stopped", label: "Detenidos" },
+  { id: "rules", label: "Cambios de reglas" },
 ];
 
 export function matchesFilter(
@@ -72,7 +72,9 @@ function payloadText(record: AuditRecord, key: string): string | null {
 export function recordAmount(record: AuditRecord): string | null {
   const amount = payloadText(record, "amount");
   const currency = payloadText(record, "currency");
-  return amount && currency ? `${formatAmount(amount)} ${currency}` : null;
+  return amount && currency
+    ? `${formatAmount(amount, currency)} ${currency}`
+    : null;
 }
 
 // Every agent run is listed in the inbox under its run id, so records tied to a run can open there.
@@ -86,7 +88,7 @@ function csvCell(value: string): string {
 }
 
 export function ledgerCsv(records: AuditRecord[]): string {
-  const header = ["#", "When", "Event", "What happened", "Amount", "Hash"];
+  const header = ["#", "Cuándo", "Evento", "Qué pasó", "Monto", "Hash"];
   const rows = records.map((record) => [
     String(record.seq),
     record.occurred_at,

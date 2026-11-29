@@ -2,15 +2,15 @@ import { ApiError } from "@/lib/api";
 import type { MemoryCreate, MemoryKind, MemorySource } from "@/lib/types";
 
 export const KIND_LABELS: Record<MemoryKind, string> = {
-  preference: "Preference",
-  fact: "Fact",
-  feedback: "Feedback",
+  preference: "Preferencia",
+  fact: "Dato",
+  feedback: "Comentario",
 };
 export const SOURCE_LABELS: Record<MemorySource, string> = {
-  run: "Learned from a run",
-  approval: "Learned from an approval",
-  rejection: "Learned from a rejection",
-  manual: "Added by you",
+  run: "Aprendido de una ejecución",
+  approval: "Aprendido de una aprobación",
+  rejection: "Aprendido de un rechazo",
+  manual: "Agregado por ti",
 };
 const TEXT_MIN_CHARS = 3;
 export const TEXT_MAX_CHARS = 280;
@@ -28,9 +28,9 @@ export function errorMessage(error: unknown, fallback: string): string {
 
 export function draftError(draft: MemoryCreate): string | null {
   const length = draft.text.trim().length;
-  if (length < TEXT_MIN_CHARS) return "Write at least a few words.";
+  if (length < TEXT_MIN_CHARS) return "Escribe al menos unas palabras.";
   if (length > TEXT_MAX_CHARS) {
-    return `Keep it under ${TEXT_MAX_CHARS} characters.`;
+    return `Usa menos de ${TEXT_MAX_CHARS} caracteres.`;
   }
   return null;
 }
@@ -41,7 +41,7 @@ export function cleanDraft(draft: MemoryCreate): MemoryCreate {
 }
 
 export function formatDate(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString(undefined, {
+  return new Date(isoDate).toLocaleDateString("es-CL", {
     day: "numeric",
     month: "short",
   });

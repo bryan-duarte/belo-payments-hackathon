@@ -8,29 +8,29 @@ const FOOTER_MONTH = ["..k....", "..k....", "k...a..", ".......", "......."];
 
 const COLUMNS = [
   {
-    title: "Product",
+    title: "Producto",
     links: [
-      { label: "Calendar", href: "/calendar" },
-      { label: "Inbox", href: "/inbox" },
-      { label: "Approvals", href: "/approvals" },
-      { label: "Memory", href: "/memories" },
+      { label: "Calendario", href: "/calendar" },
+      { label: "Bandeja", href: "/inbox" },
+      { label: "Aprobaciones", href: "/approvals" },
+      { label: "Memoria", href: "/memories" },
     ],
   },
   {
     title: "Control",
     links: [
-      { label: "Risk rules", href: "/rules" },
-      { label: "History", href: "/history" },
+      { label: "Reglas de riesgo", href: "/rules" },
+      { label: "Historial", href: "/history" },
       { label: "Webhooks", href: "/webhooks" },
-      { label: "Belo account", href: "/belo" },
+      { label: "Cuenta Belo", href: "/belo" },
     ],
   },
   {
-    title: "Account",
+    title: "Cuenta",
     links: [
-      { label: "Sign in", href: "/login" },
-      { label: "Open the console", href: "/calendar" },
-      { label: "FAQ", href: "#faq" },
+      { label: "Iniciar sesión", href: "/login" },
+      { label: "Abrir la consola", href: "/calendar" },
+      { label: "Preguntas frecuentes", href: "#faq" },
     ],
   },
 ];
@@ -43,8 +43,8 @@ export function LandingFooter() {
           <div className="max-w-[300px]">
             <Wordmark tone="dark" />
             <p className="mt-4 text-ash text-sm leading-[1.6]">
-              An agent that plans and pays your bills from your Belo account,
-              inside the limits you set.
+              Un agente que planifica y paga tus cuentas desde tu cuenta Belo,
+              dentro de los límites que tú defines.
             </p>
             <DotMatrix
               pattern={FOOTER_MONTH}
@@ -72,7 +72,7 @@ export function LandingFooter() {
           ))}
         </div>
         <p className="mt-12 border-graphite border-t pt-6 text-ash text-sm">
-          Works with your Belo account in USD, ARS and USDT.
+          Funciona con tu cuenta Belo en CLP, USD y USDT.
         </p>
       </div>
     </footer>

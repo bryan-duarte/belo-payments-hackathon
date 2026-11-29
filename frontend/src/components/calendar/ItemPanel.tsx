@@ -36,25 +36,26 @@ const CLOSED_STATUSES = new Set(["paid", "cancelled"]);
 function actionError(error: unknown): string {
   if (error instanceof ApiError && error.status === 409) return error.message;
   if (error instanceof ApiError && error.status === 422) return error.message;
-  return "Could not save it. Try again.";
+  return "No pudimos guardarlo. Inténtalo de nuevo.";
 }
 
 function tiles(item: CalendarItem): [string, string][] {
   const rows: [string, string][] = [];
-  if (item.amount) rows.push(["Amount", formatMoney(item.amount)]);
-  if (item.due_date) rows.push(["Due", dayLabel(item.due_date)]);
+  if (item.amount) rows.push(["Monto", formatMoney(item.amount)]);
+  if (item.due_date) rows.push(["Vence", dayLabel(item.due_date)]);
   if (item.planned_date)
-    rows.push(["Planned pay day", dayLabel(item.planned_date)]);
+    rows.push(["Día de pago planificado", dayLabel(item.planned_date)]);
   if (item.next_run_at && item.status === "scheduled") {
-    rows.push(["Next run", formatTimestamp(item.next_run_at)]);
+    rows.push(["Próxima ejecución", formatTimestamp(item.next_run_at)]);
   }
   return rows;
 }
 
 function dateLine(item: CalendarItem): string | null {
   const parts: string[] = [];
-  if (item.planned_date) parts.push(`Pay by ${dayLabel(item.planned_date)}`);
-  if (item.due_date) parts.push(`due ${dayLabel(item.due_date)}`);
+  if (item.planned_date)
+    parts.push(`Pagar a más tardar el ${dayLabel(item.planned_date)}`);
+  if (item.due_date) parts.push(`vence el ${dayLabel(item.due_date)}`);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -64,7 +65,7 @@ function RunHistory({ runs }: { runs: RunView[] | null }) {
   }
   if (runs.length === 0) {
     return (
-      <p className="text-slate text-sm">The agent has not run this yet.</p>
+      <p className="text-slate text-sm">El agente aún no ha ejecutado esto.</p>
     );
   }
   return (
@@ -109,7 +110,7 @@ function FrequencySelect({
 }) {
   return (
     <select
-      aria-label="How often"
+      aria-label="Frecuencia"
       value={item.frequency_days ?? FREQUENCY_DAYS[0]}
       disabled={busy}
       onChange={(event) =>
@@ -119,7 +120,7 @@ function FrequencySelect({
     >
       {FREQUENCY_DAYS.map((days) => (
         <option key={days} value={days}>
-          Every {days} days
+          Cada {days} días
         </option>
       ))}
     </select>
@@ -146,7 +147,7 @@ function ResearchActions({
         disabled={busy || !(isPaused || item.status === "scheduled")}
         className={GHOST_BUTTON_CLASS}
       >
-        {isPaused ? "Resume" : "Pause"}
+        {isPaused ? "Reanudar" : "Pausar"}
       </button>
       <button
         type="button"
@@ -154,7 +155,7 @@ function ResearchActions({
         disabled={busy || !RUNNABLE_STATUSES.has(item.status)}
         className={PRIMARY_BUTTON_CLASS}
       >
-        Run now
+        Ejecutar ahora
       </button>
     </>
   );
@@ -185,7 +186,7 @@ export function ItemPanel({
         setRuns(loadedRuns);
         setLoadError(null);
       })
-      .catch(() => setLoadError("Could not load this item."));
+      .catch(() => setLoadError("No pudimos cargar este elemento."));
   }, [itemId]);
 
   useEffect(load, [load]);
@@ -236,7 +237,7 @@ export function ItemPanel({
         <p role="alert" className={ERROR_CLASS}>
           {loadError}
         </p>
-        <BackButton label="Back to calendar" onClick={onClose} />
+        <BackButton label="Volver al calendario" onClick={onClose} />
       </div>
     );
   }
@@ -265,7 +266,7 @@ export function ItemPanel({
   return (
     <article className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
-        <BackButton label="Back to calendar" onClick={onClose} />
+        <BackButton label="Volver al calendario" onClick={onClose} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
             <KindIcon kind={item.kind} />
@@ -287,7 +288,7 @@ export function ItemPanel({
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {NEEDS_YOU_STATUSES.has(item.status) && (
-            <span className="sr-only">Needs you:</span>
+            <span className="sr-only">Te necesita:</span>
           )}
           <StatusPill status={item.status} />
           {subline && (
@@ -316,25 +317,25 @@ export function ItemPanel({
       )}
       {item.kind === "offer" && (
         <section className="flex flex-col gap-3">
-          <h3 className={SECTION_HEADING_CLASS}>What the agent found</h3>
+          <h3 className={SECTION_HEADING_CLASS}>Lo que encontró el agente</h3>
           <FindingsList offers={[item.details as unknown as Offer]} />
         </section>
       )}
       <div className="flex flex-col gap-4">
         <section className={`${CARD_CLASS} flex flex-col gap-4`}>
-          <h3 className={SECTION_HEADING_CLASS}>Item</h3>
+          <h3 className={SECTION_HEADING_CLASS}>Detalle</h3>
           <dl className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-4 md:grid-cols-[140px_minmax(0,1fr)] md:gap-x-6 gap-y-3 text-sm">
-            <dt className="text-slate">Kind</dt>
+            <dt className="text-slate">Tipo</dt>
             <dd className="text-inkstone">{KIND_LABELS[item.kind]}</dd>
             {item.payee && (
               <>
-                <dt className="text-slate">Payee</dt>
+                <dt className="text-slate">Destinatario</dt>
                 <dd className="text-inkstone">{item.payee}</dd>
               </>
             )}
             {isResearch ? (
               <>
-                <dt className="self-center text-slate">How often</dt>
+                <dt className="self-center text-slate">Frecuencia</dt>
                 <dd>
                   <FrequencySelect item={item} onChange={change} busy={busy} />
                 </dd>
@@ -342,16 +343,16 @@ export function ItemPanel({
             ) : (
               item.frequency_days && (
                 <>
-                  <dt className="text-slate">How often</dt>
+                  <dt className="text-slate">Frecuencia</dt>
                   <dd className="text-inkstone">
-                    Every {item.frequency_days} days
+                    Cada {item.frequency_days} días
                   </dd>
                 </>
               )
             )}
             {item.last_run_at && (
               <>
-                <dt className="text-slate">Last run</dt>
+                <dt className="text-slate">Última ejecución</dt>
                 <dd className="text-inkstone">
                   {formatTimestamp(item.last_run_at)}
                 </dd>
@@ -373,9 +374,9 @@ export function ItemPanel({
         )}
         {showMarkPaid && (
           <section className={`${CARD_CLASS} flex flex-col gap-4`}>
-            <h3 className={SECTION_HEADING_CLASS}>Belo order</h3>
+            <h3 className={SECTION_HEADING_CLASS}>Orden en Belo</h3>
             <p className="text-slate text-sm">
-              The agent prepares a Belo order on the planned pay day.
+              El agente prepara una orden en Belo el día de pago planificado.
             </p>
             <button
               type="button"
@@ -383,14 +384,14 @@ export function ItemPanel({
               disabled={busy}
               className={`${GHOST_BUTTON_CLASS} self-start`}
             >
-              Mark as paid
+              Marcar como pagada
             </button>
           </section>
         )}
       </div>
       {item.kind !== "subscription" && item.kind !== "offer" && (
         <section className="flex flex-col gap-2">
-          <h3 className={SECTION_HEADING_CLASS}>Runs</h3>
+          <h3 className={SECTION_HEADING_CLASS}>Ejecuciones</h3>
           <RunHistory runs={runs} />
         </section>
       )}

@@ -52,29 +52,29 @@ const FILTER_TESTS: Record<Filter, (item: InboxItem) => boolean> = {
 };
 
 const LABEL_GROUPS: { title: string | null; labels: [Filter, string][] }[] = [
-  { title: null, labels: [["all", "All threads"]] },
+  { title: null, labels: [["all", "Todos los hilos"]] },
   {
-    title: "Needs you",
+    title: "Te necesita",
     labels: [
-      ["waiting", "Needs your approval"],
-      ["held", "Held for review"],
-      ["password", "Needs a password"],
+      ["waiting", "Requiere tu aprobación"],
+      ["held", "Retenido para revisión"],
+      ["password", "Requiere una clave"],
     ],
   },
   {
-    title: "Agent",
+    title: "Agente",
     labels: [
-      ["suggestions", "Suggestions"],
-      ["working", "Working"],
-      ["finished", "Finished"],
+      ["suggestions", "Sugerencias"],
+      ["working", "Trabajando"],
+      ["finished", "Terminados"],
     ],
   },
 ];
 
 const STREAM_LABELS: Record<StreamState, string> = {
-  connecting: "Connecting",
-  live: "Live",
-  offline: "Reconnecting",
+  connecting: "Conectando",
+  live: "En vivo",
+  offline: "Reconectando",
 };
 
 const PILL_CLASS =
@@ -131,7 +131,7 @@ function LabelList({
 }) {
   return (
     <nav
-      aria-label="Labels"
+      aria-label="Etiquetas"
       className="flex gap-1 overflow-x-auto md:flex-col md:gap-4 md:overflow-visible"
     >
       {LABEL_GROUPS.map((group) => (
@@ -250,7 +250,7 @@ function DrawerPill({ item }: { item: InboxItem }) {
   if (item.kind === "notice") {
     return (
       <span className={`${PILL_CLASS} border border-graphite text-graphite`}>
-        Needs you
+        Te necesita
       </span>
     );
   }
@@ -276,11 +276,14 @@ function EmptyList({ filter }: { filter: Filter }) {
         className="size-28"
       />
       <p className="font-display font-semibold text-inkstone">
-        {filter === "all" ? "Nothing here yet" : "Nothing under this label"}
+        {filter === "all"
+          ? "Aún no hay nada aquí"
+          : "No hay nada con esta etiqueta"}
       </p>
       <p className="max-w-sm text-slate text-sm leading-relaxed">
-        Ask the agent to pay someone, or run a scan to look for savings. Runs,
-        payments that need your approval and suggestions all land here.
+        Pídele al agente que le pague a alguien o ejecuta un análisis para
+        buscar ahorros. Aquí llegan las ejecuciones, los pagos que requieren tu
+        aprobación y las sugerencias.
       </p>
     </div>
   );
@@ -310,7 +313,9 @@ export function InboxScreen() {
         setBalances(accountBalances);
         setLoadError(null);
       })
-      .catch(() => setLoadError("The inbox could not be loaded. Retrying..."));
+      .catch(() =>
+        setLoadError("No pudimos cargar la bandeja. Reintentando..."),
+      );
   }, [refreshKey]);
 
   useEffect(() => {
@@ -331,7 +336,7 @@ export function InboxScreen() {
   const visibleItems = (view?.items ?? []).filter(FILTER_TESTS[filter]);
   const selectedItem =
     view?.items.find((item) => item.id === selectedId) ?? null;
-  const owner = user?.nickname ? `@${user.nickname}` : "You";
+  const owner = user?.nickname ? `@${user.nickname}` : "Tú";
   const openId = selectedItem?.id ?? null;
 
   // Move focus into the drawer when a thread opens, and close it with Escape.
@@ -355,7 +360,7 @@ export function InboxScreen() {
     <div className="flex min-h-screen flex-col md:h-screen md:overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-mist border-b px-6 py-5">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className={PAGE_HEADING_CLASS}>Inbox</h1>
+          <h1 className={PAGE_HEADING_CLASS}>Bandeja</h1>
           <InboxMetrics counts={view?.counts ?? null} balances={balances} />
           <StreamBadge state={streamState} />
         </div>
@@ -368,7 +373,7 @@ export function InboxScreen() {
       )}
       <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[248px_1fr]">
         <aside
-          aria-label="Inbox labels"
+          aria-label="Etiquetas de la bandeja"
           className="flex flex-col gap-4 border-mist border-b px-3 py-3 md:min-h-0 md:overflow-y-auto md:border-r md:border-b-0 md:py-4"
         >
           <LabelList
@@ -386,7 +391,7 @@ export function InboxScreen() {
           </div>
         </aside>
         <section
-          aria-label="Threads"
+          aria-label="Hilos"
           className="min-w-0 md:min-h-0 md:overflow-y-auto"
         >
           {view === null && !loadError && <InboxListSkeleton />}
@@ -403,7 +408,7 @@ export function InboxScreen() {
           <aside
             ref={drawerRef}
             tabIndex={-1}
-            aria-label={`Thread: ${selectedItem.title}`}
+            aria-label={`Hilo: ${selectedItem.title}`}
             className="fixed inset-0 z-40 flex flex-col bg-porcelain outline-none md:absolute md:inset-y-0 md:right-0 md:left-auto md:w-full md:max-w-[600px] md:shadow-float"
           >
             <div className="flex min-h-14 items-center gap-3 border-mist border-b px-5 py-2 md:px-8">
@@ -415,7 +420,7 @@ export function InboxScreen() {
               <button
                 type="button"
                 onClick={() => select(null)}
-                aria-label="Close thread"
+                aria-label="Cerrar hilo"
                 className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full text-graphite transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-violet"
               >
                 <svg

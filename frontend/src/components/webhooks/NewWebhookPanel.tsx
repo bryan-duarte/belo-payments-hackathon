@@ -41,7 +41,7 @@ function EventPicker({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 font-medium text-inkstone text-sm">
-        Send me these events
+        Envíame estos eventos
       </legend>
       <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
         {shown.map((eventType) => (
@@ -66,8 +66,8 @@ function EventPicker({
           className="mt-1 w-fit text-slate text-sm underline underline-offset-2 hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet"
         >
           {isExpanded
-            ? "Show fewer events"
-            : `Show all ${eventTypes.length} events`}
+            ? "Ver menos eventos"
+            : `Ver los ${eventTypes.length} eventos`}
         </button>
       )}
     </fieldset>
@@ -101,7 +101,7 @@ export function NewWebhookPanel({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (selected.size === 0) {
-      setError("Pick at least one event.");
+      setError("Elige al menos un evento.");
       return;
     }
     setIsSaving(true);
@@ -116,7 +116,7 @@ export function NewWebhookPanel({
       setDescription("");
       onCreated(created);
     } catch (createError) {
-      setError(errorMessage(createError, "Could not add the webhook."));
+      setError(errorMessage(createError, "No pudimos agregar el webhook."));
     } finally {
       setIsSaving(false);
     }
@@ -131,7 +131,7 @@ export function NewWebhookPanel({
         onSubmit={handleSubmit}
         className={`${CARD_CLASS} flex flex-col gap-5`}
       >
-        <h2 className={SECTION_HEADING_CLASS}>Add a webhook</h2>
+        <h2 className={SECTION_HEADING_CLASS}>Agregar un webhook</h2>
         <div className="flex flex-col gap-1.5">
           <label className={LABEL_CLASS}>
             URL
@@ -146,15 +146,15 @@ export function NewWebhookPanel({
             />
           </label>
           <p id="webhook-url-hint" className="text-[13px] text-slate">
-            Slack incoming webhook URLs get Slack messages. Any other URL gets
-            signed JSON.
+            Las URL de webhooks entrantes de Slack reciben mensajes de Slack.
+            Cualquier otra URL recibe JSON firmado.
           </p>
         </div>
         <label className={LABEL_CLASS}>
-          Name (optional)
+          Nombre (opcional)
           <input
             maxLength={200}
-            placeholder="Team alerts"
+            placeholder="Alertas del equipo"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             className={`${INPUT_CLASS} font-normal`}
@@ -172,14 +172,14 @@ export function NewWebhookPanel({
         )}
         <div className="mt-auto flex items-center justify-between gap-3 pt-2">
           <span className="text-slate text-sm tabular-nums">
-            {selected.size} {selected.size === 1 ? "event" : "events"}
+            {selected.size} {selected.size === 1 ? "evento" : "eventos"}
           </span>
           <button
             type="submit"
             disabled={isSaving}
             className={PRIMARY_BUTTON_CLASS}
           >
-            {isSaving ? "Adding..." : "Add webhook"}
+            {isSaving ? "Agregando..." : "Agregar webhook"}
           </button>
         </div>
       </form>

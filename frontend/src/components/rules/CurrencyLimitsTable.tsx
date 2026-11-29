@@ -23,24 +23,25 @@ const LIMIT_FIELDS: {
 }[] = [
   {
     key: "auto_approve_max",
-    label: "Pay without asking up to",
+    label: "Pagar sin preguntar hasta",
     meaning:
-      "Smaller payments go out on their own. Above this, the agent asks you.",
+      "Los pagos menores salen solos. Sobre este monto, el agente te pregunta.",
   },
   {
     key: "per_operation_max",
-    label: "Never pay more than",
-    meaning: "Larger payments are blocked, even if you approve.",
+    label: "Nunca pagar más de",
+    meaning: "Los pagos mayores se bloquean, aunque los apruebes.",
   },
   {
     key: "monthly_budget",
-    label: "Monthly budget",
-    meaning: "Over budget, the agent asks you.",
+    label: "Presupuesto mensual",
+    meaning: "Si se supera el presupuesto, el agente te pregunta.",
   },
   {
     key: "daily_max",
-    label: "Daily limit (optional)",
-    meaning: "Over this, the agent asks you. Leave empty for no daily limit.",
+    label: "Límite diario (opcional)",
+    meaning:
+      "Sobre este monto, el agente te pregunta. Déjalo vacío para no tener límite diario.",
   },
 ];
 
@@ -68,15 +69,15 @@ export function CurrencyLimitsTable({
 
   return (
     <RulesSection
-      title="Limits per currency"
-      description="Payments in a currency without limits are always blocked."
+      title="Límites por moneda"
+      description="Los pagos en una moneda sin límites siempre se bloquean."
       action={
         <div className="flex items-center gap-2">
-          <span className="text-inkstone text-sm">Request payments</span>
+          <span className="text-inkstone text-sm">Solicitar pagos</span>
           <Switch
             checked={paymentsAllowed}
             onChange={onPaymentsAllowedChange}
-            label="Let the agent request payments"
+            label="Permitir que el agente solicite pagos"
           />
         </div>
       }
@@ -85,7 +86,7 @@ export function CurrencyLimitsTable({
         <thead>
           <tr>
             <th scope="col" className={HEAD_CELL_CLASS}>
-              Limit
+              Límite
             </th>
             {configured.map((currency) => (
               <th
@@ -98,7 +99,7 @@ export function CurrencyLimitsTable({
                   <button
                     type="button"
                     onClick={() => onRemoveCurrency(currency)}
-                    aria-label={`Remove ${currency} limits`}
+                    aria-label={`Quitar los límites en ${currency}`}
                     className="-mr-2 inline-flex size-8 items-center justify-center rounded-full text-smoke transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet"
                   >
                     <svg
@@ -122,8 +123,8 @@ export function CurrencyLimitsTable({
           {configured.length === 0 && (
             <tr>
               <td className={`${CELL_CLASS} text-slate`}>
-                No currency has limits yet, so every payment is blocked. Add a
-                currency to start.
+                Ninguna moneda tiene límites todavía, así que todos los pagos se
+                bloquean. Agrega una moneda para empezar.
               </td>
             </tr>
           )}
@@ -152,7 +153,7 @@ export function CurrencyLimitsTable({
                       value={limits[currency]?.[field.key] ?? ""}
                       placeholder={
                         OPTIONAL_LIMIT_FIELDS.includes(field.key)
-                          ? "No limit"
+                          ? "Sin límite"
                           : undefined
                       }
                       onChange={(event) =>
@@ -168,7 +169,7 @@ export function CurrencyLimitsTable({
       </table>
       {unconfigured.length > 0 && (
         <label className="mt-2 inline-flex">
-          <span className="sr-only">Add limits for another currency</span>
+          <span className="sr-only">Agregar límites para otra moneda</span>
           <select
             value=""
             onChange={(event) => {
@@ -179,7 +180,7 @@ export function CurrencyLimitsTable({
             className={`${FIELD_CLASS} cursor-pointer pr-8`}
           >
             <option value="" disabled>
-              Add a currency
+              Agregar una moneda
             </option>
             {unconfigured.map((currency) => (
               <option key={currency} value={currency}>
