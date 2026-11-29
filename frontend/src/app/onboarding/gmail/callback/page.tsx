@@ -129,7 +129,7 @@ export default function GmailCallbackPage() {
   const isSignedIn = useRequireToken();
   return (
     <div className="flex min-h-screen flex-col bg-porcelain">
-      <header className="flex min-h-16 items-center border-mist border-b px-5 md:px-7">
+      <header className="mx-auto flex h-16 w-full max-w-[calc(24rem+2.5rem)] items-center px-5">
         <Wordmark className="text-inkstone" />
       </header>
       <main className="flex flex-1 items-center justify-center px-5 py-10">

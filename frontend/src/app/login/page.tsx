@@ -145,7 +145,7 @@ export default function LoginPage() {
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-porcelain">
       <RibbonFloor />
-      <header className="relative mx-auto flex w-full max-w-[1264px] items-center justify-between gap-4 px-4 py-6 sm:px-8 md:py-8">
+      <header className="relative mx-auto flex w-full max-w-[720px] items-center justify-between gap-4 px-4 py-6 sm:px-8 md:py-8">
         <Link
           href="/"
           aria-label="Back to the home page"

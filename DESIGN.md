@@ -500,3 +500,7 @@ Decision (Bryan, 2026-11-29): the product uses abstract imagery, like top fintec
 ## Typography update
 
 Decision (Bryan, 2026-11-29): titles and headers use **Poppins** (600, 700 for the landing display headline) with tracking -0.02em. Body and UI text stay in Inter (500, 700). This replaces Aeonik for headings and drops the 0.075em tracking on headlines; tracking stays only on small uppercase eyebrows, which align with their heading. Token: `--font-display` (`font-display` utility). Every `h1`, `h2` and `h3` gets it by default.
+
+## Header alignment rule
+
+Decision (Bryan, 2026-11-29): on every page outside the console (landing, sign in, onboarding, Gmail callback) the top bar uses the same container as the page content, so the wordmark and the header actions align with the content edges. The console is the only exception: its side nav is fixed to the left edge.
