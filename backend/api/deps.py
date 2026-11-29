@@ -26,11 +26,11 @@ BearerCredentialsDep = Annotated[HTTPAuthorizationCredentials | None, Security(_
 
 async def get_current_user(clients: ClientsDep, credentials: BearerCredentialsDep) -> CurrentUser:
     if credentials is None:
-        raise _unauthorized("missing bearer token")
+        raise _unauthorized("falta el token de acceso")
     try:
         return await clients.auth.user_from_token(credentials.credentials)
     except InvalidTokenError:
-        raise _unauthorized("invalid token") from None
+        raise _unauthorized("token inválido") from None
 
 
 def _unauthorized(detail: str) -> HTTPException:
