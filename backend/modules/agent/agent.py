@@ -1,3 +1,4 @@
+import json
 from time import monotonic
 
 from deepagents import (
@@ -35,7 +36,7 @@ MILLISECONDS_PER_SECOND = 1000
 UNKNOWN_MODEL_NAME = "unknown"
 TOOL_ERROR_EVENT = "on_tool_error"
 TOOL_END_EVENTS = frozenset({"on_tool_end", TOOL_ERROR_EVENT})
-TOOL_ERROR_MARKER = '"error"'
+TOOL_ERROR_KEY = "error"
 INSTRUCTION_CLOSING_TAG = "</instruction>"
 FILESYSTEM_TOOL_NAMES = frozenset(
     {"ls", "read_file", "write_file", "edit_file", "delete", "glob", "grep", "execute"}
@@ -142,7 +143,7 @@ async def _record_tool_end(
     event: StreamEvent, events: RunEventRecorder, started_at: float | None
 ) -> None:
     output_text = _tool_output_text(event)
-    tool_succeeded = event["event"] != TOOL_ERROR_EVENT and TOOL_ERROR_MARKER not in output_text
+    tool_succeeded = event["event"] != TOOL_ERROR_EVENT and not _reports_error(output_text)
     await events.tool_finished(
         event["name"],
         call_id=event["run_id"],
@@ -179,3 +180,15 @@ def _final_reply_text(event: StreamEvent) -> str:
     if not is_final_reply:
         return ""
     return message_text(reply.content).strip()
+
+
+def _reports_error(output_text: str) -> bool:
+    """A tool fails when its JSON result has a top-level "error" value.
+
+    A nested field named "error", like a statement's read error set to null, is data.
+    """
+    try:
+        result = json.loads(output_text)
+    except ValueError:
+        return False
+    return isinstance(result, dict) and bool(result.get(TOOL_ERROR_KEY))
