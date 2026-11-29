@@ -105,7 +105,11 @@ async def test_scan_raises_the_seeded_findings(pools: Pools, owner_id: UUID) -> 
 
     [duplicate] = by_kind[SuggestionKind.DUPLICATE_CHARGE]
     assert "Netflix" in duplicate.title
-    assert duplicate.action.kind is SuggestionActionKind.FREEZE_CARD
+    assert duplicate.action.kind is SuggestionActionKind.AGENT_RUN
+    assert duplicate.action.label == "Ask Netflix for a refund"
+    assert duplicate.action.card_id is None
+    assert duplicate.evidence[1] in (duplicate.action.instruction or "")
+    assert "Draft a refund request to Netflix" in (duplicate.action.instruction or "")
     assert len(duplicate.evidence) == 2
 
     [unknown] = by_kind[SuggestionKind.UNKNOWN_MERCHANT]
@@ -252,7 +256,7 @@ def test_same_amount_a_month_apart_is_not_a_duplicate() -> None:
     assert detect_duplicate_charges(_context(monthly)) == []
     twice = [_debit("Spotify", "11.99", 10, "s"), _debit("Spotify", "11.99", 9.9, "s")]
     [draft] = detect_duplicate_charges(_context(twice))
-    assert draft.action.kind is SuggestionActionKind.ACKNOWLEDGE
+    assert draft.action.kind is SuggestionActionKind.AGENT_RUN
 
 
 def test_recurrence_ignores_same_day_repeats_and_irregular_gaps() -> None:
@@ -278,7 +282,8 @@ def test_statement_rows_never_get_a_belo_action() -> None:
         _debit("JUMBO", "45", 9.9, None, card_account),
     ]
     [duplicate] = detect_duplicate_charges(_context(twice, [belo_card]))
-    assert duplicate.action.kind is SuggestionActionKind.ACKNOWLEDGE
+    assert duplicate.action.kind is SuggestionActionKind.AGENT_RUN
+    assert duplicate.action.card_id is None
     gym = [_debit("Gym", "30", days, "sport", card_account) for days in (57, 27)]
     assert [c.counterparty for c in recurring_charges(_context(gym))] == ["Gym"]
     assert detect_upcoming_bills(_context(gym)) == []

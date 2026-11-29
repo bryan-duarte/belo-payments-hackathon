@@ -84,7 +84,7 @@ def detect_duplicate_charges(context: ScanContext) -> list[SuggestionDraft]:
         for earlier, later in zip(charges, charges[1:], strict=False):
             if later.executed_at - earlier.executed_at > context.tuning.duplicate_window:
                 continue
-            drafts.append(_duplicate_draft(context, earlier, later))
+            drafts.append(_duplicate_draft(earlier, later))
     return drafts
 
 
@@ -170,22 +170,28 @@ def recurring_charges(context: ScanContext) -> list[RecurringCharge]:
     return sorted(charges, key=lambda charge: charge.next_due)
 
 
-def _duplicate_draft(
-    context: ScanContext, earlier: BeloTransaction, later: BeloTransaction
-) -> SuggestionDraft:
+def _duplicate_draft(earlier: BeloTransaction, later: BeloTransaction) -> SuggestionDraft:
     amount = format_money(later.amount)
-    action = _freeze_action(context, later, "while you dispute it", "Got it")
+    day = _day(later.executed_at)
+    gap = _minutes(later.executed_at - earlier.executed_at)
     return SuggestionDraft(
         kind=SuggestionKind.DUPLICATE_CHARGE,
         severity=SuggestionSeverity.WARNING,
         fingerprint=f"duplicate_charge:{later.transaction_id}",
         title=f"{later.counterparty} charged you twice",
         insight=(
-            f"{later.counterparty} charged {amount} twice on "
-            f"{_day(later.executed_at)}, {_minutes(later.executed_at - earlier.executed_at)} "
-            "apart. One of them is probably a duplicate you can ask them to refund."
+            f"{later.counterparty} charged {amount} twice on {day}, {gap} apart. "
+            "One of them is probably a duplicate you can ask them to refund."
         ),
-        action=action,
+        action=SuggestionAction(
+            kind=SuggestionActionKind.AGENT_RUN,
+            label=f"Ask {later.counterparty} for a refund",
+            instruction=(
+                f"Draft a refund request to {later.counterparty} for the duplicate charge of "
+                f"{amount} on {day}, transaction {later.transaction_id}. "
+                f"Reason: charged twice, {gap} apart."
+            ),
+        ),
         evidence=[earlier.transaction_id, later.transaction_id],
     )
 
@@ -200,7 +206,7 @@ def _unknown_merchant_draft(
         if typical
         else "a merchant you have never paid before"
     )
-    action = _freeze_action(context, debit, None, "I recognize it")
+    action = _freeze_action(context, debit, "I recognize it")
     return SuggestionDraft(
         kind=SuggestionKind.UNKNOWN_MERCHANT,
         severity=SuggestionSeverity.HIGH,
@@ -292,16 +298,15 @@ def _is_payable_bill(charge: RecurringCharge) -> bool:
 
 
 def _freeze_action(
-    context: ScanContext, transaction: BeloTransaction, reason: str | None, fallback_label: str
+    context: ScanContext, transaction: BeloTransaction, fallback_label: str
 ) -> SuggestionAction:
     """Offer to freeze the Belo card only for a Belo charge; a bank card is out of reach."""
     card = context.active_card()
     if card is None or is_statement_account(transaction.account_id):
         return _acknowledge(fallback_label)
-    label = f"Freeze {card.label} •{card.last4}"
     return SuggestionAction(
         kind=SuggestionActionKind.FREEZE_CARD,
-        label=f"{label} {reason}" if reason else label,
+        label=f"Freeze {card.label} •{card.last4}",
         card_id=card.card_id,
     )
 
