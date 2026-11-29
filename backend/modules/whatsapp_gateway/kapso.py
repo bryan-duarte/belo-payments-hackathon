@@ -125,7 +125,7 @@ def _caption(document: dict[str, Any], message_metadata: dict[str, Any]) -> str:
 def _received_at(unix_timestamp: object) -> datetime | None:
     try:
         return datetime.fromtimestamp(int(str(unix_timestamp)), tz=UTC)
-    except (TypeError, ValueError, OverflowError):
+    except (TypeError, ValueError, OverflowError, OSError):
         return None
 
 
