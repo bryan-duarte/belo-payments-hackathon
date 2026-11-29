@@ -268,7 +268,7 @@ async def build_clients(
             max_model_calls=settings.agent.max_model_calls,
         ),
         tavily=settings.tavily,
-        belo_console_url=settings.belo.console_url,
+        belo_console_url=settings.belo.app_url,
     )
     agent = AgentClient(AgentService(agent_dependencies, guardrails, registry))
     cards = CardsClient(CardsService(belo_gateway))

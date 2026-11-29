@@ -15,6 +15,7 @@ from api.routers.belo import belo_callback_router, belo_router
 from clients.belo_connection import BeloConnectionClient
 from contracts.auth import CurrentUser
 from contracts.belo import BeloConnectFailure, BeloConnectionStatus
+from core.config import BeloSettings
 from core.db import Pools
 from modules.belo_gateway import (
     BeloConnectionService,
@@ -261,3 +262,9 @@ async def test_callback_route_redirects_to_console(
     assert connected.status_code == 302
     assert connected.headers["location"] == f"{CONSOLE_URL}/belo?status=connected"
     assert replayed.headers["location"] == f"{CONSOLE_URL}/belo?status=error&reason=expired_state"
+
+
+def test_the_open_belo_link_goes_to_belo_and_not_to_this_console() -> None:
+    settings = BeloSettings(_env_file=None, token_key=SecretStr(Fernet.generate_key().decode()))
+
+    assert (settings.app_url, settings.console_url) == ("https://belo.app", CONSOLE_URL)

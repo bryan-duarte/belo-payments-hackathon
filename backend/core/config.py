@@ -157,6 +157,7 @@ class BeloSettings(BaseSettings):
     mcp_url: str = "https://b2b.belo.app/mcp"
     api_public_url: str = "http://localhost:8000"
     console_url: str = "http://localhost:3000"
+    app_url: str = "https://belo.app"
     token_key: SecretStr
     client_name: str = "Belo Payments Agent"
     operate_scopes: list[str] = list(BELO_WRITE_SCOPES)
