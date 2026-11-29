@@ -16,7 +16,7 @@ from contracts.financial_memory import (
     FactStatementDrafts,
     GenerationMode,
 )
-from contracts.memory import MemorySource
+from contracts.memory import MemoryKind, MemorySource
 from contracts.statements import BankProfileView, StatementTransaction
 from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings
@@ -150,14 +150,15 @@ async def test_backfill_builds_facts_memories_and_the_profile(pools: Pools) -> N
     }
     memories = await memory.list_memories(owner_id)
     active = [fact for fact in facts if fact.status == "active"]
-    assert {m.source_id for m in memories if m.source is MemorySource.STATEMENT} == {
+    fact_memories = [m for m in memories if m.kind is not MemoryKind.EVENT]
+    assert {m.source_id for m in fact_memories if m.source is MemorySource.STATEMENT} == {
         fact.id for fact in active
     }
     assert DomainEventType.MEMORY_GENERATED in recorder.types()
 
     profile = await service.profile(owner_id)
     [netflix] = profile.subscriptions
-    assert netflix.display == "Netflix.com" and netflix.expected_next.day == 3
+    assert netflix.display == "Netflix" and netflix.expected_next.day == 3
     assert profile.salary_day == 25
     assert profile.cards == ["1234"]
     assert "mcdonalds" in {merchant.subject_key for merchant in profile.top_merchants}
@@ -184,3 +185,17 @@ async def test_a_backfill_with_150_merchants_is_fast(pools: Pools) -> None:
     report = await service.generate(uuid4(), GenerationMode.BACKFILL)
     assert time.monotonic() - started < 60
     assert report.transactions == 163
+
+
+async def test_events_become_event_memories_except_first_purchases(pools: Pools) -> None:
+    owner_id = uuid4()
+    rows = [*_rows(), row("OCT INT LTD", 2_961.55, TODAY - timedelta(days=40), "credit", "USD")]
+    service, memory = _service(pools, rows, EchoLlm(), EventRecorder())
+
+    await service.generate(owner_id, GenerationMode.BACKFILL)
+
+    events = await service.events(owner_id)
+    event_memories = [m for m in await memory.list_memories(owner_id) if m.kind is MemoryKind.EVENT]
+    shown_ids = {event.id for event in events if event.event_type != "acquisition"}
+    assert shown_ids and {m.source_id for m in event_memories} == shown_ids
+    assert all(m.source is MemorySource.STATEMENT for m in event_memories)

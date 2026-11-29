@@ -26,6 +26,7 @@ const SOURCE_ICON_PATHS: Record<MemorySource, string> = {
   approval: "m5 12.5 4.5 4.5L19 7.5",
   rejection: "M7 7l10 10M17 7 7 17",
   manual: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  statement: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
 };
 
 function SourceLabel({ source }: { source: MemorySource }) {

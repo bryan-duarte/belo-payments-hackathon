@@ -21,7 +21,11 @@ from contracts.financial_memory import (
 )
 from modules.financial_memory.signals.recurrence import next_occurrence
 from modules.financial_memory.types import (
+    DIM_CARD_BEHAVIOR,
     DIM_COMMITMENT,
+    DIM_MERCHANT_AFFINITY,
+    DIM_SERVICE_USAGE,
+    MEASURED_TRAIT_TYPES,
     SIG_ACQUISITION,
     SIG_COMMITMENT_DRIFT,
     SIG_DAY_OF_MONTH_ANCHOR,
@@ -42,6 +46,7 @@ from modules.financial_memory.types import (
     SIG_RECURRENCE,
     SIG_SPEND_ANOMALY,
     SIG_TRAIT_BRAND_SWITCH,
+    SINGLE_OBSERVATION_TRAIT_TYPES,
     TRAIT_SIGNAL_TYPES,
     Signal,
     Txn,
@@ -121,6 +126,7 @@ IMPORTANCE_STOPPED = 0.8
 IMPORTANCE_STARTED = 0.7
 IMPORTANCE_CHANGED = 0.6
 
+MEASURED_DIMENSIONS = frozenset({DIM_MERCHANT_AFFINITY, DIM_SERVICE_USAGE, DIM_CARD_BEHAVIOR})
 RECOMPUTED_EVERY_RUN = frozenset({"first_seen", "last_seen", "expected_next"})
 TRAIT_VOLATILE = frozenset(
     {
@@ -173,6 +179,8 @@ def reconcile(
     result.facts += drift_writes
     written |= {write.draft.fact_key for write in drift_writes}
     result.facts += _superseded_by_switch(candidates, stored, written)
+    written |= {write.draft.fact_key for write in result.facts}
+    result.facts += _retired_measured_traits(candidates, stored, written)
     started = _started_events(result.facts) if mode is GenerationMode.DAILY else []
     result.events = _dedup_events([*_signal_events(signals), *started, *drift_events], events)
     _link_evidence(result)
@@ -190,6 +198,10 @@ class Candidate:
     @property
     def is_trait(self) -> bool:
         return self.signal.type in TRAIT_SIGNAL_TYPES
+
+    @property
+    def is_measured(self) -> bool:
+        return self.signal.type in MEASURED_TRAIT_TYPES
 
 
 def _candidates(signals: list[Signal]) -> list[Candidate]:
@@ -267,7 +279,8 @@ def evidence_entries(txns: tuple[Txn, ...] | list[Txn]) -> list[dict[str, object
 def _meets_thresholds(candidate: Candidate) -> bool:
     support, confidence = candidate.draft.support, candidate.draft.confidence
     if candidate.is_trait:
-        if candidate.signal.type == SIG_TRAIT_BRAND_SWITCH:
+        is_single_observation_trait = candidate.signal.type in SINGLE_OBSERVATION_TRAIT_TYPES
+        if candidate.signal.type == SIG_TRAIT_BRAND_SWITCH or is_single_observation_trait:
             return confidence >= TRAIT_PROMOTION_MIN_CONFIDENCE
         return (
             int(support["occurrence_count"]) >= TRAIT_PROMOTION_MIN_OBSERVATIONS
@@ -283,8 +296,9 @@ def _meets_thresholds(candidate: Candidate) -> bool:
     )
 
 
-def _structured_equal(new: dict[str, object], old: dict[str, object], is_trait: bool) -> bool:
-    ignored = RECOMPUTED_EVERY_RUN | (TRAIT_VOLATILE if is_trait else frozenset())
+def _structured_equal(new: dict[str, object], old: dict[str, object], candidate: Candidate) -> bool:
+    has_volatile_measurement = candidate.is_trait and not candidate.is_measured
+    ignored = RECOMPUTED_EVERY_RUN | (TRAIT_VOLATILE if has_volatile_measurement else frozenset())
     return all(new.get(key) == old.get(key) for key in (set(new) | set(old)) - ignored)
 
 
@@ -312,7 +326,7 @@ def _reconcile_facts(
             and _meets_thresholds(candidate)
         )
         status = FactStatus.ACTIVE if promotes else prior.status
-        if _structured_equal(draft.structured, prior.structured, candidate.is_trait):
+        if _structured_equal(draft.structured, prior.structured, candidate):
             if promotes:
                 update = {"status": status, "support": support, "statement": prior.statement}
                 writes.append(
@@ -416,6 +430,29 @@ def _superseded_by_switch(
         fact_key = f"{DIM_COMMITMENT}#{candidate.signal.measurement['merchant_key']}"
         prior = stored.get(fact_key)
         if prior is None or fact_key in written or prior.status is FactStatus.RETIRED:
+            continue
+        draft = FactDraft.model_validate(
+            {**prior.model_dump(include=set(FactDraft.model_fields)), "status": FactStatus.RETIRED},
+            strict=False,
+        )
+        writes.append(FactWrite(draft, None, False, False))
+    return writes
+
+
+def _retired_measured_traits(
+    candidates: list[Candidate], stored: dict[str, FinancialFact], written: set[str]
+) -> list[FactWrite]:
+    """A usage or card charge with no row left in the window is history, not a memory."""
+    measured_now = {candidate.draft.fact_key for candidate in candidates}
+    writes = []
+    for prior in stored.values():
+        is_stale = (
+            prior.dimension in MEASURED_DIMENSIONS
+            and prior.status is not FactStatus.RETIRED
+            and prior.fact_key not in measured_now
+            and prior.fact_key not in written
+        )
+        if not is_stale:
             continue
         draft = FactDraft.model_validate(
             {**prior.model_dump(include=set(FactDraft.model_fields)), "status": FactStatus.RETIRED},

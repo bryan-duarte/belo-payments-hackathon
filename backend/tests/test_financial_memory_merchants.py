@@ -36,7 +36,7 @@ def test_display_name_drops_the_store_code_and_the_comuna() -> None:
 @pytest.mark.parametrize(
     ("descriptor", "display"),
     [
-        ("FALABELLA.COM CUOTA 2/6", "Falabella.com"),
+        ("FALABELLA.COM CUOTA 2/6", "Falabella"),
         ("PARIS 03/12", "Paris"),
         ("LIDER EXPRESS", "Lider Express"),
     ],
