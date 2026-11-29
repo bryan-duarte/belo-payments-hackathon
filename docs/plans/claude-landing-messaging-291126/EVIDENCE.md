@@ -1,4 +1,4 @@
-# Evidence: landing messaging option 2
+# Evidence: landing messaging option 4
 
 Desktop (1440px), full page:
 

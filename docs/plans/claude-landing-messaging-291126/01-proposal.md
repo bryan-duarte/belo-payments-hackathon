@@ -1,18 +1,20 @@
-# Landing messaging: "Nada se paga sin tu regla"
+# Landing messaging: "Paga a tiempo y ahorra"
 
 Bryan asked for five ways to re-message the landing page (copy and highlighted benefits, same brand and layout). Options artifact: https://claude.ai/artifact/QDCTN3gKRLKvZDaZKNEKZU
 
 ## Choice (Bryan, 2026-11-29)
 
-Option 2, "Nada se paga sin tu regla": lead with trust. The exact validation of every payment request against the user's rules is the hero; the rest becomes benefits.
+Option 4, "Paga a tiempo y ahorra" (he first tapped option 2, then changed to 4). Lead with tangible value: background research for savings and the best moment to transfer. Setup and control follow.
 
 ## Page order
 
-1. Hero: "Un agente que paga tus cuentas, dentro de tus reglas."
-2. Cómo valida: 5-step flow (cuenta llega por Gmail/WhatsApp con Kapso, el agente propone, validación exacta, solicitud en Belo vía MCP, tú apruebas). The validation step is highlighted.
-3. Tus reglas: monto máximo, límites diario y mensual, comercios permitidos, historial verificable.
-4. Qué aprende: cartolas from Gmail and traditional banks, memoria financiera, learning from approve/reject/feedback.
-5. Beneficios: background research for bank promotions, when to transfer (income and exchange rate), everything in the calendar.
-6. FAQ rewritten around "¿El agente paga así como así?".
+1. Hero: "Paga a tiempo, en el mejor momento y con descuento." CTA "Empezar a ahorrar".
+2. Ahorro en background: promociones de tu banco, mejores planes, momento para transferir (ingresos y tipo de cambio).
+3. Cómo funciona: Gmail y tus bancos, Belo por MCP, WhatsApp con Kapso, memoria financiera.
+4. Control, "Nunca paga solo": tus reglas, validación exacta, tú apruebas en Belo, aprende de tus decisiones.
+5. Tu casa: pagos y ahorros en el mismo calendario.
+6. FAQ led by savings questions, then control.
+
+Images reuse the existing studio set (wallet-bridge, onboarding-cards, calendar-planes). New Cenini renders were generated but the cloud container can't download from Cenini's image host, so they were not used.
 
 Only `frontend/src/app/page.tsx` changes. README.md is untouched.
