@@ -73,3 +73,9 @@ Bryan asked to show the Belo MCP connection next to WhatsApp. It reuses the exis
 
 ![WhatsApp and Belo MCP, desktop](evidence/18-onboarding-whatsapp-and-belo-mcp-desktop.png)
 ![WhatsApp and Belo MCP, phone](evidence/19-onboarding-whatsapp-and-belo-mcp-phone.png)
+
+## Follow-up: Powered by Kapso in the onboarding menu
+
+The left onboarding menu ("Configura tu perfil financiero") now shows the Powered by Kapso badge under the step list.
+
+![Onboarding menu with Powered by Kapso](evidence/20-onboarding-rail-powered-by-kapso.png)
