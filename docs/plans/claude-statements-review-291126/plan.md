@@ -72,3 +72,13 @@ manual upload during onboarding, WhatsApp/bill intake).
 - End to end in the UI with Bryan's 12 BCI statements: upload in onboarding, open the
   Cartolas page, open a statement's PDF and transactions, ask the agent about past
   spending and see it call the tool. Screenshots in `EVIDENCE.md`.
+
+## Decision added (Bryan, 2026-11-29)
+
+Bryan asked for the transactions view to be source-agnostic, with every row carrying its source (bank statement or Belo MCP). The recommended option was taken: one stored ledger with a source on each row. The product migration `a7c3e91f5d20` renames `statement_transactions` to `user_transactions` and keeps the row ids. It adds `source`, `source_ref`, `account_ref` and `category`, and makes `statement_id` nullable. Belo account movements are synced into the ledger through the Belo gateway, which is still simulated. They will switch to the Belo MCP once its transaction tool is mapped. The console gets a **Movimientos** page (every source, filter by source) next to **Cartolas**.
+
+## Implementation notes
+
+- `us-implementation` and `us-frontend-design` were not available in the cloud session, so the work followed this plan and DESIGN.md ("Console adaptation").
+- Verified: 382 backend tests pass (6 new in `tests/test_transaction_ledger.py`). There is one Alembic head per DB (product `a7c3e91f5d20`, agent `80ce9c062514`, audit `e0ce46ea5829`). `alembic check` is clean. The downgrade and upgrade round trip works. `next build` passes. Screenshots are in EVIDENCE.md.
+- Pre-existing and not changed here: lint-imports flags `modules.memory.service -> modules.guardrails.errors`, and biome flags the formatting of `InboxList.tsx`.
