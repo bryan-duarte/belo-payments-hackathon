@@ -5,7 +5,7 @@ from clients.decisions import DecisionsClient
 from contracts.decisions import ChoiceOption, ChoiceQuestion, DecisionInput
 from contracts.gmail import MailAttachment, MailMessage
 from core.logging_config import get_logger
-from modules.statements.banks import KnownBank
+from modules.statements.banks import KnownBank, search_names
 
 logger = get_logger(__name__)
 
@@ -16,12 +16,34 @@ EMAIL_KIND_QUESTION = "email_kind"
 MIN_STATEMENT_CONFIDENCE = 0.6
 PDF_EXTENSION = ".pdf"
 PDF_MIME_TYPE = "application/pdf"
+PDF_FILTER = "has:attachment filename:pdf"
+# How banks name a statement in the subject or body, from Chile to Brazil, the USA and
+# Quebec. Gmail matches whole words, so plurals are listed on their own.
+STATEMENT_TERMS = (
+    "estado de cuenta",
+    "estados de cuenta",
+    "eecc",
+    "cartola",
+    "cartolas",
+    "resumen de cuenta",
+    "resumen de tarjeta",
+    "extracto",
+    "extractos",
+    "fatura",
+    "statement",
+    "statements",
+    "e-statement",
+    "estatement",
+    "releve",
+    "relevé",
+)
 EMAIL_KIND_DECISION = ChoiceQuestion(
     name=EMAIL_KIND_QUESTION,
     instructions=(
-        "Clasifica el correo que envió un banco. bank_statement es un estado de cuenta "
-        "periódico de una cuenta o tarjeta de crédito (estado de cuenta, cartola) con el estado "
-        "adjunto en PDF."
+        "Clasifica el correo que pudo enviar el banco indicado. bank_statement es un estado de "
+        "cuenta periódico de una cuenta o tarjeta de ese banco (estado de cuenta, EECC, cartola, "
+        "resumen, extracto, fatura, statement) con el estado adjunto en PDF, aunque el PDF "
+        "tenga clave o un nombre genérico. Si el estado de cuenta es de otro banco, elige other."
     ),
     choices=[
         ChoiceOption(
@@ -35,15 +57,29 @@ EMAIL_KIND_DECISION = ChoiceQuestion(
 )
 
 
-def gmail_query(bank: KnownBank, months: int) -> str:
+def gmail_queries(bank: KnownBank, months: int) -> list[str]:
+    """Gmail searches for one bank's statements, run together and merged.
+
+    The bank's known senders are only a hint: the name search finds statements sent from
+    an address we don't know, and it is the only search for a bank outside the catalog.
+    """
     newer_than = f"newer_than:{months * DAYS_PER_MONTH}d"
+    names = _any_of(search_names(bank))
+    queries = [f"{names} {_any_of(STATEMENT_TERMS)} {PDF_FILTER} {newer_than}"]
     if bank.sender_domains:
         senders = " OR ".join(bank.sender_domains)
-        return f"from:({senders}) has:attachment filename:pdf {newer_than}"
-    subject_words = " OR ".join(f'"{word}"' for word in bank.subject_words)
-    return (
-        f'"{bank.display_name}" subject:({subject_words}) has:attachment filename:pdf {newer_than}'
-    )
+        queries.insert(0, f"from:({senders}) {PDF_FILTER} {newer_than}")
+    return queries
+
+
+def merged(message_lists: list[list[MailMessage]]) -> list[MailMessage]:
+    unique = {message.message_id: message for messages in message_lists for message in messages}
+    return list(unique.values())
+
+
+def needs_full_message(message: MailMessage) -> bool:
+    """A light search result can miss the attachment list or the body."""
+    return not message.attachments or not message.body_text.strip()
 
 
 def statement_pdf(message: MailMessage) -> MailAttachment | None:
@@ -83,10 +119,18 @@ async def _is_statement(decisions: DecisionsClient, bank: KnownBank, message: Ma
         answers = await decisions.ask(decision_input, [EMAIL_KIND_DECISION])
     except Exception:
         logger.warning("email_kind_fallback", bank=bank.slug, exc_info=True)
-        return _subject_names_a_statement(bank, message.subject)
+        return _names_a_statement(message)
     return answers.choice(EMAIL_KIND_QUESTION, MIN_STATEMENT_CONFIDENCE) == STATEMENT_KIND
 
 
-def _subject_names_a_statement(bank: KnownBank, subject: str) -> bool:
-    lowered_subject = subject.lower()
-    return any(word in lowered_subject for word in bank.subject_words)
+def _names_a_statement(message: MailMessage) -> bool:
+    """The check used when the classifier is down: the subject or a PDF name says statement
+    ("EECCvirtual.pdf", "Estado de Cuenta CMR_112026.pdf")."""
+    names = [message.subject, *(attachment.filename for attachment in message.attachments)]
+    lowered = " ".join(names).lower()
+    return any(term in lowered for term in STATEMENT_TERMS)
+
+
+def _any_of(terms: tuple[str, ...]) -> str:
+    quoted = [f'"{term}"' if " " in term or "-" in term else term for term in terms]
+    return f"({' OR '.join(quoted)})"

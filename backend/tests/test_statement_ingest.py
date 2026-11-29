@@ -49,9 +49,11 @@ async def test_discover_keeps_statements_and_stores_the_password_hint(
 
     assert [email.attachment.filename for email in emails] == ["oct.pdf", "sep.pdf"]
     assert emails[0].hint is not None and emails[0].hint.rule == HINT_RULE
-    assert pipeline.gmail.queries == [
-        "from:(bci.cl OR mail.bci.cl) has:attachment filename:pdf newer_than:186d"
-    ]
+    assert pipeline.gmail.queries[0] == (
+        "from:(eeccvirtual.cl OR bci.cl OR mail.bci.cl) has:attachment filename:pdf newer_than:186d"
+    )
+    assert len(pipeline.gmail.queries) == 2
+    assert pipeline.gmail.fetched == []
     assert (await pipeline.service.hint_for(owner_id, "bci")).rule == HINT_RULE
 
 
