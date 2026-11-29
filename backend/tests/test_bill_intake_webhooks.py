@@ -75,7 +75,7 @@ async def test_an_unknown_mail_account_returns_202_and_stores_nothing(pools: Poo
 
 async def test_a_whatsapp_document_is_stored_once(pools: Pools) -> None:
     harness = build_intake(pools, WhatsAppClient(whatsapp_service(pools)))
-    owner_id, phone = await _registered_owner(whatsapp_service(pools))
+    owner_id, phone = await _registered_owner(pools)
     body, headers = _signed(_document_payload(phone))
 
     first = await _post(_app(harness), "/webhooks/whatsapp", body, headers)
@@ -92,7 +92,7 @@ async def test_a_whatsapp_batch_with_an_out_of_range_timestamp_stores_every_docu
     pools: Pools,
 ) -> None:
     harness = build_intake(pools, WhatsAppClient(whatsapp_service(pools)))
-    owner_id, phone = await _registered_owner(whatsapp_service(pools))
+    owner_id, phone = await _registered_owner(pools)
     far_future = _document_payload(phone)
     far_future["message"]["timestamp"] = "99999999999999999"
     batch = {"data": [_document_payload(phone), far_future, _document_payload(phone)]}

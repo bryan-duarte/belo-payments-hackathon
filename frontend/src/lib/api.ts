@@ -49,6 +49,8 @@ import type {
   WebhookEventTypeInfo,
   WebhookUpdate,
   WebhookWithSecret,
+  WhatsAppSetupStart,
+  WhatsAppState,
 } from "@/lib/types";
 
 const TOKEN_KEY = "belo_agent_token";
@@ -275,6 +277,20 @@ export const api = {
       {},
     ),
   disconnectBelo: () => remove("/belo/connection"),
+  whatsapp: () => request<WhatsAppState>("/whatsapp"),
+  connectWhatsApp: (phone: string) =>
+    send<WhatsAppState>("PUT", "/whatsapp/phone", { phone }),
+  newWhatsAppCode: () =>
+    send<WhatsAppState>("POST", "/whatsapp/activation", {}),
+  startWhatsAppOwnNumber: () =>
+    send<WhatsAppSetupStart>("POST", "/whatsapp/own-number", {}),
+  confirmWhatsAppOwnNumber: (setup_link_id: string, phone_number_id: string) =>
+    send<WhatsAppState>("POST", "/whatsapp/own-number/confirm", {
+      setup_link_id,
+      phone_number_id,
+    }),
+  disconnectWhatsApp: () =>
+    request<WhatsAppState>("/whatsapp/phone", { method: "DELETE" }),
   onboarding: () => request<OnboardingView>("/onboarding"),
   startOnboarding: () => send<OnboardingView>("POST", "/onboarding/start", {}),
   answerForm: (formId: string, answer: FormAnswer) =>

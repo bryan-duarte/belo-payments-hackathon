@@ -11,6 +11,7 @@ import {
   PRIMARY_BUTTON_CLASS,
   SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
+import { BELO_RETURN_KEY } from "@/components/onboarding/forms/BeloMcpConnect";
 import { ApiError, api } from "@/lib/api";
 import type { BeloConnection } from "@/lib/types";
 
@@ -121,6 +122,17 @@ const PERMISSION_CARDS = [
     ],
   },
 ];
+
+// Onboarding sends people to Belo and wants them back where they were.
+function takeReturnPath(): string | null {
+  try {
+    const stored = sessionStorage.getItem(BELO_RETURN_KEY);
+    sessionStorage.removeItem(BELO_RETURN_KEY);
+    return stored?.startsWith("/") ? stored : null;
+  } catch {
+    return null;
+  }
+}
 
 function outcomeMessage(outcome: string | null, reason: string | null) {
   if (outcome === CONNECTED_OUTCOME) {
@@ -245,7 +257,7 @@ export function BeloAccountView() {
   useEffect(() => {
     load();
     if (searchParams.has("status")) {
-      router.replace(BELO_PAGE_PATH);
+      router.replace(takeReturnPath() ?? BELO_PAGE_PATH);
     }
   }, [load, router, searchParams]);
 

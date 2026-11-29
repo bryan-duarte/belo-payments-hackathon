@@ -8,8 +8,12 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from contracts.whatsapp import WhatsAppDocument, WhatsAppUnsupportedMessage
-from modules.whatsapp_gateway.errors import KapsoMediaError, WhatsAppPhoneInvalidError
+from contracts.whatsapp import KapsoSandboxSession, WhatsAppDocument, WhatsAppUnsupportedMessage
+from modules.whatsapp_gateway.errors import (
+    KapsoMediaError,
+    KapsoSandboxError,
+    WhatsAppPhoneInvalidError,
+)
 
 E164_PHONE = re.compile(r"^\+[1-9]\d{7,14}$")
 PHONE_FORMATTING_CHARACTERS = re.compile(r"[\s\-().]")
@@ -165,3 +169,40 @@ def _received_at(unix_timestamp: object) -> datetime | None:
 def _mapping(container: dict[str, Any], key: str) -> dict[str, Any]:
     nested_value = container.get(key)
     return nested_value if isinstance(nested_value, dict) else {}
+
+
+def sandbox_session(body: object) -> KapsoSandboxSession:
+    """Read a Kapso sandbox session from a `{"data": {...}}` or bare response."""
+    session = body.get("data", body) if isinstance(body, dict) else None
+    if not isinstance(session, dict) or not session.get("id"):
+        raise KapsoSandboxError("sandbox response has no session")
+    return KapsoSandboxSession(
+        session_id=str(session["id"]),
+        status=str(session.get("status") or ""),
+        activation_code=_optional_text(session.get("activation_code")),
+        activation_link=_optional_https(session.get("activation_link")),
+        expires_at=_timestamp(session.get("expires_at")),
+        activated_at=_timestamp(session.get("activated_at")),
+    )
+
+
+def _optional_text(value: object) -> str | None:
+    return str(value) if value else None
+
+
+def _optional_https(value: object) -> str | None:
+    return value if isinstance(value, str) and is_secure_url(value) else None
+
+
+def _timestamp(value: object) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def is_secure_url(value: object) -> bool:
+    return isinstance(value, str) and urlsplit(value).scheme == SECURE_SCHEME

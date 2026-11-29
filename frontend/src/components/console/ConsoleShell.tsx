@@ -56,6 +56,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Ajustes",
     items: [
+      { href: "/whatsapp", label: "WhatsApp", icon: "whatsapp" },
       { href: "/webhooks", label: "Webhooks", icon: "webhooks" },
       { href: "/belo", label: "Cuenta Belo", icon: "belo" },
     ],

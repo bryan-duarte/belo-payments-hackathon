@@ -222,6 +222,14 @@ class KapsoSettings(BaseSettings):
     base_url: str = "https://api.kapso.ai"
     sandbox_phone_number_id: str = ""
     sandbox_display_number: str = ""
+    # Kapso sandbox sessions (activation codes) live on the app API, not the platform API.
+    sandbox_api_url: str = "https://app.kapso.ai/api/v1"
+    sandbox_agent_id: str = ""
+    # Own WhatsApp Business numbers (Kapso setup link + Meta signup).
+    # webhook_url is this backend's public POST /webhooks/whatsapp; empty hides the option.
+    webhook_url: str = ""
+    # Where Kapso sends the user after the Meta signup. Empty uses BELO_BELO__CONSOLE_URL.
+    callback_url: str = ""
 
 
 class CalendarSettings(BaseSettings):

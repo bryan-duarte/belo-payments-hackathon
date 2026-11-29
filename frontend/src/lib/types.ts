@@ -370,3 +370,26 @@ export type BeloConnection = {
 export type BeloConnectStart = {
   authorize_url: string;
 };
+
+export type WhatsAppLinkStatus = "disconnected" | "pending" | "active";
+
+export type WhatsAppActivation = {
+  code: string;
+  link: string | null;
+  expires_at: string | null;
+};
+
+export type WhatsAppConnectionMode = "sandbox" | "own_number";
+
+export type WhatsAppState = {
+  phone: string | null;
+  status: WhatsAppLinkStatus;
+  mode: WhatsAppConnectionMode;
+  activation: WhatsAppActivation | null;
+  activated_at: string | null;
+  sandbox_display_number: string;
+  chat_link: string | null;
+  own_number_available: boolean;
+};
+
+export type WhatsAppSetupStart = { redirect_url: string };

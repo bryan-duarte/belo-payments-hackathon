@@ -1,26 +1,19 @@
 "use client";
 
-import { type SubmitEvent, useState } from "react";
+import { GHOST_BUTTON_CLASS } from "@/components/console/styles";
+import { BeloMcpConnect } from "@/components/onboarding/forms/BeloMcpConnect";
 import {
-  ERROR_CLASS,
-  GHOST_BUTTON_CLASS,
-  INPUT_CLASS,
-  PRIMARY_BUTTON_CLASS,
-} from "@/components/console/styles";
-import {
-  ACTIONS_CLASS,
   ACTIVE_CARD_CLASS,
-  FIELD_CLASS,
   FormCardHeader,
-  LABEL_CLASS,
 } from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
-import { ApiError, api } from "@/lib/api";
+import {
+  PoweredByKapso,
+  WhatsAppConnect,
+} from "@/components/whatsapp/WhatsAppConnect";
+import { api } from "@/lib/api";
 import type { OnboardingView, WhatsAppForm } from "@/lib/onboardingTypes";
-
-const HTTP_CONFLICT = 409;
-const HTTP_UNPROCESSABLE = 422;
-const PHONE_MAX_LENGTH = 32;
+import type { WhatsAppState } from "@/lib/types";
 
 type Props = {
   formId: string;
@@ -28,81 +21,78 @@ type Props = {
   onView: (view: OnboardingView) => void;
 };
 
-function phoneErrorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === HTTP_UNPROCESSABLE) {
-    return "Revisa el número: usa el formato +56912345678.";
-  }
-  if (error instanceof ApiError && error.status === HTTP_CONFLICT) {
-    return "Otra cuenta ya registró ese número.";
-  }
-  return "No pude guardar tu WhatsApp. Intenta otra vez.";
-}
+const SEND_ERROR = "No pude seguir con el siguiente paso. Intenta otra vez.";
 
+/**
+ * Optional onboarding step: the WhatsApp connection workflow (benefits, number,
+ * activation code) inside the form card. Connecting answers the form; "Ahora no" skips it.
+ */
 export function WhatsAppCard({ formId, form, onView }: Props) {
-  const [phone, setPhone] = useState("");
   const { isSending, error, send } = useFormSend(onView);
-  const phoneFieldId = `whatsapp-${formId}`;
 
-  function answer(value: string | null, skip: boolean) {
-    return send(
+  function finish(state: WhatsAppState) {
+    void send(
       () =>
-        api.answerForm(formId, { kind: "whatsapp_phone", phone: value, skip }),
-      phoneErrorMessage,
+        api.answerForm(formId, {
+          kind: "whatsapp_phone",
+          phone: state.phone,
+          skip: false,
+        }),
+      () => SEND_ERROR,
     );
   }
 
-  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (phone.trim()) void answer(phone.trim(), false);
+  function skip() {
+    void send(
+      () =>
+        api.answerForm(formId, {
+          kind: "whatsapp_phone",
+          phone: null,
+          skip: true,
+        }),
+      () => SEND_ERROR,
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className={ACTIVE_CARD_CLASS}>
+    <section className={ACTIVE_CARD_CLASS} aria-label="Conecta tu WhatsApp">
       <FormCardHeader
         icon="phone"
-        title={form.optional ? "Tu WhatsApp (opcional)" : "Tu WhatsApp"}
-        subtitle={`Manda tus estados de cuenta en PDF al ${form.sandbox_number} y los leo por ti.`}
+        title={
+          form.optional
+            ? "Conecta tu WhatsApp (opcional)"
+            : "Conecta tu WhatsApp"
+        }
+        subtitle="Mándame boletas y estados de cuenta por WhatsApp, como a un contacto más."
       />
-      <div className={FIELD_CLASS}>
-        <label htmlFor={phoneFieldId} className={LABEL_CLASS}>
-          Tu número de WhatsApp
-        </label>
-        <input
-          id={phoneFieldId}
-          type="tel"
-          autoComplete="tel"
-          placeholder="+56912345678"
-          maxLength={PHONE_MAX_LENGTH}
-          disabled={isSending}
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          className={`${INPUT_CLASS} max-w-[320px]`}
-        />
-      </div>
+      <WhatsAppConnect
+        showBenefits
+        onConnected={finish}
+        secondaryAction={
+          form.optional && (
+            <button
+              type="button"
+              disabled={isSending}
+              onClick={skip}
+              className={GHOST_BUTTON_CLASS}
+            >
+              Ahora no
+            </button>
+          )
+        }
+      />
       {error && (
-        <p role="alert" className={ERROR_CLASS}>
+        <p role="alert" className="text-sm text-inkstone">
           {error}
         </p>
       )}
-      <div className={ACTIONS_CLASS}>
-        <button
-          type="submit"
-          disabled={isSending || !phone.trim()}
-          className={PRIMARY_BUTTON_CLASS}
-        >
-          {isSending ? "Guardando..." : "Guardar WhatsApp"}
-        </button>
-        {form.optional && (
-          <button
-            type="button"
-            disabled={isSending}
-            onClick={() => void answer(null, true)}
-            className={GHOST_BUTTON_CLASS}
-          >
-            Ahora no
-          </button>
-        )}
+      <BeloMcpConnect />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-smoke">
+          Puedes conectarlos o cambiarlos después en Ajustes.
+        </p>
+        <PoweredByKapso />
       </div>
-    </form>
+    </section>
   );
 }
