@@ -2,8 +2,8 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from contracts.belo import BeloConnectionState
-from contracts.whatsapp import WhatsAppState
 from contracts.demo import DemoInfo, DemoScenarioRequest, DemoScenarioResult
+from contracts.whatsapp import WhatsAppState
 
 if TYPE_CHECKING:
     from modules.demo_mode.service import DemoModeService

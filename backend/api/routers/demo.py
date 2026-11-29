@@ -2,8 +2,8 @@ from fastapi import APIRouter
 
 from api.deps import ClientsDep, CurrentUserDep
 from contracts.belo import BeloConnectionState
-from contracts.whatsapp import WhatsAppState
 from contracts.demo import DemoBeloAuthorize, DemoInfo, DemoScenarioRequest, DemoScenarioResult
+from contracts.whatsapp import WhatsAppState
 
 demo_router = APIRouter(prefix="/demo", tags=["demo"])
 
