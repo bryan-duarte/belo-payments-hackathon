@@ -28,12 +28,15 @@ def render(step: OnboardingStep, facts: dict[str, object]) -> str:
             )
         case OnboardingStep.CONNECT_GMAIL if facts.get("skipped"):
             return (
-                "Sin problema. ¿Con qué bancos tienes tarjeta? "
-                "Después puedes subir tus estados de cuenta en PDF."
+                "Sin problema. ¿Con qué bancos tienes tarjeta? Puedes elegir bancos de "
+                "varios países. Después puedes subir tus estados de cuenta en PDF."
             )
         case OnboardingStep.CONNECT_GMAIL:
             email = facts.get("email") or "tu Gmail"
-            return f"Listo, conecté {email}. ¿Con qué bancos tienes tarjeta?"
+            return (
+                f"Listo, conecté {email}. ¿Con qué bancos tienes tarjeta? "
+                "Puedes elegir bancos de varios países."
+            )
         case OnboardingStep.BANKS:
             return f"Sube los estados de cuenta en PDF de {facts.get('banks')}."
         case OnboardingStep.DISCOVER:
