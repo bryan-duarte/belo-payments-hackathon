@@ -1,10 +1,11 @@
+import hashlib
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from itertools import batched
 from uuid import UUID
 
-from sqlalchemy import case, select, update
+from sqlalchemy import ColumnElement, case, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -13,14 +14,23 @@ from contracts.money import Currency, Money
 from contracts.statements import (
     WORKING_STATUSES,
     BankRef,
+    DescriptionTotal,
+    ExternalTransaction,
+    LedgerTransaction,
+    SourceCount,
     StatementSource,
     StatementStatus,
     StatementTransaction,
     StatementView,
+    TransactionQuery,
+    TransactionSearch,
+    TransactionSource,
+    TransactionTotal,
 )
-from modules.statements.models import BankProfileRow, StatementRow, StatementTransactionRow
+from modules.statements.models import BankProfileRow, LedgerTransactionRow, StatementRow
 
 TRANSACTION_INSERT_CHUNK = 300
+TOP_DESCRIPTIONS = 10
 RESTART_ERROR = "restart"
 
 
@@ -67,6 +77,14 @@ class StatementHeader:
     currency: Currency
     total_due: Decimal | None
     minimum_due: Decimal | None
+
+
+@dataclass(frozen=True)
+class StatementRecord:
+    view: StatementView
+    period_start: date | None
+    received_at: datetime | None
+    has_pdf: bool
 
 
 @dataclass(frozen=True)
@@ -241,6 +259,8 @@ class StatementsRepository:
         rows = [
             {
                 "owner_id": owner_id,
+                "source": TransactionSource.STATEMENT.value,
+                "source_ref": str(statement_id),
                 "statement_id": statement_id,
                 "bank_slug": statement.bank_slug,
                 "card_last4": header.card_last4,
@@ -258,10 +278,10 @@ class StatementsRepository:
             inserted_count = 0
             for chunk in batched(rows, TRANSACTION_INSERT_CHUNK, strict=False):
                 inserted = await session.scalars(
-                    insert(StatementTransactionRow)
+                    insert(LedgerTransactionRow)
                     .values(list(chunk))
                     .on_conflict_do_nothing(index_elements=["owner_id", "fingerprint"])
-                    .returning(StatementTransactionRow.id)
+                    .returning(LedgerTransactionRow.id)
                 )
                 inserted_count += len(list(inserted))
             await session.execute(
@@ -311,15 +331,146 @@ class StatementsRepository:
 
     async def transactions_since(self, owner_id: UUID, since: date) -> list[StatementTransaction]:
         statement = (
-            select(StatementTransactionRow)
+            select(LedgerTransactionRow)
             .where(
-                StatementTransactionRow.owner_id == owner_id,
-                StatementTransactionRow.posted_at >= since,
+                LedgerTransactionRow.owner_id == owner_id,
+                LedgerTransactionRow.source == TransactionSource.STATEMENT.value,
+                LedgerTransactionRow.statement_id.is_not(None),
+                LedgerTransactionRow.posted_at >= since,
             )
-            .order_by(StatementTransactionRow.posted_at, StatementTransactionRow.created_at)
+            .order_by(LedgerTransactionRow.posted_at, LedgerTransactionRow.created_at)
         )
         async with self._sessionmaker() as session:
             return [_transaction(row) for row in await session.scalars(statement)]
+
+    async def detail(self, owner_id: UUID, statement_id: UUID) -> StatementRecord | None:
+        async with self._sessionmaker() as session:
+            row = await session.get(StatementRow, statement_id)
+            if row is None or row.owner_id != owner_id:
+                return None
+            return StatementRecord(
+                view=_view(row),
+                period_start=row.period_start,
+                received_at=row.received_at,
+                has_pdf=row.pdf_enc is not None,
+            )
+
+    async def search(self, owner_id: UUID, query: TransactionQuery) -> TransactionSearch:
+        """Filter in SQL. Totals and top descriptions cover every match, not just the page."""
+        conditions = _conditions(owner_id, query)
+        rows_statement = (
+            select(LedgerTransactionRow)
+            .where(*conditions)
+            .order_by(LedgerTransactionRow.posted_at.desc(), LedgerTransactionRow.created_at)
+            .limit(max(query.limit, 0))
+        )
+        summary_statement = select(
+            func.count(),
+            func.min(LedgerTransactionRow.posted_at),
+            func.max(LedgerTransactionRow.posted_at),
+        ).where(*conditions)
+        totals_statement = (
+            select(
+                LedgerTransactionRow.currency,
+                LedgerTransactionRow.direction,
+                func.sum(LedgerTransactionRow.amount),
+                func.count(),
+            )
+            .where(*conditions)
+            .group_by(LedgerTransactionRow.currency, LedgerTransactionRow.direction)
+            .order_by(LedgerTransactionRow.currency, LedgerTransactionRow.direction)
+        )
+        spend = func.sum(LedgerTransactionRow.amount)
+        top_statement = (
+            select(
+                LedgerTransactionRow.description,
+                LedgerTransactionRow.currency,
+                spend,
+                func.count(),
+            )
+            .where(
+                *conditions,
+                LedgerTransactionRow.direction == TransactionDirection.DEBIT.value,
+            )
+            .group_by(LedgerTransactionRow.description, LedgerTransactionRow.currency)
+            .order_by(spend.desc(), LedgerTransactionRow.description)
+            .limit(TOP_DESCRIPTIONS)
+        )
+        sources_statement = (
+            select(LedgerTransactionRow.source, func.count())
+            .where(*conditions)
+            .group_by(LedgerTransactionRow.source)
+            .order_by(LedgerTransactionRow.source)
+        )
+        async with self._sessionmaker() as session:
+            rows = list(await session.scalars(rows_statement))
+            matched_count, first_date, last_date = (await session.execute(summary_statement)).one()
+            totals = (await session.execute(totals_statement)).all()
+            top = (await session.execute(top_statement)).all()
+            sources = (await session.execute(sources_statement)).all()
+        return TransactionSearch(
+            transactions=[_ledger(row) for row in rows],
+            matched_count=matched_count,
+            first_date=first_date,
+            last_date=last_date,
+            totals=[
+                TransactionTotal(
+                    currency=Currency(currency),
+                    direction=TransactionDirection(direction),
+                    amount=amount,
+                    count=count,
+                )
+                for currency, direction, amount, count in totals
+            ],
+            top_descriptions=[
+                DescriptionTotal(
+                    description=description, currency=Currency(currency), amount=amount, count=count
+                )
+                for description, currency, amount, count in top
+            ],
+            sources=[
+                SourceCount(source=TransactionSource(source), count=count)
+                for source, count in sources
+            ],
+        )
+
+    async def record_external(
+        self, owner_id: UUID, bank_slug: str, rows: list[ExternalTransaction]
+    ) -> int:
+        """Store rows from a source other than a statement. A row seen before is skipped."""
+        if not rows:
+            return 0
+        values = [
+            {
+                "owner_id": owner_id,
+                "source": row.source.value,
+                "source_ref": row.source_ref,
+                "statement_id": None,
+                "bank_slug": bank_slug,
+                "account_ref": row.account_ref,
+                "card_last4": None,
+                "posted_at": row.posted_at,
+                "description": row.description,
+                "amount": row.amount.amount,
+                "currency": row.amount.currency.value,
+                "direction": row.direction.value,
+                "installment": None,
+                "category": row.category,
+                "fingerprint": external_fingerprint(row),
+            }
+            for row in rows
+        ]
+        async with self._sessionmaker() as session, session.begin():
+            inserted_count = 0
+            for chunk in batched(values, TRANSACTION_INSERT_CHUNK, strict=False):
+                inserted = await session.scalars(
+                    insert(LedgerTransactionRow)
+                    .values(list(chunk))
+                    .on_conflict_do_nothing(index_elements=["owner_id", "fingerprint"])
+                    .returning(LedgerTransactionRow.id)
+                )
+                inserted_count += len(list(inserted))
+        return inserted_count
 
     async def fail_unfinished(self) -> int:
         statement = (
@@ -397,7 +548,8 @@ def _view(row: StatementRow) -> StatementView:
     )
 
 
-def _transaction(row: StatementTransactionRow) -> StatementTransaction:
+def _transaction(row: LedgerTransactionRow) -> StatementTransaction:
+    assert row.statement_id is not None
     return StatementTransaction(
         id=row.id,
         statement_id=row.statement_id,
@@ -408,4 +560,57 @@ def _transaction(row: StatementTransactionRow) -> StatementTransaction:
         amount=Money(amount=row.amount, currency=Currency(row.currency)),
         direction=TransactionDirection(row.direction),
         installment=row.installment,
+    )
+
+
+def external_fingerprint(row: ExternalTransaction) -> str:
+    """One row per source reference: a Belo transaction is stored once, however often seen."""
+    return hashlib.sha256(f"{row.source.value}:{row.source_ref}".encode()).hexdigest()
+
+
+def _conditions(owner_id: UUID, query: TransactionQuery) -> list[ColumnElement[bool]]:
+    row = LedgerTransactionRow
+    conditions: list[ColumnElement[bool]] = [row.owner_id == owner_id]
+    if query.since is not None:
+        conditions.append(row.posted_at >= query.since)
+    if query.until is not None:
+        conditions.append(row.posted_at <= query.until)
+    if query.text:
+        conditions.append(row.description.ilike(f"%{_escape_like(query.text.strip())}%", "\\"))
+    if query.source is not None:
+        conditions.append(row.source == query.source.value)
+    if query.direction is not None:
+        conditions.append(row.direction == query.direction.value)
+    if query.bank_slug:
+        conditions.append(row.bank_slug == query.bank_slug)
+    if query.currency is not None:
+        conditions.append(row.currency == query.currency.value)
+    if query.min_amount is not None:
+        conditions.append(row.amount >= query.min_amount)
+    if query.max_amount is not None:
+        conditions.append(row.amount <= query.max_amount)
+    if query.statement_id is not None:
+        conditions.append(row.statement_id == query.statement_id)
+    return conditions
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _ledger(row: LedgerTransactionRow) -> LedgerTransaction:
+    return LedgerTransaction(
+        id=row.id,
+        source=TransactionSource(row.source),
+        source_ref=row.source_ref,
+        statement_id=row.statement_id,
+        bank_slug=row.bank_slug,
+        account_ref=row.account_ref,
+        card_last4=row.card_last4,
+        posted_at=row.posted_at,
+        description=row.description,
+        amount=Money(amount=row.amount, currency=Currency(row.currency)),
+        direction=TransactionDirection(row.direction),
+        installment=row.installment,
+        category=row.category,
     )

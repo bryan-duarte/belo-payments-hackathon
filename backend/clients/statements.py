@@ -6,12 +6,17 @@ from pydantic import SecretStr
 
 from contracts.statements import (
     BankProfileView,
+    ExternalTransaction,
     PasswordHint,
+    StatementDetail,
     StatementEmail,
+    StatementPdf,
     StatementProgressHandler,
     StatementSource,
     StatementTransaction,
     StatementView,
+    TransactionQuery,
+    TransactionSearch,
 )
 
 if TYPE_CHECKING:
@@ -90,3 +95,19 @@ class StatementsClient:
 
     async def sweep_unfinished(self) -> int:
         return await self._service.sweep_unfinished()
+
+    async def statement_detail(self, owner_id: UUID, statement_id: UUID) -> StatementDetail:
+        return await self._service.statement_detail(owner_id, statement_id)
+
+    async def statement_pdf(self, owner_id: UUID, statement_id: UUID) -> StatementPdf:
+        return await self._service.statement_pdf(owner_id, statement_id)
+
+    async def search_transactions(
+        self, owner_id: UUID, query: TransactionQuery
+    ) -> TransactionSearch:
+        return await self._service.search_transactions(owner_id, query)
+
+    async def record_external(
+        self, owner_id: UUID, bank_slug: str, rows: list[ExternalTransaction]
+    ) -> int:
+        return await self._service.record_external(owner_id, bank_slug, rows)

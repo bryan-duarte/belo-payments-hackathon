@@ -19,14 +19,19 @@ from contracts.statements import (
     STANDALONE_INGEST_KEY,
     BankProfileView,
     BankRef,
+    ExternalTransaction,
     PasswordHint,
+    StatementDetail,
     StatementEmail,
+    StatementPdf,
     StatementProgress,
     StatementProgressHandler,
     StatementSource,
     StatementStatus,
     StatementTransaction,
     StatementView,
+    TransactionQuery,
+    TransactionSearch,
 )
 from core.background import ExecutionRegistry
 from core.crypto import TokenCipher
@@ -60,6 +65,8 @@ PDF_MAGIC = b"%PDF"
 NOT_A_PDF_ERROR = "el archivo no es un PDF"
 RETRYABLE_STATUSES = frozenset({StatementStatus.FAILED, StatementStatus.NEEDS_PASSWORD})
 FINISHED_STATUSES = frozenset({StatementStatus.EXTRACTED, StatementStatus.FLAGGED})
+STATEMENT_ROWS_LIMIT = 1000
+MAX_SEARCH_LIMIT = 1000
 
 
 @dataclass(frozen=True)
@@ -256,6 +263,61 @@ class StatementsService:
 
     async def transactions_since(self, owner_id: UUID, since: date) -> list[StatementTransaction]:
         return await self._repository.transactions_since(owner_id, since)
+
+    async def statement_detail(self, owner_id: UUID, statement_id: UUID) -> StatementDetail:
+        record = await self._repository.detail(owner_id, statement_id)
+        if record is None:
+            raise StatementNotFoundError
+        bank = await self._repository.get_bank(owner_id, record.view.bank_slug)
+        rows = await self._repository.search(
+            owner_id, TransactionQuery(statement_id=statement_id, limit=STATEMENT_ROWS_LIMIT)
+        )
+        return StatementDetail(
+            statement=record.view,
+            bank_name=bank.display_name if bank is not None else record.view.bank_slug,
+            period_start=record.period_start,
+            received_at=record.received_at,
+            has_pdf=record.has_pdf,
+            transactions=rows.transactions,
+        )
+
+    async def statement_pdf(self, owner_id: UUID, statement_id: UUID) -> StatementPdf:
+        """The PDF to show the user: opened with their saved bank password when it has one."""
+        statement = await self._repository.get(owner_id, statement_id)
+        if statement is None or statement.pdf_enc is None:
+            raise StatementNotFoundError
+        bank_pdf = _decode_pdf(self._deps.cipher, statement.pdf_enc)
+        if not pdf_crypto.is_encrypted(bank_pdf):
+            return StatementPdf(content=bank_pdf, filename=statement.filename, is_locked=False)
+        bank = await self._repository.get_bank(owner_id, statement.bank_slug)
+        if bank is None or bank.password_enc is None:
+            return StatementPdf(content=bank_pdf, filename=statement.filename, is_locked=True)
+        try:
+            opened = await pdf_crypto.decrypt(
+                bank_pdf, self._deps.cipher.decrypt(bank.password_enc)
+            )
+        except WrongPdfPasswordError:
+            return StatementPdf(content=bank_pdf, filename=statement.filename, is_locked=True)
+        return StatementPdf(content=opened, filename=statement.filename, is_locked=False)
+
+    async def search_transactions(
+        self, owner_id: UUID, query: TransactionQuery
+    ) -> TransactionSearch:
+        bounded = query.model_copy(update={"limit": min(max(query.limit, 0), MAX_SEARCH_LIMIT)})
+        return await self._repository.search(owner_id, bounded)
+
+    async def record_external(
+        self, owner_id: UUID, bank_slug: str, rows: list[ExternalTransaction]
+    ) -> int:
+        inserted_count = await self._repository.record_external(owner_id, bank_slug, rows)
+        if inserted_count:
+            logger.info(
+                "ledger_rows_recorded",
+                owner_id=str(owner_id),
+                bank=bank_slug,
+                inserted=inserted_count,
+            )
+        return inserted_count
 
     async def _store_pdf(
         self,
