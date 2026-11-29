@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from contracts.belo import BeloConnectionState
+from contracts.whatsapp import WhatsAppState
 from contracts.demo import DemoInfo, DemoScenarioRequest, DemoScenarioResult
 
 if TYPE_CHECKING:
@@ -20,3 +21,6 @@ class DemoModeClient:
 
     async def connect_belo(self, owner_id: UUID, operate: bool) -> BeloConnectionState:
         return await self._service.connect_belo(owner_id, operate)
+
+    async def connect_whatsapp(self, owner_id: UUID) -> WhatsAppState:
+        return await self._service.connect_whatsapp(owner_id)

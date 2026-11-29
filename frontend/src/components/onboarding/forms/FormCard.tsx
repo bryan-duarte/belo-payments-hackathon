@@ -75,10 +75,12 @@ export function FormCardHeader({
   icon,
   title,
   subtitle,
+  badge,
 }: {
   icon: IconName;
   title: string;
   subtitle?: ReactNode;
+  badge?: ReactNode;
 }) {
   return (
     <div className="flex items-start gap-3">
@@ -86,8 +88,9 @@ export function FormCardHeader({
         <Icon name={icon} className="size-[18px]" />
       </span>
       <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center gap-0.5">
-        <h3 className="font-display font-semibold text-base text-inkstone leading-6">
+        <h3 className="flex flex-wrap items-center gap-2 font-display font-semibold text-base text-inkstone leading-6">
           {title}
+          {badge}
         </h3>
         {subtitle && (
           <p className="text-[13px] text-slate leading-[1.5]">{subtitle}</p>

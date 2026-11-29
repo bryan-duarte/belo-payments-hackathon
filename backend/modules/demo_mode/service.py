@@ -19,7 +19,7 @@ from contracts.demo import (
     DemoScenarioResult,
 )
 from contracts.gmail import GmailConnectionStatus, MailAttachment
-from contracts.whatsapp import WhatsAppDocument, WhatsAppLinkStatus
+from contracts.whatsapp import WhatsAppDocument, WhatsAppLinkStatus, WhatsAppState
 from core.logging_config import get_logger
 from modules.demo_mode.bills import demo_bills
 from modules.demo_mode.errors import (
@@ -76,6 +76,11 @@ class DemoModeService:
     async def connect_belo(self, owner_id: UUID, operate: bool) -> BeloConnectionState:
         await self._require_demo(owner_id)
         return await self._deps.belo_connection.connect_demo(owner_id, operate)
+
+    async def connect_whatsapp(self, owner_id: UUID) -> WhatsAppState:
+        """Links a fictitious Chilean number, so a judge never types a real phone."""
+        await self._require_demo(owner_id)
+        return await self._deps.whatsapp.register(owner_id, demo_phone(owner_id))
 
     async def run(self, owner_id: UUID, request: DemoScenarioRequest) -> DemoScenarioResult:
         await self._require_demo(owner_id)
@@ -179,3 +184,8 @@ class DemoModeService:
             "Kalendium la está leyendo.",
             link=CALENDAR_LINK,
         )
+
+
+def demo_phone(owner_id: UUID) -> str:
+    """+56 9 0 followed by seven digits from the account id: unique enough, never a real line."""
+    return f"+5690{owner_id.int % 10**7:07d}"

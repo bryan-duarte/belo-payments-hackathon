@@ -282,8 +282,9 @@ async def test_demo_whatsapp_activates_without_kapso_and_receives_a_bill(pools: 
     with pytest.raises(DemoWhatsAppMissingError):
         await service.run(owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_WHATSAPP))
 
-    state = await whatsapp.register(owner_id, _fresh_phone())
+    state = await service.connect_whatsapp(owner_id)
     assert state.status is WhatsAppLinkStatus.ACTIVE
+    assert state.phone is not None and state.phone.startswith("+5690")
     assert kapso.created == []
 
     await service.run(

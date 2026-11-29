@@ -15,6 +15,7 @@ import { ApiError, api, tokenStore } from "@/lib/api";
 import type { TokenResponse } from "@/lib/types";
 
 const HOME_PATH = "/calendar";
+const ONBOARDING_PATH = "/onboarding";
 const NICKNAME_PATTERN = "[A-Za-z0-9_]{3,20}";
 const NICKNAME_REGEX = /^[A-Za-z0-9_]{3,20}$/;
 const NICKNAME_MAX_LENGTH = 20;
@@ -92,10 +93,79 @@ function LoadingHero() {
   );
 }
 
+const DEMO_SIMULATED = ["Gmail", "WhatsApp", "Belo MCP", "Cartolas"];
+
+function DemoEntry({
+  isOpening,
+  error,
+  onEnter,
+  isNarrow,
+}: {
+  isNarrow: boolean;
+  isOpening: boolean;
+  error: string | null;
+  onEnter: () => void;
+}) {
+  return (
+    <section
+      aria-labelledby="demo-entry-title"
+      className={`order-last flex w-full flex-col gap-4 rounded-3xl bg-inkstone p-5 text-white sm:p-6 ${isNarrow ? "max-w-md" : ""}`}
+    >
+      <div
+        className={`flex flex-col gap-4 ${isNarrow ? "" : "sm:flex-row sm:items-center sm:justify-between sm:gap-6"}`}
+      >
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <p className="font-medium text-[12px] text-violet-on-dark uppercase tracking-[0.08em]">
+            Modo demostración
+          </p>
+          <h2
+            id="demo-entry-title"
+            className="text-balance font-display font-semibold text-[20px] leading-[1.25] tracking-[-0.01em]"
+          >
+            Prueba Kalendium sin conectar tus cuentas
+          </h2>
+          <p className="text-pretty text-[13px] text-white/70 leading-[1.5]">
+            Abre una cuenta nueva con los datos ficticios de Camila Rojas. La IA
+            trabaja de verdad sobre ellos; ninguna conexión es real.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={isOpening}
+          onClick={onEnter}
+          className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-white px-6 font-medium text-[15px] text-inkstone transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isOpening
+            ? "Abriendo la demo..."
+            : "Probar con datos de demostración"}
+        </button>
+      </div>
+      <ul className="flex flex-wrap gap-2" aria-label="Conexiones simuladas">
+        {DEMO_SIMULATED.map((name) => (
+          <li
+            key={name}
+            className="rounded-full bg-white/10 px-3 py-1 text-[12px] text-white/85"
+          >
+            {name} simulado
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="text-[13px] text-white">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("loading");
   const [canUseNickname, setCanUseNickname] = useState(false);
+  const [canUseDemo, setCanUseDemo] = useState(false);
+  const [isOpeningDemo, setIsOpeningDemo] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
   const [nickname, setNickname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -107,6 +177,7 @@ export default function LoginPage() {
       .authConfig()
       .then((config) => {
         setCanUseNickname(config.open_signup);
+        setCanUseDemo(config.demo_mode);
         setMode(config.open_signup ? "nickname" : "email");
       })
       .catch(() => setMode("email"));
@@ -122,6 +193,19 @@ export default function LoginPage() {
     } catch (loginError) {
       setError(loginErrorMessage(loginError, mode));
       setIsSubmitting(false);
+    }
+  }
+
+  async function enterDemo() {
+    setIsOpeningDemo(true);
+    setDemoError(null);
+    try {
+      const token = await api.demoLogin();
+      tokenStore.set(token.access_token);
+      router.replace(ONBOARDING_PATH);
+    } catch {
+      setDemoError("No pude abrir la demostración. Inténtalo de nuevo.");
+      setIsOpeningDemo(false);
     }
   }
 
@@ -263,6 +347,15 @@ export default function LoginPage() {
               el mismo apodo abre la misma cuenta, y no se mueve dinero real.
             </p>
           </form>
+        )}
+
+        {mode !== "loading" && canUseDemo && (
+          <DemoEntry
+            isNarrow={mode === "email"}
+            isOpening={isOpeningDemo}
+            error={demoError}
+            onEnter={() => void enterDemo()}
+          />
         )}
 
         {mode === "email" && (

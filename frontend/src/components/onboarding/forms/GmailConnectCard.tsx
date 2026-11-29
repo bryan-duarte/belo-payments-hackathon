@@ -6,6 +6,7 @@ import {
   GHOST_BUTTON_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import { SimulatedBadge } from "@/components/demo/SimulatedBadge";
 import {
   ACTIONS_CLASS,
   ACTIVE_CARD_CLASS,
@@ -13,6 +14,7 @@ import {
 } from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { ApiError, api } from "@/lib/api";
+import { useIsDemo } from "@/lib/demo";
 import type { OnboardingView } from "@/lib/onboardingTypes";
 
 const HTTP_CONFLICT = 409;
@@ -22,6 +24,7 @@ type Props = { formId: string; onView: (view: OnboardingView) => void };
 export function GmailConnectCard({ formId, onView }: Props) {
   const { isSending, error, setError, send } = useFormSend(onView);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const isDemo = useIsDemo() === true;
 
   function answer(connected: boolean) {
     return send(
@@ -53,11 +56,20 @@ export function GmailConnectCard({ formId, onView }: Props) {
 
   return (
     <div className={ACTIVE_CARD_CLASS}>
-      <FormCardHeader
-        icon="mail"
-        title="Conecta tu Gmail"
-        subtitle="Solo leo los correos de tus bancos para encontrar tus estados de cuenta."
-      />
+      {isDemo ? (
+        <FormCardHeader
+          icon="mail"
+          title="Conecta el Gmail de demostración"
+          badge={<SimulatedBadge />}
+          subtitle="Usaré el correo ficticio de Camila Rojas, con seis meses de estados de cuenta de BCI, CMR y Banco Falabella. Tu Gmail real no se toca."
+        />
+      ) : (
+        <FormCardHeader
+          icon="mail"
+          title="Conecta tu Gmail"
+          subtitle="Solo leo los correos de tus bancos para encontrar tus estados de cuenta."
+        />
+      )}
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}
@@ -70,7 +82,11 @@ export function GmailConnectCard({ formId, onView }: Props) {
           onClick={() => void connect()}
           className={PRIMARY_BUTTON_CLASS}
         >
-          {isRedirecting ? "Abriendo Google..." : "Conectar Gmail"}
+          {isRedirecting
+            ? "Abriendo Google..."
+            : isDemo
+              ? "Conectar Gmail simulado"
+              : "Conectar Gmail"}
         </button>
         <button
           type="button"

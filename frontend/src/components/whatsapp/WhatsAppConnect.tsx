@@ -17,7 +17,9 @@ import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import { SimulatedBadge } from "@/components/demo/SimulatedBadge";
 import { ApiError, api } from "@/lib/api";
+import { useIsDemo } from "@/lib/demo";
 import type { WhatsAppState } from "@/lib/types";
 
 const HTTP_CONFLICT = 409;
@@ -228,6 +230,7 @@ export function WhatsAppConnect({
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const hasAnnounced = useRef(false);
+  const isDemo = useIsDemo() === true;
 
   const apply = useCallback(
     (next: WhatsAppState) => {
@@ -342,10 +345,10 @@ export function WhatsAppConnect({
   if (state.status === "active" && !isEditing) {
     return (
       <div className="flex flex-col gap-4">
-        <ConnectedPanel state={state} />
+        <ConnectedPanel state={state} isDemo={isDemo} />
         {errorLine}
         <div className="flex flex-wrap items-center gap-2">
-          {state.chat_link && state.mode === "sandbox" && (
+          {state.chat_link && state.mode === "sandbox" && !isDemo && (
             <a
               href={state.chat_link}
               target="_blank"
@@ -421,6 +424,37 @@ export function WhatsAppConnect({
             Cambiar número
           </button>
           {manageActions}
+          {secondaryAction}
+        </div>
+      </div>
+    );
+  }
+
+  if (isDemo && !isEditing) {
+    return (
+      <div className="flex flex-col gap-5">
+        {showBenefits && <BenefitList compact />}
+        <div className="flex flex-col gap-1 rounded-2xl bg-cloud p-4 text-[13px] leading-[1.5]">
+          <span className="flex items-center gap-2 font-medium text-inkstone">
+            WhatsApp de demostración
+            <SimulatedBadge />
+          </span>
+          <span className="text-slate">
+            Conecto un número ficticio, sin pedirte el tuyo ni enviar códigos.
+            Después, desde el panel Modo demo de la consola, puedes simular que
+            mandas una boleta por WhatsApp.
+          </span>
+        </div>
+        {errorLine}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => void run(() => api.demoConnectWhatsApp())}
+            className={PRIMARY_BUTTON_CLASS}
+          >
+            {isBusy ? "Conectando..." : "Conectar WhatsApp simulado"}
+          </button>
           {secondaryAction}
         </div>
       </div>
@@ -620,7 +654,13 @@ function FallbackPanel({
   );
 }
 
-function ConnectedPanel({ state }: { state: WhatsAppState }) {
+function ConnectedPanel({
+  state,
+  isDemo,
+}: {
+  state: WhatsAppState;
+  isDemo: boolean;
+}) {
   return (
     <div className="flex flex-col gap-4 rounded-2xl bg-cloud p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
@@ -633,8 +673,14 @@ function ConnectedPanel({ state }: { state: WhatsAppState }) {
             {state.phone ? (
               <span className="tabular-nums"> · {maskPhone(state.phone)}</span>
             ) : null}
+            {isDemo && <SimulatedBadge className="ml-2 align-middle" />}
           </span>
-          {state.mode === "own_number" ? (
+          {isDemo ? (
+            <span className="text-slate">
+              Número ficticio. Simula el envío de una boleta desde el panel Modo
+              demo.
+            </span>
+          ) : state.mode === "own_number" ? (
             <span className="text-slate">
               Tu número de WhatsApp Business. Leo los PDF que te llegan a ese
               número.

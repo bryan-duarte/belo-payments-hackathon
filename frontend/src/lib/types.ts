@@ -237,9 +237,33 @@ export type CurrentUser = {
   user_id: string;
   email: string;
   nickname: string | null;
+  is_demo: boolean;
 };
 
-export type AuthConfig = { open_signup: boolean };
+export type AuthConfig = { open_signup: boolean; demo_mode: boolean };
+
+export type DemoScenarioKind = "bill_gmail" | "bill_whatsapp" | "advisor_scan";
+
+export type DemoScenarioResult = {
+  kind: DemoScenarioKind;
+  message: string;
+  link: string | null;
+};
+
+export type DemoBill = {
+  key: string;
+  company: string;
+  service: string;
+  amount: string;
+};
+
+export type DemoInfo = {
+  holder_name: string;
+  email: string;
+  pdf_password: string;
+  bills: DemoBill[];
+  whatsapp_ready: boolean;
+};
 
 export type InboxItemKind = "run" | "approval" | "suggestion" | "notice";
 
