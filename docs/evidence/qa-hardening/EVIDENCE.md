@@ -116,3 +116,31 @@ Check with `fetch` stubbed (no OAuth started): ticked sent `http://localhost:801
 - `./node_modules/.bin/tsc --noEmit`: pass.
 - `./node_modules/.bin/biome check`: pass (100 files, no fixes).
 - `./node_modules/.bin/next build`: pass (22 routes, all static).
+
+## CQ-MED-001 (UI): Spanish (Chile) UI
+
+Every user-visible frontend string is now Spanish (Chile) with "tú": landing, sign in, console shell and nav, calendar, inbox and run threads, approvals, rules, memory, history, webhooks, Belo page, empty, loading and error states, aria-labels and sr-only text, page title, description, Open Graph text and the share image (`opengraph-image.png`, `twitter-image.png`). `<html lang="es-CL">` and `og:locale` `es_CL`. The brand name Kalendium stays.
+
+- Dates and numbers use `es-CL` (`03-12-2026, 10:00 a. m.`, `hace 1 h`, `mié, 2 dic`). Money uses `.` for thousands and `,` for decimals; CLP shows whole pesos (`32.450 CLP`).
+- API enum values keep their API value and get a Spanish label in the UI: calendar item kinds, statuses and markers, run and operation statuses, inbox statuses, rule effects, verdicts, audit event types, memory kinds and sources, webhook delivery statuses, run limits, and the spend categories in the onboarding summary.
+- Demo copy moved from Argentina to Chile: landing preview (Enel, Aguas Andinas, Santander, CLP), footer currencies, inbox and run placeholders, memory placeholder, Belo permission cards. New counterparty limits default to CLP, and the sidebar balance shows CLP first when the account has it.
+- The statement upload hides the native file input behind a Spanish "Elegir archivos" button and a "Ningún archivo elegido" / file name line.
+- Text that still shows in English comes from the API (run titles, agent summaries, suggestion text, audit summaries, webhook event labels, data the QA users typed). The backend translation lands separately.
+
+Screens below use the existing user `qa04_main` against a backend on port 8016 and the production build on port 3016.
+
+| Page | 1440 px | 375 px |
+|---|---|---|
+| Landing | ![](es-landing-1440.png) | ![](es-landing-375.png) |
+| Sign in | ![](es-login-1440.png) | ![](es-login-375.png) |
+| Calendar | ![](es-calendar-1440.png) | ![](es-calendar-375.png) |
+| Inbox, run thread open | ![](es-inbox-thread-1440.png) | ![](es-inbox-thread-375.png) |
+| Approvals | ![](es-approvals-1440.png) | ![](es-approvals-375.png) |
+| Rules | ![](es-rules-1440.png) | ![](es-rules-375.png) |
+| Memory | ![](es-memories-1440.png) | ![](es-memories-375.png) |
+| History | ![](es-history-1440.png) | ![](es-history-375.png) |
+| Webhooks | ![](es-webhooks-1440.png) | ![](es-webhooks-375.png) |
+| Belo account | ![](es-belo-1440.png) | ![](es-belo-375.png) |
+| Onboarding (finished conversation) | ![](es-onboarding-1440.png) | ![](es-onboarding-375.png) |
+
+Checks: `tsc --noEmit` pass, `biome check` pass (100 files), `next build` pass.
