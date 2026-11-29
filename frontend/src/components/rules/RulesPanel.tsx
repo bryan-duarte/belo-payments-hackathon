@@ -34,7 +34,7 @@ export function RulesSection({
         </div>
         {action}
       </div>
-      <div className="min-w-0 overflow-x-auto">{children}</div>
+      <div className="relative min-w-0 overflow-x-auto">{children}</div>
     </section>
   );
 }

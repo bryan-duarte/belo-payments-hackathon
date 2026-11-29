@@ -213,7 +213,12 @@ export const api = {
   webhookDeliveries: (webhookId: string) =>
     request<WebhookDelivery[]>(`/webhooks/${webhookId}/deliveries`),
   beloConnection: () => request<BeloConnection>("/belo/connection"),
-  startBeloConnect: () => send<BeloConnectStart>("POST", "/belo/connect", {}),
+  startBeloConnect: (operate: boolean) =>
+    send<BeloConnectStart>(
+      "POST",
+      operate ? "/belo/connect?operate=true" : "/belo/connect",
+      {},
+    ),
   disconnectBelo: () => remove("/belo/connection"),
   onboarding: () => request<OnboardingView>("/onboarding"),
   startOnboarding: () => send<OnboardingView>("POST", "/onboarding/start", {}),

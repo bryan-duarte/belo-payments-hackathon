@@ -95,7 +95,7 @@ const STEPS: {
   {
     icon: "check",
     title: "Choose what the agent may do",
-    text: "Read is ticked. Tick Operate so the agent can prepare transfers, conversions and pix withdrawals.",
+    text: "Read is always on. Tick Operate before you connect so the agent can prepare transfers, conversions and pix withdrawals.",
   },
   {
     icon: "arrow",
@@ -226,6 +226,7 @@ export function BeloAccountView() {
   const [connection, setConnection] = useState<BeloConnection | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [wantsOperate, setWantsOperate] = useState(false);
   const [outcome] = useState(() =>
     outcomeMessage(searchParams.get("status"), searchParams.get("reason")),
   );
@@ -248,7 +249,7 @@ export function BeloAccountView() {
     setIsBusy(true);
     setError(null);
     try {
-      const { authorize_url } = await api.startBeloConnect();
+      const { authorize_url } = await api.startBeloConnect(wantsOperate);
       window.location.assign(authorize_url);
     } catch (connectError) {
       setError(
@@ -350,6 +351,18 @@ export function BeloAccountView() {
                 <p role="alert" className={ERROR_CLASS}>
                   {error}
                 </p>
+              )}
+              {connection.status !== "connected" && (
+                <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2.5 text-inkstone text-sm">
+                  <input
+                    type="checkbox"
+                    checked={wantsOperate}
+                    disabled={isBusy}
+                    onChange={(event) => setWantsOperate(event.target.checked)}
+                    className="size-4 shrink-0 cursor-pointer accent-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                  />
+                  Also allow Operate (prepare transfers and conversions)
+                </label>
               )}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {connection.status !== "connected" && (

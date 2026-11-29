@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { AgentWorking } from "@/components/brand/AgentWorking";
+import { AgentText } from "@/components/console/AgentText";
 import {
   BeloOrderCard,
   type OrderCheck,
@@ -315,9 +316,7 @@ export function ThreadEntry({
       return (
         <Bubble align="start">
           <span className="text-smoke text-xs">Agent</span>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">
-            {entry.text.replace(/\*\*/g, "")}
-          </p>
+          <AgentText text={entry.text} className="text-sm leading-relaxed" />
         </Bubble>
       );
     case "reasoning":
@@ -382,9 +381,10 @@ export function ThreadEntry({
         <section className="flex flex-col gap-3 pt-4">
           <h3 className="eyebrow text-smoke">Findings</h3>
           {entry.summary && (
-            <p className="text-inkstone text-sm leading-relaxed">
-              {entry.summary}
-            </p>
+            <AgentText
+              text={entry.summary}
+              className="text-inkstone text-sm leading-relaxed"
+            />
           )}
           <FindingsList offers={entry.offers} />
         </section>

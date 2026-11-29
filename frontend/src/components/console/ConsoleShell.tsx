@@ -100,7 +100,7 @@ function NavLinks({
   return (
     <nav
       aria-label="Console"
-      className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:gap-5 md:overflow-visible md:px-0"
+      className="relative -mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:gap-5 md:overflow-visible md:px-0"
     >
       {NAV_GROUPS.map((group) => (
         <div key={group.label} className="flex gap-1 md:flex-col">
@@ -316,12 +316,22 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       className="min-h-screen flex-col md:flex-row [&:not([hidden])]:flex"
     >
       <aside className="flex min-w-0 shrink-0 flex-col gap-5 border-mist border-b px-4 py-4 md:sticky md:top-0 md:h-screen md:w-60 md:gap-6 md:overflow-y-auto md:border-r md:border-b-0 md:py-6">
-        <Link
-          href="/calendar"
-          className="px-3 focus-visible:outline-2 focus-visible:outline-violet"
-        >
-          <Wordmark />
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/calendar"
+            className="px-3 focus-visible:outline-2 focus-visible:outline-violet"
+          >
+            <Wordmark />
+          </Link>
+          {/* On phones the account block at the bottom of the side nav is hidden. */}
+          <button
+            type="button"
+            onClick={signOut}
+            className="inline-flex min-h-10 items-center rounded-full px-3 text-slate text-sm transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet md:hidden"
+          >
+            Sign out
+          </button>
+        </div>
         <Suspense fallback={<NavLinks pathname={null} badges={badges} />}>
           <CurrentNavLinks badges={badges} />
         </Suspense>

@@ -1,4 +1,5 @@
 import { AgentWorking } from "@/components/brand/AgentWorking";
+import { plainPreview } from "@/components/console/AgentText";
 import { formatMoney, formatRelative } from "@/lib/format";
 import type { InboxItem } from "@/lib/types";
 
@@ -32,11 +33,6 @@ const QUERY_SUFFIX = /\.?\s*Research query:[\s\S]*$/;
 
 export function shortTitle(title: string): string {
   return title.replace(QUERY_SUFFIX, "").trim() || title;
-}
-
-/** One plain line for the list: markdown emphasis and line breaks removed. */
-function plainLine(text: string): string {
-  return text.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
 }
 
 // Monoline 16px marks, one per kind of thread. Stroke follows the text color.
@@ -120,7 +116,7 @@ export function InboxList({
                   <span className={item.needs_you ? "text-inkstone" : ""}>
                     {statusLabel(item)}
                   </span>
-                  {item.subtitle && ` · ${plainLine(item.subtitle)}`}
+                  {item.subtitle && ` · ${plainPreview(item.subtitle)}`}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5 pl-3 text-[13px] tabular-nums">

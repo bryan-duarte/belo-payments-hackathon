@@ -51,12 +51,20 @@ export function monthLabel(
   }).format(new Date(year, monthIndex, 1));
 }
 
-export function dayLabel(day: string, locale?: string): string {
+/** "Wed, Dec 2", with the year when the day is not in the current year ("Wed, Jan 1, 2025"). */
+export function dayLabel(
+  day: string,
+  locale?: string,
+  today: Date = new Date(),
+): string {
+  const date = parseIsoDay(day);
+  const isOtherYear = date.getFullYear() !== today.getFullYear();
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
-  }).format(parseIsoDay(day));
+    year: isOtherYear ? "numeric" : undefined,
+  }).format(date);
 }
 
 /** Monday-first short weekday names. */

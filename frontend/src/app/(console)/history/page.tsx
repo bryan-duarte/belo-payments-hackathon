@@ -96,7 +96,7 @@ export default function HistoryPage() {
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <h1 className={PAGE_HEADING_CLASS}>History</h1>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <ChainBadge verification={verification} isChecking={isChecking} />
             <button
               type="button"

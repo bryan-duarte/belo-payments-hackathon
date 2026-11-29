@@ -151,6 +151,8 @@ export type RunPurpose = "chat" | "research" | "bill_order";
 
 export type RunView = {
   id: string;
+  /** Short title written by the backend; older runs have none. */
+  title?: string | null;
   instruction: string;
   status: RunStatus;
   summary: string | null;

@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { PendingOperation } from "@/components/approvals/PendingOperation";
 import { AgentWorking } from "@/components/brand/AgentWorking";
+import { AgentText } from "@/components/console/AgentText";
 import {
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
@@ -247,7 +248,7 @@ export function RunThread({
     setDecidedOperation(outcome);
     onChanged();
   }
-  const title = run ? shortTitle(run.instruction) : "";
+  const title = run ? shortTitle(run.title ?? run.instruction) : "";
   const hasFullText = run !== null && title !== run.instruction.trim();
 
   return (
@@ -279,9 +280,10 @@ export function RunThread({
           </p>
         )}
         {run?.summary && !isLive && (
-          <p className="whitespace-pre-line text-slate text-sm leading-relaxed">
-            {run.summary.replace(/\*\*/g, "")}
-          </p>
+          <AgentText
+            text={run.summary}
+            className="text-slate text-sm leading-relaxed"
+          />
         )}
       </header>
       <div aria-live="polite" className="flex flex-col gap-4">

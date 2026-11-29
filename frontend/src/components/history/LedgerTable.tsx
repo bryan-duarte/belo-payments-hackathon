@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, type ReactNode, useState } from "react";
+import { plainPreview } from "@/components/console/AgentText";
 import {
   eventInfo,
   inboxHref,
@@ -11,10 +12,6 @@ import {
 import type { AuditRecord } from "@/lib/types";
 
 // Agent summaries may carry markdown emphasis; the ledger shows plain text.
-function plainSummary(summary: string): string {
-  return summary.replace(/\*\*/g, "");
-}
-
 const HASH_PREVIEW_LENGTH = 8;
 const SKELETON_ROWS = [0, 1, 2, 3, 4];
 const COLUMN_COUNT = 6;
@@ -130,9 +127,9 @@ function LedgerRow({ record }: { record: AuditRecord }) {
         <td className={`${CELL_CLASS} text-inkstone`}>
           <p
             className="line-clamp-2 break-words"
-            title={plainSummary(record.summary)}
+            title={plainPreview(record.summary)}
           >
-            {plainSummary(record.summary)}
+            {plainPreview(record.summary)}
           </p>
           {href && (
             <Link

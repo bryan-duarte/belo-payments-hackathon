@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { KindIcon, StatusPill } from "@/components/calendar/EntryChip";
+import { plainPreview } from "@/components/console/AgentText";
 import { BackButton } from "@/components/console/BackButton";
 import {
   CARD_CLASS,
@@ -80,7 +81,7 @@ function RunHistory({ runs }: { runs: RunView[] | null }) {
               </span>
               {run.summary && (
                 <span className="line-clamp-2 max-w-[68ch] text-[13px] text-slate">
-                  {run.summary}
+                  {plainPreview(run.summary)}
                 </span>
               )}
             </span>
@@ -174,6 +175,8 @@ export function ItemPanel({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionErrorText, setActionErrorText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // State updates land after a re-render, so a fast second click could start a second run.
+  const isRunStarting = useRef(false);
 
   const load = useCallback(() => {
     Promise.all([api.calendarItem(itemId), api.calendarItemRuns(itemId)])
@@ -209,8 +212,14 @@ export function ItemPanel({
   }
 
   async function runNow() {
-    const started = await act(() => api.runCalendarItem(itemId));
-    if (started) router.push(`/inbox?item=${started.run_id}`);
+    if (isRunStarting.current) return;
+    isRunStarting.current = true;
+    try {
+      const started = await act(() => api.runCalendarItem(itemId));
+      if (started) router.push(`/inbox?item=${started.run_id}`);
+    } finally {
+      isRunStarting.current = false;
+    }
   }
 
   async function markPaid() {
