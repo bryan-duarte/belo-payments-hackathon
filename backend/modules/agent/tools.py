@@ -12,6 +12,8 @@ from modules.agent.state import RunState
 
 TOOL_DESCRIPTIONS = {
     "list_accounts": "List the user's Belo accounts with their currency and available balance.",
+    "list_transactions": "List the user's Belo transactions of the last `days` days (1-90), "
+    "newest first.",
     "get_rules": "Show the user's agent rules: allowed operations, limits per currency, "
     "blocked counterparties, limits per counterparty, the risk threshold and the minimum "
     "confidence.",
@@ -22,6 +24,8 @@ TOOL_DESCRIPTIONS = {
     "for; below the user's minimum, a person must approve it.",
 }
 BELO_TOOL_NAMES = frozenset(TOOL_DESCRIPTIONS)
+MIN_HISTORY_DAYS = 1
+MAX_HISTORY_DAYS = 90
 
 
 class BeloAgentTools:
@@ -35,6 +39,11 @@ class BeloAgentTools:
     async def list_accounts(self) -> str:
         balances = await self._deps.accounts.balances(self._state.owner_id)
         return _json([balance.model_dump(mode="json") for balance in balances])
+
+    async def list_transactions(self, days: int) -> str:
+        history_days = min(max(days, MIN_HISTORY_DAYS), MAX_HISTORY_DAYS)
+        transactions = await self._deps.accounts.transactions(self._state.owner_id, history_days)
+        return _json([transaction.model_dump(mode="json") for transaction in transactions])
 
     async def get_rules(self) -> str:
         policy = await self._deps.policy.active(self._state.owner_id)
