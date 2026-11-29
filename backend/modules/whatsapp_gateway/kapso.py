@@ -8,13 +8,14 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from contracts.whatsapp import WhatsAppDocument
+from contracts.whatsapp import WhatsAppDocument, WhatsAppUnsupportedMessage
 from modules.whatsapp_gateway.errors import KapsoMediaError, WhatsAppPhoneInvalidError
 
 E164_PHONE = re.compile(r"^\+[1-9]\d{7,14}$")
 PHONE_FORMATTING_CHARACTERS = re.compile(r"[\s\-().]")
 SHA256_HEX_SIGNATURE = re.compile(r"^[a-f0-9]{64}$", re.IGNORECASE)
 DOCUMENT_MESSAGE_TYPE = "document"
+PDF_REQUEST_MESSAGE_TYPES = frozenset({"image", "text"})
 INBOUND_DIRECTION = "inbound"
 PDF_EXTENSION = ".pdf"
 PDF_MAGIC = b"%PDF-"
@@ -71,14 +72,13 @@ def document_event(payload: dict[str, Any]) -> WhatsAppDocument | None:
     if not is_inbound_document:
         return None
     filename = str(document.get("filename") or media_data.get("filename") or "")
-    phone_number_id = payload.get("phone_number_id") or conversation.get("phone_number_id")
+    phone_number_id = _phone_number_id(payload)
     is_pdf = PurePath(filename).suffix.lower() == PDF_EXTENSION
     has_routing_keys = bool(message.get("id")) and bool(phone_number_id)
     if not (is_pdf and has_routing_keys):
         return None
-    try:
-        sender_phone = normalize_phone(str(conversation.get("phone_number") or ""))
-    except WhatsAppPhoneInvalidError:
+    sender_phone = _sender_phone(conversation)
+    if sender_phone is None:
         return None
     return WhatsAppDocument(
         message_id=str(message["id"]),
@@ -89,6 +89,26 @@ def document_event(payload: dict[str, Any]) -> WhatsAppDocument | None:
         media_url=message_metadata.get("media_url") or media_data.get("url"),
         media_id=document.get("id"),
         received_at=_received_at(message.get("timestamp")),
+    )
+
+
+def unsupported_message(payload: dict[str, Any]) -> WhatsAppUnsupportedMessage | None:
+    message = _mapping(payload, "message")
+    phone_number_id = _phone_number_id(payload)
+    is_inbound_image_or_text = (
+        message.get("type") in PDF_REQUEST_MESSAGE_TYPES
+        and _mapping(message, "kapso").get("direction") == INBOUND_DIRECTION
+    )
+    has_routing_keys = bool(message.get("id")) and bool(phone_number_id)
+    if not (is_inbound_image_or_text and has_routing_keys):
+        return None
+    sender_phone = _sender_phone(_mapping(payload, "conversation"))
+    if sender_phone is None:
+        return None
+    return WhatsAppUnsupportedMessage(
+        message_id=str(message["id"]),
+        phone_number_id=str(phone_number_id),
+        sender_phone=sender_phone,
     )
 
 
@@ -115,6 +135,19 @@ async def download_media(
     if not content.startswith(PDF_MAGIC):
         raise KapsoMediaError("media is not a pdf")
     return bytes(content)
+
+
+def _phone_number_id(payload: dict[str, Any]) -> object:
+    return payload.get("phone_number_id") or _mapping(payload, "conversation").get(
+        "phone_number_id"
+    )
+
+
+def _sender_phone(conversation: dict[str, Any]) -> str | None:
+    try:
+        return normalize_phone(str(conversation.get("phone_number") or ""))
+    except WhatsAppPhoneInvalidError:
+        return None
 
 
 def _caption(document: dict[str, Any], message_metadata: dict[str, Any]) -> str:

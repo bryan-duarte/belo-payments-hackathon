@@ -5,11 +5,15 @@ from uuid import UUID
 import httpx
 from pydantic import SecretStr
 
-from contracts.whatsapp import WhatsAppDocument, WhatsAppState
+from contracts.whatsapp import WhatsAppDocument, WhatsAppState, WhatsAppUnsupportedMessage
 from core.config import KapsoSettings
 from core.logging_config import get_logger
 from modules.whatsapp_gateway import kapso
-from modules.whatsapp_gateway.errors import KapsoMediaError, WhatsAppSignatureError
+from modules.whatsapp_gateway.errors import (
+    KapsoMediaError,
+    WhatsAppError,
+    WhatsAppSignatureError,
+)
 from modules.whatsapp_gateway.repository import WhatsAppPhonesRepository
 
 logger = get_logger(__name__)
@@ -22,6 +26,7 @@ MESSAGE_RECEIVED_EVENT = "whatsapp.message.received"
 RESPONSE_DATA_KEY = "data"
 DOWNLOAD_URL_KEY = "download_url"
 REQUEST_TIMEOUT_SECONDS = 30
+PDF_ONLY_REPLY = "Por ahora solo puedo leer boletas en PDF. Envíame la boleta como archivo PDF."
 
 
 class WhatsAppGatewayService:
@@ -88,18 +93,56 @@ class WhatsAppGatewayService:
     async def _route(self, payload: dict) -> tuple[UUID, WhatsAppDocument] | None:
         document = kapso.document_event(payload)
         if document is None:
-            logger.debug("whatsapp_message_ignored", message_type=kapso.message_type(payload))
+            await self._ask_for_pdf(payload)
             return None
-        sandbox_number_id = self._settings.sandbox_phone_number_id
-        is_other_number = bool(sandbox_number_id) and document.phone_number_id != sandbox_number_id
-        if is_other_number:
-            logger.warning("whatsapp_message_other_number", message_id=document.message_id)
-            return None
-        owner_id = await self._repository.owner_of(document.sender_phone)
+        owner_id = await self._linked_owner(document)
         if owner_id is None:
-            logger.info("whatsapp_sender_unknown", message_id=document.message_id)
             return None
         return owner_id, document
+
+    async def _ask_for_pdf(self, payload: dict) -> None:
+        unsupported = kapso.unsupported_message(payload)
+        if unsupported is None:
+            logger.debug("whatsapp_message_ignored", message_type=kapso.message_type(payload))
+            return
+        owner_id = await self._linked_owner(unsupported)
+        if owner_id is None:
+            return
+        await self._send_text(unsupported, PDF_ONLY_REPLY)
+
+    async def _linked_owner(
+        self, message: WhatsAppDocument | WhatsAppUnsupportedMessage
+    ) -> UUID | None:
+        sandbox_number_id = self._settings.sandbox_phone_number_id
+        is_other_number = bool(sandbox_number_id) and message.phone_number_id != sandbox_number_id
+        if is_other_number:
+            logger.warning("whatsapp_message_other_number", message_id=message.message_id)
+            return None
+        owner_id = await self._repository.owner_of(message.sender_phone)
+        if owner_id is None:
+            logger.info("whatsapp_sender_unknown", message_id=message.message_id)
+        return owner_id
+
+    async def _send_text(self, recipient: WhatsAppUnsupportedMessage, text: str) -> None:
+        try:
+            async with self._http_client() as http_client:
+                response = await http_client.post(
+                    f"{self._settings.base_url}{KAPSO_META_PATH}/"
+                    f"{recipient.phone_number_id}/messages",
+                    json={
+                        "messaging_product": "whatsapp",
+                        "recipient_type": "individual",
+                        "to": recipient.sender_phone.removeprefix("+"),
+                        "type": "text",
+                        "text": {"body": text},
+                    },
+                    headers=self._auth_headers(),
+                )
+                response.raise_for_status()
+        except (httpx.HTTPError, WhatsAppError):
+            logger.warning("whatsapp_reply_failed", message_id=recipient.message_id, exc_info=True)
+            return
+        logger.info("whatsapp_reply_sent", message_id=recipient.message_id)
 
     async def _media_download_url(
         self, http_client: httpx.AsyncClient, document: WhatsAppDocument

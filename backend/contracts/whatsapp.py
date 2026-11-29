@@ -23,3 +23,9 @@ class WhatsAppDocument(StrictModel):
     media_url: str | None
     media_id: str | None
     received_at: datetime | None
+
+
+class WhatsAppUnsupportedMessage(StrictModel):
+    message_id: str
+    phone_number_id: str
+    sender_phone: str
