@@ -6,7 +6,7 @@ from pypdf.errors import PdfReadError
 
 from modules.statements.errors import StatementParseError, WrongPdfPasswordError
 
-UNREADABLE_PDF = "not a readable pdf"
+UNREADABLE_PDF = "no es un PDF legible"
 
 
 def is_encrypted(pdf: bytes) -> bool:

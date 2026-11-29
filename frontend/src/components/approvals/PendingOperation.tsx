@@ -19,7 +19,7 @@ type Decision = "approve" | "reject";
 
 function decisionErrorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
-  return "Could not save your decision. Try again.";
+  return "No pudimos guardar tu decisión. Inténtalo de nuevo.";
 }
 
 /** One payment waiting for the user: what, how much, which rule held it, and the decision. */
@@ -66,27 +66,28 @@ export function PendingOperation({
     <article className={`${CARD_CLASS} flex flex-col gap-6`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="inline-flex h-6 items-center rounded-full bg-porcelain px-2.5 text-slate text-xs">
-          {request.run_id ? "Agent run" : "Payment"}
+          {request.run_id ? "Ejecución del agente" : "Pago"}
         </span>
         <span className="text-smoke text-xs">
-          Received {formatTimestamp(operation.created_at)}
+          Recibido {formatTimestamp(operation.created_at)}
         </span>
         <span className="ml-auto inline-flex h-6 items-center rounded-full border border-graphite px-2.5 font-medium text-graphite text-xs">
-          Waiting for you
+          Esperándote
         </span>
       </div>
       <div className="flex flex-col gap-2">
         <p className="text-slate text-sm">
-          Pay {request.counterparty}
+          Pagar a {request.counterparty}
           {request.reason ? ` · ${request.reason}` : ""}
         </p>
         <p className="font-display font-semibold text-[36px] text-inkstone tabular-nums leading-none tracking-[-0.02em] sm:text-[44px]">
-          {formatAmount(request.amount.amount)} {request.amount.currency}
+          {formatAmount(request.amount.amount, request.amount.currency)}{" "}
+          {request.amount.currency}
         </p>
       </div>
       {heldBy && (
         <p className="rounded-xl bg-porcelain px-4 py-3 text-inkstone text-sm">
-          <span className="font-medium">Your rule held it:</span>{" "}
+          <span className="font-medium">Tu regla lo retuvo:</span>{" "}
           {heldBy.reason}
         </p>
       )}
@@ -98,7 +99,7 @@ export function PendingOperation({
       <RuleResults results={ruleResults} />
       <div className="flex flex-col gap-2">
         <label htmlFor={noteFieldId} className="text-inkstone text-sm">
-          Note for the agent (optional)
+          Nota para el agente (opcional)
         </label>
         <input
           id={noteFieldId}
@@ -106,7 +107,7 @@ export function PendingOperation({
           value={note}
           disabled={isBusy}
           onChange={(event) => setNote(event.target.value)}
-          placeholder="For example: pay the minimum instead"
+          placeholder="Por ejemplo: mejor paga el mínimo"
           className={INPUT_CLASS}
         />
       </div>
@@ -123,8 +124,8 @@ export function PendingOperation({
           className={`${PRIMARY_BUTTON_CLASS} sm:px-7`}
         >
           {pendingDecision === "approve"
-            ? "Approving..."
-            : `Approve ${formatMoney(request.amount)}`}
+            ? "Aprobando..."
+            : `Aprobar ${formatMoney(request.amount)}`}
         </button>
         <button
           type="button"
@@ -132,7 +133,7 @@ export function PendingOperation({
           onClick={() => decide("reject")}
           className={GHOST_BUTTON_CLASS}
         >
-          {pendingDecision === "reject" ? "Rejecting..." : "Reject"}
+          {pendingDecision === "reject" ? "Rechazando..." : "Rechazar"}
         </button>
       </div>
     </article>

@@ -22,6 +22,7 @@ class AgentRunRow(ProductBase):
     operation_id: Mapped[UUID | None]
     purpose: Mapped[str] = mapped_column(String(PURPOSE_MAX_CHARS), server_default="chat")
     calendar_item_id: Mapped[UUID | None] = mapped_column(index=True)
+    title: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

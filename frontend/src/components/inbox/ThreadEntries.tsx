@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { AgentWorking } from "@/components/brand/AgentWorking";
+import { AgentText } from "@/components/console/AgentText";
 import {
   BeloOrderCard,
   type OrderCheck,
@@ -11,23 +12,35 @@ import { formatTimestamp } from "@/lib/format";
 import type { RunEvent } from "@/lib/types";
 
 const TOOL_LABELS: Record<string, string> = {
-  list_accounts: "Read your balances",
-  get_rules: "Read your rules",
-  request_payment: "Asked the rules engine to pay",
-  get_financial_profile: "Read your financial profile",
-  record_findings: "Saved the offers it found",
-  get_bill: "Read the bill",
-  check_bill: "Checked the bill",
-  prepare_belo_order: "Prepared the Belo order",
-  tavily_search: "Searched the web",
-  tavily_extract: "Read a web page",
-  GMAIL_FETCH_EMAILS: "Read your email",
+  list_accounts: "Leyó tus saldos",
+  get_rules: "Leyó tus reglas",
+  request_payment: "Le pidió al motor de reglas que pague",
+  get_financial_profile: "Leyó tu perfil financiero",
+  record_findings: "Guardó las ofertas que encontró",
+  get_bill: "Leyó la cuenta",
+  check_bill: "Revisó la cuenta",
+  prepare_belo_order: "Preparó la orden en Belo",
+  tavily_search: "Buscó en la web",
+  tavily_extract: "Leyó una página web",
+  GMAIL_FETCH_EMAILS: "Leyó tu correo",
 };
 
 const VERDICT_LABELS: Record<string, string> = {
-  execute: "Execute",
-  review: "Ask you first",
-  block: "Block",
+  execute: "Ejecutar",
+  review: "Preguntarte antes",
+  block: "Bloquear",
+};
+
+const LIMIT_LABELS: Record<string, string> = {
+  time: "tiempo",
+  tool_calls: "llamadas a herramientas",
+  model_calls: "llamadas al modelo",
+};
+
+const RUN_END_LABELS: Record<string, string> = {
+  completed: "completada",
+  failed: "fallida",
+  stopped: "detenida",
 };
 
 type ToolResult = { ok: boolean; summary: string; durationMs: number };
@@ -126,7 +139,7 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
         entries.push({
           kind: "step",
           key,
-          label: "Planned the steps",
+          label: "Planificó los pasos",
           detail: todoSummary(event),
           state: "done",
         });
@@ -138,7 +151,7 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
           kind: "step",
           key,
           label: TOOL_LABELS[tool] ?? tool,
-          duration: result ? `${result.durationMs} ms` : "Working",
+          duration: result ? `${result.durationMs} ms` : "Trabajando",
           state:
             result === undefined ? "working" : result.ok ? "done" : "error",
           output: result?.summary,
@@ -149,7 +162,7 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
         entries.push({
           kind: "step",
           key,
-          label: "The rules engine decided",
+          label: "El motor de reglas decidió",
           detail: operationLine(event),
           state: "done",
         });
@@ -190,14 +203,14 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
           who: text(event, "actor"),
           text: text(event, "message"),
           at: event.at,
-          tag: "Steer",
+          tag: "Guía",
         });
         break;
       case "steer_applied":
         entries.push({
           kind: "system",
           key,
-          text: "The agent read the steer before its next step.",
+          text: "El agente leyó tu guía antes de su próximo paso.",
         });
         break;
       case "run_stopped": {
@@ -205,7 +218,7 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
         entries.push({
           kind: "system",
           key,
-          text: `Stopped by ${text(event, "actor")}${reason ? `: ${reason}` : ""}`,
+          text: `Detenida por ${text(event, "actor")}${reason ? `: ${reason}` : ""}`,
         });
         break;
       }
@@ -213,14 +226,14 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
         entries.push({
           kind: "system",
           key,
-          text: `Stopped at the safety limit for ${text(event, "limit").replace("_", " ")}.`,
+          text: `Se detuvo en el límite de seguridad de ${LIMIT_LABELS[text(event, "limit")] ?? text(event, "limit").replace("_", " ")}.`,
         });
         break;
       case "run_finished":
         entries.push({
           kind: "system",
           key,
-          text: `Run ${text(event, "status")} · ${formatTimestamp(event.at)}`,
+          text: `Ejecución ${RUN_END_LABELS[text(event, "status")] ?? text(event, "status")} · ${formatTimestamp(event.at)}`,
         });
         break;
       default:
@@ -250,7 +263,7 @@ export function Bubble({
   );
 }
 
-/** The order card reads the item so a paid bill shows "Paid" in the thread too. */
+/** The order card reads the item so a paid bill shows "Pagada" in the thread too. */
 function OrderEntry({
   itemId,
   order,
@@ -314,17 +327,15 @@ export function ThreadEntry({
     case "agent":
       return (
         <Bubble align="start">
-          <span className="text-smoke text-xs">Agent</span>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">
-            {entry.text.replace(/\*\*/g, "")}
-          </p>
+          <span className="text-smoke text-xs">Agente</span>
+          <AgentText text={entry.text} className="text-sm leading-relaxed" />
         </Bubble>
       );
     case "reasoning":
       return (
         <details className="self-start text-slate text-xs" open={isLive}>
           <summary className="cursor-pointer select-none rounded-sm hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
-            Agent reasoning
+            Razonamiento del agente
           </summary>
           <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-cloud px-4 py-3">
             {entry.text.trim()}
@@ -349,7 +360,7 @@ export function ThreadEntry({
                 {entry.state === "error" && (
                   <span className="font-normal text-slate">
                     {" "}
-                    · returned an error
+                    · devolvió un error
                   </span>
                 )}
               </span>
@@ -367,7 +378,7 @@ export function ThreadEntry({
             {entry.output && (
               <details className="text-[13px] text-slate">
                 <summary className="cursor-pointer select-none self-start rounded-sm hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
-                  Tool output
+                  Resultado de la herramienta
                 </summary>
                 <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-cloud px-4 py-3 font-mono text-graphite text-xs [overflow-wrap:anywhere]">
                   {entry.output}
@@ -380,11 +391,12 @@ export function ThreadEntry({
     case "findings":
       return (
         <section className="flex flex-col gap-3 pt-4">
-          <h3 className="eyebrow text-smoke">Findings</h3>
+          <h3 className="eyebrow text-smoke">Hallazgos</h3>
           {entry.summary && (
-            <p className="text-inkstone text-sm leading-relaxed">
-              {entry.summary}
-            </p>
+            <AgentText
+              text={entry.summary}
+              className="text-inkstone text-sm leading-relaxed"
+            />
           )}
           <FindingsList offers={entry.offers} />
         </section>

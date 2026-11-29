@@ -5,7 +5,7 @@ from uuid import UUID
 
 from clients.financial_memory import FinancialMemoryClient
 from clients.statements import StatementsClient
-from contracts.agent import RunView
+from contracts.agent import LIVE_RUN_STATUSES, RunView
 from contracts.calendar import (
     PAYABLE_KINDS,
     BeloOrder,
@@ -20,7 +20,7 @@ from contracts.calendar import (
 )
 from core.config import CalendarSettings
 from modules.calendar.dispatcher import CalendarDispatcher
-from modules.calendar.errors import CalendarItemStateError
+from modules.calendar.errors import CalendarItemStateError, PlannedDateOutOfRangeError
 from modules.calendar.launcher import CalendarRunLauncher
 from modules.calendar.planner import PlanSettings, plan_drafts
 from modules.calendar.projection import project
@@ -102,6 +102,7 @@ class CalendarService:
         if change.planned_date is not None:
             if item.kind not in PAYABLE_KINDS:
                 raise CalendarItemStateError("only a bill or a card statement has a planned date")
+            self._require_payable_on(item, change.planned_date)
             values["planned_date"] = change.planned_date
             values["next_run_at"] = run_time(change.planned_date, self._settings.timezone)
         if change.paused is not None:
@@ -124,6 +125,9 @@ class CalendarService:
             raise CalendarItemStateError(f"the item is {item.status.value}")
         if not self._dispatcher.can_launch:
             raise CalendarItemStateError("calendar runs are not available yet")
+        runs = await self._dispatcher.runs_for(owner_id, [item_id])
+        if any(run.status in LIVE_RUN_STATUSES for run in runs):
+            raise CalendarItemStateError("the item already has a run in progress")
         return await self._dispatcher.launch(item)
 
     async def upsert_bill(
@@ -137,7 +141,7 @@ class CalendarService:
             owner_id,
             CalendarItemDraft(
                 kind=CalendarItemKind.BILL,
-                title=f"Pay {draft.payee}",
+                title=f"Pagar {draft.payee}",
                 payee=draft.payee,
                 amount=draft.amount,
                 due_date=draft.due_date,
@@ -189,6 +193,12 @@ class CalendarService:
         if paused == (item.status is CalendarItemStatus.PAUSED):
             return item.status
         raise CalendarItemStateError(f"the item is {item.status.value}")
+
+    def _require_payable_on(self, item: CalendarItem, planned_date: date) -> None:
+        is_in_the_past = planned_date < self._today()
+        is_after_the_due_date = item.due_date is not None and planned_date > item.due_date
+        if is_in_the_past or is_after_the_due_date:
+            raise PlannedDateOutOfRangeError(str(planned_date))
 
     def _today(self) -> date:
         return local_today(self._settings.timezone)

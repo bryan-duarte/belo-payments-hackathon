@@ -26,12 +26,14 @@ from modules.agent.limits import limits_for
 from modules.agent.mcp_tools import open_mcp_tools, source_urls
 from modules.agent.runner import run_execution
 from modules.agent.state import RunState
+from modules.agent.tools import BeloAgentTools
 from modules.agent.toolsets import toolset_for
 from modules.calendar import CalendarRepository
 from modules.guardrails import GuardrailsService, PassThroughBackend
 from tests.scripted_model import ScriptedChatModel, tool_turn
 from tests.test_agent_flow import _dependencies
 from tests.test_calendar_service import _service as calendar_service
+from tests.test_transaction_history import _accounts, _card_row
 
 
 class AwaitableRegistry(ExecutionRegistry):
@@ -387,3 +389,58 @@ def test_only_result_urls_count_as_sources() -> None:
     results = {"results": [{"url": "https://b.cl/promo", "content": '"url": "https://evil.cl"'}]}
     assert source_urls(text) == {"https://a.cl/promo"}
     assert source_urls(json.dumps(results)) == {"https://b.cl/promo"}
+
+
+async def test_a_research_run_shows_the_item_title_and_hands_the_query_to_the_agent(
+    pools: Pools, checkpointers: Checkpointers
+) -> None:
+    agent, registry = _agent(pools, checkpointers, _reply("No offer found."))
+    calendar, repository = calendar_service(pools)
+    calendar.bind_launcher(agent)
+    owner_id = uuid4()
+    item = await _research_item(repository, owner_id)
+
+    run_id = await calendar.run_now(owner_id, item.id)
+    await registry.settle()
+
+    [run] = await calendar.runs(owner_id, item.id)
+    assert (run.id, run.title) == (run_id, "Find promos for McDonald's")
+    assert '"banks": ["Banco de Chile"]' in run.instruction
+
+
+async def test_a_chat_run_reads_the_recent_transactions(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    model = ScriptedChatModel(
+        messages=iter(
+            [
+                tool_turn(("list_transactions", {"days": 30})),
+                AIMessage(content="You spent on groceries this month."),
+            ]
+        )
+    )
+    deps = _dependencies(pools, checkpointers, model)
+    run = await deps.repository.create_run(owner_id, "How much did I spend this month?")
+
+    await run_execution(run.id, owner_id, run.instruction, deps)
+
+    events = await deps.repository.list_events(run.id)
+    finished = [e.payload for e in events if e.type is RunEventType.TOOL_FINISHED]
+    assert [(tool["tool"], tool["ok"]) for tool in finished] == [("list_transactions", True)]
+
+
+async def test_the_transaction_tool_reads_at_most_ninety_days(
+    pools: Pools, checkpointers: Checkpointers
+) -> None:
+    recent = _card_row(30).model_copy(update={"description": "JUMBO"})
+    old = _card_row(120).model_copy(update={"description": "OLD SHOP"})
+    deps = dataclasses.replace(
+        _dependencies(pools, checkpointers, _reply("")), accounts=_accounts(pools, [recent, old])
+    )
+    state = RunState(owner_id=uuid4(), run_id=uuid4(), instruction="x")
+    events = RunEventRecorder(state.run_id, deps.repository, deps.realtime)
+    tools = BeloAgentTools(state, deps, events)
+
+    listed = json.loads(await tools.list_transactions(days=365))
+
+    assert [transaction["counterparty"] for transaction in listed] == ["JUMBO"]

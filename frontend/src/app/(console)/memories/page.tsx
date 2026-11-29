@@ -34,8 +34,8 @@ const ALL = "all";
 const FILTER_SELECT_CLASS =
   "h-10 cursor-pointer rounded-[10px] border border-mist bg-porcelain pr-8 pl-3 text-inkstone text-sm transition-colors hover:border-ash focus-visible:border-violet focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-soft";
 const HEAD_CELL_CLASS =
-  "border-mist border-b px-3 py-2 text-left align-bottom font-medium text-[13px] text-smoke first:pl-0 last:pr-0";
-const COLUMNS = ["Memory", "Kind", "About", "Source", "Changed"];
+  "whitespace-nowrap border-mist border-b px-3 py-2 text-left align-bottom font-medium text-[13px] text-smoke first:pl-0 last:pr-0";
+const COLUMNS = ["Recuerdo", "Tipo", "Sobre", "Origen", "Modificado"];
 
 function PlusIcon() {
   return (
@@ -60,7 +60,7 @@ function byLastChange(left: MemoryRecord, right: MemoryRecord): number {
 function MemorySkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col">
-      <span className="sr-only">Loading what the agent remembers</span>
+      <span className="sr-only">Cargando lo que recuerda el agente</span>
       {[0, 1, 2, 3, 4].map((row) => (
         <div
           key={row}
@@ -94,7 +94,9 @@ export default function MemoriesPage() {
     api
       .memories()
       .then(setMemories)
-      .catch(() => setLoadError("Could not load what the agent remembers."));
+      .catch(() =>
+        setLoadError("No pudimos cargar lo que recuerda el agente."),
+      );
   }, []);
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
@@ -112,7 +114,9 @@ export default function MemoriesPage() {
       setDraft(EMPTY_DRAFT);
       setIsAddOpen(false);
     } catch (createError) {
-      setAddError(errorMessage(createError, "Could not add this memory."));
+      setAddError(
+        errorMessage(createError, "No pudimos agregar este recuerdo."),
+      );
     } finally {
       setIsAdding(false);
     }
@@ -162,13 +166,13 @@ export default function MemoriesPage() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className={PAGE_HEADING_CLASS}>Memory</h1>
+          <h1 className={PAGE_HEADING_CLASS}>Memoria</h1>
           <p className={PAGE_SUBHEADING_CLASS}>
             {hasMemories
-              ? `${activeCount} in use · ${inactiveCount} turned off. `
+              ? `${activeCount} en uso · ${inactiveCount} desactivados. `
               : ""}
-            The agent uses these as preferences, never as rules: your limits
-            always decide whether money moves.
+            El agente los usa como preferencias, nunca como reglas: tus límites
+            siempre deciden si se mueve dinero.
           </p>
         </div>
         {!isAddOpen && (
@@ -178,7 +182,7 @@ export default function MemoriesPage() {
             className={PRIMARY_BUTTON_CLASS}
           >
             <PlusIcon />
-            Remember this
+            Recordar esto
           </button>
         )}
       </div>
@@ -189,7 +193,7 @@ export default function MemoriesPage() {
           className={`${CARD_CLASS} flex flex-col gap-4`}
         >
           <h2 className={SECTION_HEADING_CLASS}>
-            What should the agent remember?
+            ¿Qué debería recordar el agente?
           </h2>
           <MemoryFields draft={draft} onChange={setDraft} idPrefix="new" />
           <div className="flex flex-wrap items-center gap-2">
@@ -204,14 +208,14 @@ export default function MemoriesPage() {
                 onClick={closeAdd}
                 className={GHOST_BUTTON_CLASS}
               >
-                Cancel
+                Cancelar
               </button>
               <button
                 type="submit"
                 disabled={isAdding}
                 className={PRIMARY_BUTTON_CLASS}
               >
-                {isAdding ? "Adding..." : "Remember this"}
+                {isAdding ? "Agregando..." : "Recordar esto"}
               </button>
             </div>
           </div>
@@ -237,11 +241,11 @@ export default function MemoriesPage() {
             className="-my-12 size-72"
           />
           <h2 className={`${SECTION_HEADING_CLASS} mt-2`}>
-            The agent does not remember anything yet
+            El agente aún no recuerda nada
           </h2>
           <p className="mt-2 max-w-md text-slate text-sm leading-6">
-            It learns from your approvals, rejections and instructions. You can
-            also tell it something now.
+            Aprende de tus aprobaciones, rechazos e instrucciones. También
+            puedes contarle algo ahora.
           </p>
           {isAddOpen ? null : (
             <button
@@ -249,7 +253,7 @@ export default function MemoriesPage() {
               onClick={() => setIsAddOpen(true)}
               className={`${GHOST_BUTTON_CLASS} mt-6`}
             >
-              Add a memory
+              Agregar un recuerdo
             </button>
           )}
         </div>
@@ -259,17 +263,17 @@ export default function MemoriesPage() {
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <label className="w-full sm:w-72">
-              <span className="sr-only">Search memories</span>
+              <span className="sr-only">Buscar recuerdos</span>
               <input
                 type="search"
                 value={search}
-                placeholder="Search memories"
+                placeholder="Buscar recuerdos"
                 onChange={(event) => setSearch(event.target.value)}
                 className={INPUT_CLASS}
               />
             </label>
             <label>
-              <span className="sr-only">Kind</span>
+              <span className="sr-only">Tipo</span>
               <select
                 value={kindFilter}
                 onChange={(event) =>
@@ -277,16 +281,16 @@ export default function MemoriesPage() {
                 }
                 className={`${FILTER_SELECT_CLASS} w-40`}
               >
-                <option value={ALL}>Kind: All</option>
+                <option value={ALL}>Tipo: todos</option>
                 {Object.entries(KIND_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
-                    Kind: {label}
+                    Tipo: {label}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              <span className="sr-only">Source</span>
+              <span className="sr-only">Origen</span>
               <select
                 value={sourceFilter}
                 onChange={(event) =>
@@ -296,25 +300,25 @@ export default function MemoriesPage() {
                 }
                 className={`${FILTER_SELECT_CLASS} w-64`}
               >
-                <option value={ALL}>Source: All</option>
+                <option value={ALL}>Origen: todos</option>
                 {Object.entries(SOURCE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
-                    Source: {label}
+                    Origen: {label}
                   </option>
                 ))}
               </select>
             </label>
             <span className="ml-auto text-[13px] text-slate">
-              Sorted by last change
+              Ordenado por último cambio
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-sm">
               <thead>
                 <tr>
                   <th scope="col" className={`${HEAD_CELL_CLASS} w-14`}>
-                    In use
+                    En uso
                   </th>
                   {COLUMNS.map((column) => (
                     <th key={column} scope="col" className={HEAD_CELL_CLASS}>
@@ -322,7 +326,7 @@ export default function MemoriesPage() {
                     </th>
                   ))}
                   <th scope="col" className={HEAD_CELL_CLASS}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">Acciones</span>
                   </th>
                 </tr>
               </thead>
@@ -341,13 +345,13 @@ export default function MemoriesPage() {
                       colSpan={COLUMNS.length + 2}
                       className={`${MEMORY_CELL_CLASS} text-slate`}
                     >
-                      No memory matches these filters.{" "}
+                      Ningún recuerdo coincide con estos filtros.{" "}
                       <button
                         type="button"
                         onClick={clearFilters}
                         className="rounded font-medium text-inkstone underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-violet"
                       >
-                        Clear filters
+                        Limpiar filtros
                       </button>
                     </td>
                   </tr>

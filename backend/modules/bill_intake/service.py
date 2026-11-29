@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 from clients.calendar import CalendarClient
@@ -37,13 +37,15 @@ from modules.bill_intake.repository import InboundMessagesRepository
 
 logger = get_logger(__name__)
 
-PROCESSING_FAILED_ERROR = "processing failed"
-CONTENT_BLOCKED_REASON = "content check blocked the message"
-NO_PDF_ERROR = "no pdf attached"
-NO_BANK_ERROR = "the sender is not one of your banks"
+PROCESSING_FAILED_ERROR = "no se pudo procesar"
+CONTENT_BLOCKED_REASON = "la revisión de contenido bloqueó el mensaje"
+NO_PDF_ERROR = "no trae un PDF adjunto"
+NO_BANK_ERROR = "el remitente no es uno de tus bancos"
 PASSWORDS_LINK = "/onboarding?step=passwords"
-ATTACHMENT_BLOCKED_REASON = "content check blocked the attachment"
-EMBEDDED_INSTRUCTIONS_REASON = "the bill holds instructions for an AI"
+ATTACHMENT_BLOCKED_REASON = "la revisión de contenido bloqueó el adjunto"
+CHILEAN_DATE_FORMAT = "%d-%m-%Y"
+NO_DUE_DATE = "sin fecha"
+EMBEDDED_INSTRUCTIONS_REASON = "la boleta trae instrucciones para una IA"
 
 
 @dataclass(frozen=True)
@@ -102,7 +104,7 @@ class BillIntakeService:
             *(
                 InboundNotice(
                     id=message.id,
-                    title=f"Held for review: {message.subject or message.sender}",
+                    title=f"Retenido para revisión: {message.subject or message.sender}",
                     subtitle=_held_subtitle(message.error, message.sender),
                     status=MessageStatus.FLAGGED.value,
                     at=message.received_at,
@@ -114,10 +116,11 @@ class BillIntakeService:
                 InboundNotice(
                     id=statement.id,
                     title=(
-                        f"Your {bank_names.get(statement.bank_slug, statement.bank_slug)} "
-                        "statement needs its password"
+                        "Tu estado de cuenta de "
+                        f"{bank_names.get(statement.bank_slug, statement.bank_slug)} "
+                        "necesita su clave"
                     ),
-                    subtitle=f"Add the PDF password to read {statement.filename}.",
+                    subtitle=f"Agrega la clave del PDF para leer {statement.filename}.",
                     status=statement.status.value,
                     at=now,
                     link=PASSWORDS_LINK,
@@ -139,8 +142,13 @@ class BillIntakeService:
         if not verdict.allowed:
             await self._flag(message, CONTENT_BLOCKED_REASON)
             return
+        attachment_text = None
+        if message.source is MessageSource.WHATSAPP:
+            attachment_text = await self._deps.documents.attachment_markdown(message)
+            if not await self._attachment_is_allowed(message, attachment_text):
+                return
         banks = await self._deps.statements.banks(message.owner_id)
-        classification = await classify(self._deps.decisions, banks, message)
+        classification = await classify(self._deps.decisions, banks, message, attachment_text)
         await self._repository.set_kind(message.id, classification.kind, classification.confidence)
         logger.info(
             "inbound_message_classified",
@@ -154,7 +162,7 @@ class BillIntakeService:
             case MessageKind.BANK_STATEMENT:
                 await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_BANK_ERROR)
             case MessageKind.BILL:
-                await self._register_bill(message)
+                await self._register_bill(message, attachment_text)
             case _:
                 await self._repository.mark(message.id, MessageStatus.IGNORED)
 
@@ -176,12 +184,10 @@ class BillIntakeService:
             await self._deps.financial_memory.generate(message.owner_id, GenerationMode.DAILY)
             await self._deps.calendar.plan(message.owner_id)
 
-    async def _register_bill(self, message: InboundMessage) -> None:
-        attachment_text = await self._deps.documents.attachment_markdown(message)
-        if attachment_text:
-            verdict = await self._deps.guardrails.check_content(attachment_text)
-            if not verdict.allowed:
-                await self._flag(message, ATTACHMENT_BLOCKED_REASON)
+    async def _register_bill(self, message: InboundMessage, attachment_text: str | None) -> None:
+        if attachment_text is None:
+            attachment_text = await self._deps.documents.attachment_markdown(message)
+            if not await self._attachment_is_allowed(message, attachment_text):
                 return
         bill = await bill_extraction.extract_bill(
             self._deps.llm, self._deps.prompts, message, attachment_text
@@ -199,6 +205,14 @@ class BillIntakeService:
         await self._repository.mark(message.id, MessageStatus.ROUTED, result_ref=str(item.id))
         await self._deps.events.publish(_bill_detected_event(message, item))
 
+    async def _attachment_is_allowed(self, message: InboundMessage, attachment_text: str) -> bool:
+        if not attachment_text:
+            return True
+        verdict = await self._deps.guardrails.check_content(attachment_text)
+        if not verdict.allowed:
+            await self._flag(message, ATTACHMENT_BLOCKED_REASON)
+        return verdict.allowed
+
     async def _flag(self, message: InboundMessage, reason: str) -> None:
         await self._repository.mark(message.id, MessageStatus.FLAGGED, error=reason)
         logger.warning("inbound_message_flagged", message_id=str(message.id), reason=reason)
@@ -207,7 +221,7 @@ class BillIntakeService:
                 type=DomainEventType.MESSAGE_FLAGGED,
                 owner_id=message.owner_id,
                 subject_id=message.id,
-                summary=f"A message from {message.sender} was held for review",
+                summary=f"Se retuvo para revisión un mensaje de {message.sender}",
                 payload={"source": message.source.value, "reason": reason},
             )
         )
@@ -215,22 +229,26 @@ class BillIntakeService:
 
 def _held_subtitle(error: str | None, sender: str) -> str:
     reason = error or CONTENT_BLOCKED_REASON
-    return f"{reason[:1].upper()}{reason[1:]}. From {sender}."
+    return f"{reason[:1].upper()}{reason[1:]}. De {sender}."
 
 
 def _bill_detected_event(message: InboundMessage, item: CalendarItem) -> DomainEvent:
-    amount = format_money(item.amount) if item.amount is not None else "a bill"
+    amount = format_money(item.amount) if item.amount is not None else "Una boleta"
     return DomainEvent(
         type=DomainEventType.BILL_DETECTED,
         owner_id=message.owner_id,
         subject_id=item.id,
-        summary=f"{amount} to {item.payee}, due {item.due_date}",
+        summary=f"{amount} a {item.payee}, vence el {_day(item.due_date)}",
         payload={
             "calendar_item_id": str(item.id),
             "message_id": str(message.id),
             "planned_date": item.planned_date.isoformat() if item.planned_date else None,
         },
     )
+
+
+def _day(day: date | None) -> str:
+    return day.strftime(CHILEAN_DATE_FORMAT) if day else NO_DUE_DATE
 
 
 def _mail_message(trigger_event: MailTriggerEvent) -> InboundMessage:

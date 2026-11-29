@@ -95,6 +95,17 @@ def test_netflix_mcdonalds_and_a_bci_statement() -> None:
     assert card.next_run_at is not None and card.next_run_at.hour == 9
 
 
+def test_the_planned_items_read_in_spanish() -> None:
+    drafts = plan_drafts(profile(), [statement()], SETTINGS)
+
+    assert sorted(draft.title for draft in drafts) == [
+        "Buscar un plan más barato de Netflix.com",
+        "Cargo de Netflix.com",
+        "Pagar la tarjeta BCI terminada en 1234",
+        "Promos para McDonald's",
+    ]
+
+
 def test_the_research_query_holds_the_banks() -> None:
     drafts = plan_drafts(profile(), [], SETTINGS)
     [mcdonalds] = [d for d in drafts if d.subject_key == "mcdonalds"]

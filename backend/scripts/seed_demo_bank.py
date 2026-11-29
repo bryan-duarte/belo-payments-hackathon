@@ -17,7 +17,7 @@ from scripts.seed_demo_user import ensure_demo_user
 logger = get_logger(__name__)
 
 DEMO_ACCOUNT_BALANCES: dict[Currency, Decimal] = {
-    Currency.ARS: Decimal("250000"),
+    Currency.CLP: Decimal("1200000"),
     Currency.USD: Decimal("300"),
     Currency.USDC: Decimal("150"),
 }

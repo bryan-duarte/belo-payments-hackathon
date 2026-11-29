@@ -8,3 +8,7 @@ class FormNotOpenError(OnboardingError):
 
 class OnboardingStepError(OnboardingError):
     pass
+
+
+class UnofferedBankError(OnboardingStepError):
+    pass

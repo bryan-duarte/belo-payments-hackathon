@@ -1,6 +1,7 @@
 from collections.abc import Coroutine
 from uuid import UUID, uuid4
 
+from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.prompts import PromptsClient
 from contracts.memory import (
@@ -19,26 +20,27 @@ from contracts.memory import (
 from contracts.prompts import PromptId
 from core.background import ExecutionRegistry
 from core.logging_config import get_logger
+from modules.guardrails.errors import GuardrailRejectionError
 from modules.memory.judge import MemoryJudge
 from modules.memory.recall import rank_for_request
 from modules.memory.repository import MemoryRepository, normalized_text
 
 logger = get_logger(__name__)
 
-NO_NOTE = "(no note)"
+NO_NOTE = "(sin nota)"
 HUMAN_ACTION_SOURCES = {"approved": MemorySource.APPROVAL, "rejected": MemorySource.REJECTION}
 
 
 def run_source_text(memory_input: RunMemoryInput) -> str:
-    return f"User instruction: {memory_input.instruction}\nOutcome: {memory_input.outcome}"
+    return f"Instrucción del usuario: {memory_input.instruction}\nResultado: {memory_input.outcome}"
 
 
 def decision_source_text(memory_input: DecisionMemoryInput) -> str:
     return (
-        "The assistant asked the user to review a payment.\n"
+        "El asistente le pidió al usuario revisar un pago.\n"
         f"{memory_input.context}\n"
-        f"User decision: {memory_input.human_action}\n"
-        f"User note: {memory_input.note or NO_NOTE}"
+        f"Decisión del usuario: {memory_input.human_action}\n"
+        f"Nota del usuario: {memory_input.note or NO_NOTE}"
     )
 
 
@@ -47,6 +49,7 @@ class MemoryService:
         self,
         repository: MemoryRepository,
         judge: MemoryJudge,
+        guardrails: GuardrailsClient,
         llm: LlmGatewayClient,
         prompts: PromptsClient,
         registry: ExecutionRegistry,
@@ -54,6 +57,7 @@ class MemoryService:
     ) -> None:
         self._repository = repository
         self._judge = judge
+        self._guardrails = guardrails
         self._llm = llm
         self._prompts = prompts
         self._registry = registry
@@ -146,15 +150,25 @@ class MemoryService:
         return await self._repository.list_for_owner(owner_id)
 
     async def create_memory(self, owner_id: UUID, memory: MemoryCreate) -> MemoryRecord:
+        await self._require_safe_user_text(memory.text, memory.counterparty)
         return await self._repository.create(owner_id, memory, MemorySource.MANUAL)
 
     async def update_memory(
         self, owner_id: UUID, memory_id: UUID, update: MemoryUpdate
     ) -> MemoryRecord:
+        await self._require_safe_user_text(update.text, update.counterparty)
         return await self._repository.update(owner_id, memory_id, update)
 
     async def delete_memory(self, owner_id: UUID, memory_id: UUID) -> None:
         await self._repository.delete(owner_id, memory_id)
+
+    async def _require_safe_user_text(self, *user_texts: str | None) -> None:
+        submitted_text = "\n".join(user_text for user_text in user_texts if user_text)
+        if not submitted_text:
+            return
+        verdict = await self._guardrails.check_content(submitted_text)
+        if not verdict.allowed:
+            raise GuardrailRejectionError(verdict)
 
     async def _extract(self, source_text: str, kind: MemoryKind) -> MemoryDrafts:
         system = self._prompts.get_text_prompt(PromptId.MEMORY_EXTRACTOR, kind_hint=kind.value)

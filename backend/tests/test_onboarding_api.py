@@ -4,17 +4,16 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 
+from api.app import create_app
 from api.deps import get_current_user
-from api.routers.onboarding import _onboarding_frames, onboarding_router
+from api.routers.onboarding import _onboarding_frames
 from clients.onboarding import OnboardingClient
 from contracts.auth import CurrentUser
 from contracts.gmail import GmailConnectionStatus
 from contracts.onboarding import OnboardingMessage, OnboardingStep, RetryForm, WhatsAppForm
 from core.db import Pools
-from modules.onboarding import FormNotOpenError, OnboardingStepError
 from modules.onboarding.templates import STOPPED_TEXT
 from tests.fake_onboarding import OnboardingRig, build_rig
 from tests.fake_statement_pipeline import MAX_PDF_BYTES
@@ -29,20 +28,13 @@ def rig(pools: Pools) -> OnboardingRig:
 
 
 def _app(rig: OnboardingRig, owner_id: UUID) -> FastAPI:
-    app = FastAPI()
-    app.include_router(onboarding_router)
-    for error_type in (FormNotOpenError, OnboardingStepError):
-        app.add_exception_handler(error_type, _conflict)
+    app = create_app()
     app.state.clients = SimpleNamespace(onboarding=OnboardingClient(rig.service))
     app.state.settings = SimpleNamespace(onboarding=SimpleNamespace(max_pdf_bytes=MAX_PDF_BYTES))
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(
         user_id=owner_id, email="owner@example.com"
     )
     return app
-
-
-def _conflict(request: Request, error: Exception) -> JSONResponse:
-    return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={"detail": str(error)})
 
 
 def _client(rig: OnboardingRig, owner_id: UUID) -> httpx.AsyncClient:
@@ -133,3 +125,65 @@ async def test_a_restart_during_analyze_offers_the_retry_form(rig: OnboardingRig
     assert view.step is OnboardingStep.ANALYZE
     assert isinstance(view.messages[-1].form, RetryForm)
     assert view.messages[-1].text == STOPPED_TEXT
+
+
+async def _open_bank_form(http: httpx.AsyncClient) -> str:
+    started = (await http.post("/onboarding/start")).json()
+    gmail_skipped = await http.post(
+        f"/onboarding/forms/{started['messages'][-1]['form_id']}",
+        json={"kind": "gmail_connect", "connected": False},
+    )
+    return gmail_skipped.json()["messages"][-1]["form_id"]
+
+
+async def _upload(http: httpx.AsyncClient, bank_name: str) -> httpx.Response:
+    return await http.post(
+        "/onboarding/uploads",
+        data={"bank_slug": bank_name},
+        files=[("files", ("oct.pdf", blank_pdf(), "application/pdf"))],
+    )
+
+
+async def test_a_bank_name_of_only_spaces_is_rejected(rig: OnboardingRig) -> None:
+    owner_id = uuid4()
+    rig.gmail.status_value = GmailConnectionStatus.DISCONNECTED
+    async with _client(rig, owner_id) as http:
+        bank_form_id = await _open_bank_form(http)
+
+        response = await http.post(
+            f"/onboarding/forms/{bank_form_id}", json={"kind": "bank_select", "banks": [" "]}
+        )
+
+    assert response.status_code == 422
+    assert await rig.pipeline.service.banks(owner_id) == []
+
+
+async def test_an_upload_for_a_blank_bank_is_rejected(rig: OnboardingRig) -> None:
+    owner_id = uuid4()
+    rig.gmail.status_value = GmailConnectionStatus.DISCONNECTED
+    async with _client(rig, owner_id) as http:
+        await _open_bank_form(http)
+
+        response = await _upload(http, "   ")
+
+    assert response.status_code == 422
+    assert await rig.pipeline.service.banks(owner_id) == []
+
+
+async def test_an_upload_must_name_one_of_the_chosen_banks(rig: OnboardingRig) -> None:
+    owner_id = uuid4()
+    rig.gmail.status_value = GmailConnectionStatus.DISCONNECTED
+    async with _client(rig, owner_id) as http:
+        bank_form_id = await _open_bank_form(http)
+        await http.post(
+            f"/onboarding/forms/{bank_form_id}",
+            json={"kind": "bank_select", "banks": ["Banco de Chile"]},
+        )
+        await rig.settled(owner_id)
+
+        unknown_bank = await _upload(http, "no-such-bank")
+        chosen_bank = await _upload(http, "banco-de-chile")
+
+    assert unknown_bank.status_code == 422
+    assert chosen_bank.status_code == 200
+    assert [bank.slug for bank in await rig.pipeline.service.banks(owner_id)] == ["banco-de-chile"]

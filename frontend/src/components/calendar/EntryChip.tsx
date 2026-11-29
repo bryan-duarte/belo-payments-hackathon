@@ -19,11 +19,11 @@ const KIND_PATHS: Record<CalendarItemKind, string> = {
 };
 
 const MARKER_LABELS: Record<CalendarEntry["marker"], string> = {
-  run: "Agent run",
-  planned: "Pay day",
-  due: "Due",
-  charge: "Charge",
-  offer: "Offer",
+  run: "Ejecución del agente",
+  planned: "Día de pago",
+  due: "Vencimiento",
+  charge: "Cobro",
+  offer: "Oferta",
 };
 
 export function KindIcon({ kind }: { kind: CalendarItemKind }) {
@@ -77,7 +77,7 @@ export function needsYou(entry: CalendarEntry): boolean {
 
 /** A past run is done even when its item is scheduled again. */
 export function entryStatus(entry: CalendarEntry): string {
-  if (entry.marker === "run" && entry.run_id !== null) return "Ran";
+  if (entry.marker === "run" && entry.run_id !== null) return "Ejecutado";
   return STATUS_LABELS[entry.status];
 }
 

@@ -24,8 +24,8 @@ from modules.agent.toolsets import toolset_for
 
 logger = get_logger(__name__)
 
-FAILED_SUMMARY = "The agent could not finish this request."
-NO_REPLY_SUMMARY = "The agent finished without a summary."
+FAILED_SUMMARY = "El agente no pudo terminar esta solicitud."
+NO_REPLY_SUMMARY = "El agente terminó sin un resumen."
 FINISHED_EVENT_TYPES = {
     RunStatus.COMPLETED: DomainEventType.RUN_COMPLETED,
     RunStatus.FAILED: DomainEventType.RUN_FAILED,
@@ -138,7 +138,7 @@ def _remember_run(state: RunState, deps: AgentRunDependencies, summary: str) -> 
     operation = state.operation
     outcome = summary
     if operation is not None:
-        outcome = f"{operation.decisions[-1].explanation}\nAssistant summary: {summary}"
+        outcome = f"{operation.decisions[-1].explanation}\nResumen del asistente: {summary}"
     try:
         deps.memory.remember_run_later(
             RunMemoryInput(
@@ -197,10 +197,10 @@ async def _finalize_stopped(
 
 
 def _stopped_summary(state: RunState, stop: StopRequest) -> str:
-    summary = f"Stopped by {stop.actor}"
+    summary = f"Detenido por {stop.actor}"
     summary += f": {stop.reason}" if stop.reason else "."
     if state.operation is not None:
-        summary += f" Before the stop: {_operation_summary(state)}"
+        summary += f" Antes de detenerse: {_operation_summary(state)}"
     return summary
 
 

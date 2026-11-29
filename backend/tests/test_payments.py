@@ -65,7 +65,7 @@ async def test_execute_debits_the_account(
     operation = await payments.request_payment(_request(owner_id, "40"))
     assert operation.status is OperationStatus.EXECUTED
     assert operation.decisions[-1].explanation == (
-        "Paid 40.00 USD to Netflix: within your 50.00 USD auto-approve limit."
+        "Pagaste 40,00 USD a Netflix: dentro de tu límite de aprobación automática de 50,00 USD."
     )
     assert await _usd_available(gateway, owner_id) == Decimal("260")
 
@@ -118,7 +118,7 @@ async def test_reject_records_a_human_block(payments: PaymentsService, owner_id:
     pending = await payments.request_payment(_request(owner_id, "80"))
     rejected = await payments.reject(owner_id, pending.id, note="Not now")
     assert rejected.status is OperationStatus.REJECTED
-    assert rejected.decisions[-1].explanation == "You rejected paying 80.00 USD to Netflix. Not now"
+    assert rejected.decisions[-1].explanation == "Rechazaste pagar 80,00 USD a Netflix. Not now"
     with pytest.raises(OperationStateError):
         await payments.approve(owner_id, pending.id, note=None)
 
@@ -194,7 +194,7 @@ async def test_human_decisions_feed_memory(
     await payments.reject(owner_id, rejected.id, note=None)
     assert [decision.human_action for decision in memory.decisions] == ["approved", "rejected"]
     assert memory.decisions[0].note == "Netflix is always fine"
-    assert "Why it needed review: Waiting for your approval" in memory.decisions[0].context
+    assert "Por qué necesitó revisión: Esperando tu aprobación" in memory.decisions[0].context
 
 
 async def test_low_agent_confidence_waits_and_is_stored(
@@ -229,4 +229,4 @@ async def test_risk_signals_from_history_reach_the_explanation(
     assert pending.status is OperationStatus.PENDING_APPROVAL
     risk = next(r for r in pending.decisions[-1].rule_results if r.rule_id == "P10")
     assert risk.score is not None and risk.score >= Decimal("0.35")
-    assert "First payment to Corner Bakery in 30 days." in pending.decisions[-1].explanation
+    assert "Primer pago a Corner Bakery en 30 días." in pending.decisions[-1].explanation

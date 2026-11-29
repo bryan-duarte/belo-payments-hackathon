@@ -10,10 +10,10 @@ function summary(result: ScanResult): string {
   const found = result.created.length;
   if (found === 0) {
     return result.already_known > 0
-      ? "Nothing new. Your open suggestions are still current."
-      : "All clear. Nothing needs your attention.";
+      ? "Nada nuevo. Tus sugerencias abiertas siguen vigentes."
+      : "Todo en orden. Nada requiere tu atención.";
   }
-  return `Found ${found} new ${found === 1 ? "suggestion" : "suggestions"} in ${result.scanned_transactions} transactions.`;
+  return `Encontramos ${found} ${found === 1 ? "sugerencia nueva" : "sugerencias nuevas"} en ${result.scanned_transactions} movimientos.`;
 }
 
 export function ScanNow({ onScanned }: { onScanned: () => void }) {
@@ -28,7 +28,7 @@ export function ScanNow({ onScanned }: { onScanned: () => void }) {
       setMessage(summary(result));
       onScanned();
     } catch {
-      setMessage("The scan failed. Try again.");
+      setMessage("El análisis falló. Inténtalo de nuevo.");
     } finally {
       setIsScanning(false);
     }
@@ -58,7 +58,7 @@ export function ScanNow({ onScanned }: { onScanned: () => void }) {
             <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
           </svg>
         )}
-        {isScanning ? "Scanning..." : "Scan now"}
+        {isScanning ? "Analizando..." : "Analizar ahora"}
       </button>
       {message && <output className="text-slate text-xs">{message}</output>}
     </div>

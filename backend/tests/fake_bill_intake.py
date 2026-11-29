@@ -125,7 +125,10 @@ class FakeGuardrails:
 
 @dataclass
 class FakeDecisions:
-    """Picks the kind from the subject. is_available=False acts like a missing API key."""
+    """Picks the kind from the subject and the attachment excerpt.
+
+    is_available=False acts like a missing API key.
+    """
 
     is_available: bool = True
     confidence: float = 0.9
@@ -135,10 +138,12 @@ class FakeDecisions:
     ) -> DecisionAnswers:
         if not self.is_available:
             raise DecisionsUnavailableError("no decisions api key")
-        subject = str((decision_input.data or {}).get("subject", "")).lower()
+        data = decision_input.data or {}
+        subject = str(data.get("subject", "")).lower()
+        excerpt = str(data.get("attachment_excerpt", "")).lower()
         if "estado de cuenta" in subject:
             kind = "bank_statement"
-        elif "boleta" in subject or "cuenta" in subject:
+        elif "boleta" in subject or "cuenta" in subject or "boleta" in excerpt:
             kind = "bill"
         else:
             kind = "other"

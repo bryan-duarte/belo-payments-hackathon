@@ -17,7 +17,9 @@ async def get_calendar(
     start: date, end: date, user: CurrentUserDep, clients: ClientsDep
 ) -> CalendarWindow:
     if end < start or (end - start).days > MAX_WINDOW_DAYS:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid calendar window")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "rango de fechas del calendario inválido"
+        )
     return await clients.calendar.window(user.user_id, start, end)
 
 

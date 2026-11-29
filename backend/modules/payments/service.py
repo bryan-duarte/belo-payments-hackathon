@@ -38,7 +38,7 @@ logger = get_logger(__name__)
 
 REVIEW_WAIVED_EFFECTS = frozenset({RuleEffect.REVIEW})
 NO_WAIVED_EFFECTS: frozenset[RuleEffect] = frozenset()
-UNKNOWN_ACCOUNT_REASON = "The account does not exist or holds another currency."
+UNKNOWN_ACCOUNT_REASON = "La cuenta no existe o es en otra moneda."
 TRANSFER_FAILURE_REASONS = {
     TransferFailure.INSUFFICIENT_FUNDS: INSUFFICIENT_FUNDS_REASON,
     TransferFailure.ACCOUNT_NOT_FOUND: UNKNOWN_ACCOUNT_REASON,
@@ -365,9 +365,9 @@ def _review_context(operation: OperationRecord) -> str:
         ),
         None,
     )
-    why_review = review.explanation if review else "The rules asked for a human review."
+    why_review = review.explanation if review else "Las reglas pidieron revisión humana."
     return (
-        f"Payment: {format_money(request.amount)} to {request.counterparty}.\n"
-        f"Reason the assistant gave: {request.reason or '(none)'}\n"
-        f"Why it needed review: {why_review}"
+        f"Pago: {format_money(request.amount)} a {request.counterparty}.\n"
+        f"Motivo que dio el asistente: {request.reason or '(ninguno)'}\n"
+        f"Por qué necesitó revisión: {why_review}"
     )

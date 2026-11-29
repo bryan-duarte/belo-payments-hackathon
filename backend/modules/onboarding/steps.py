@@ -24,6 +24,7 @@ from contracts.onboarding import (
 )
 from contracts.realtime import RealtimeEvent
 from contracts.statements import StatementProgress, StatementSource, StatementStatus
+from core.category_labels import category_label
 from core.logging_config import get_logger
 from modules.onboarding import templates
 from modules.onboarding.dependencies import OnboardingDependencies
@@ -44,7 +45,7 @@ DONE_LINKS = (
     {"label": "Memorias", "href": "/memories"},
 )
 TOP_FACTS = 5
-COMPLETED_SUMMARY = "Onboarding completed"
+COMPLETED_SUMMARY = "Bienvenida completada"
 ONBOARDING_MESSAGE_EVENT = "onboarding_message"
 
 
@@ -316,7 +317,7 @@ def profile_facts(profile: FinancialProfile, report: GenerationReport) -> dict[s
             for subscription in profile.subscriptions[:TOP_FACTS]
         ],
         "top_merchants": [
-            {"name": merchant.display, "category": merchant.spend_category}
+            {"name": merchant.display, "category": category_label(merchant.spend_category)}
             for merchant in profile.top_merchants[:TOP_FACTS]
         ],
         "salary_day": profile.salary_day,

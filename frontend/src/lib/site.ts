@@ -6,9 +6,10 @@ export const SITE_URL = new URL(
 ).origin;
 
 export const SITE_NAME = "Kalendium";
-export const SITE_TITLE = "Kalendium | Your bills, paid on time from Belo";
+export const SITE_TITLE =
+  "Kalendium | Tus cuentas, pagadas a tiempo desde Belo";
 export const SITE_DESCRIPTION =
-  "Forward a bill on WhatsApp or let it land in Gmail. An agent plans the payment, checks it against your rules and prepares the Belo order.";
+  "Reenvía una cuenta por WhatsApp o deja que llegue a Gmail. Un agente planifica el pago, lo revisa contra tus reglas y prepara la orden en Belo.";
 
 // Pages that anyone can open. Everything else needs a session and stays out of search.
 export const PUBLIC_PATHS = ["/", "/login"];

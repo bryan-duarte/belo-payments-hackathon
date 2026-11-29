@@ -13,11 +13,11 @@ from core.money_format import format_money
 from modules.inbox.suggestions import NoticeSource, SuggestionSource
 
 RUN_STATUS_LABELS = {
-    RunStatus.QUEUED: "Queued",
-    RunStatus.RUNNING: "Working on it",
-    RunStatus.COMPLETED: "Finished",
-    RunStatus.FAILED: "Failed",
-    RunStatus.STOPPED: "Stopped",
+    RunStatus.QUEUED: "En cola",
+    RunStatus.RUNNING: "Trabajando en ello",
+    RunStatus.COMPLETED: "Listo",
+    RunStatus.FAILED: "Falló",
+    RunStatus.STOPPED: "Detenido",
 }
 
 
@@ -84,7 +84,7 @@ def _approval_item(operation: OperationRecord) -> InboxItem:
         kind=InboxItemKind.APPROVAL,
         id=operation.id,
         run_id=operation.run_id,
-        title=f"{format_money(request.amount)} to {request.counterparty}",
+        title=f"{format_money(request.amount)} a {request.counterparty}",
         subtitle=latest_decision.explanation if latest_decision else request.reason,
         status=operation.status.value,
         needs_you=True,

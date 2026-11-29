@@ -27,7 +27,7 @@ from modules.agent.runner import run_execution
 
 logger = get_logger(__name__)
 
-RESTART_SUMMARY = "The server restarted during this run."
+RESTART_SUMMARY = "El servidor se reinició durante esta tarea."
 RUN_LIST_LIMIT = 50
 
 
@@ -59,9 +59,12 @@ class AgentService:
         purpose: RunPurpose,
         instruction: str,
         calendar_item_id: UUID | None,
+        title: str | None = None,
     ) -> RunView:
         """Code builds the instruction, so it skips the instruction guardrail."""
-        run = await self._repository.create_run(owner_id, instruction, purpose, calendar_item_id)
+        run = await self._repository.create_run(
+            owner_id, instruction, purpose, calendar_item_id, title
+        )
         self._registry.spawn(
             run.id,
             run_execution(run.id, owner_id, instruction, self._deps, purpose, calendar_item_id),
@@ -77,7 +80,9 @@ class AgentService:
 
     async def launch_calendar_run(self, item: CalendarItem) -> UUID:
         purpose = calendar_run_purpose(item)
-        run = await self.start_task_run(item.owner_id, purpose, calendar_instruction(item), item.id)
+        run = await self.start_task_run(
+            item.owner_id, purpose, calendar_instruction(item), item.id, item.title
+        )
         return run.id
 
     async def runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
@@ -167,9 +172,11 @@ def calendar_run_purpose(item: CalendarItem) -> RunPurpose:
 
 def calendar_instruction(item: CalendarItem) -> str:
     if item.kind is CalendarItemKind.RESEARCH:
-        query = json.dumps(item.details.get("query", {}), ensure_ascii=False)
-        return f"{item.title}.\nResearch query: {query}"
-    return f"{item.title}: check the bill and prepare the Belo payment order."
+        query = item.details.get("query")
+        if not query:
+            raise ValueError("a research item has no query")
+        return f"{item.title}.\nConsulta de investigación: {json.dumps(query, ensure_ascii=False)}"
+    return f"{item.title}: revisa la cuenta y prepara la orden de pago Belo."
 
 
 async def _replay_then_follow(

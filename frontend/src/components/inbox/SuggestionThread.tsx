@@ -12,22 +12,23 @@ import { formatRelative } from "@/lib/format";
 import type { InboxItem, Suggestion } from "@/lib/types";
 
 const ACCEPTED_NOTES: Record<Suggestion["action"]["kind"], string> = {
-  freeze_card: "Done. The card is frozen. You can unfreeze it from Cards.",
+  freeze_card:
+    "Listo. La tarjeta está congelada. Puedes descongelarla desde Tarjetas.",
   agent_run:
-    "The agent started a run for this. It follows your rules, so it may still ask for your approval.",
-  acknowledge: "Marked as done.",
+    "El agente inició una ejecución para esto. Sigue tus reglas, así que igual podría pedirte aprobación.",
+  acknowledge: "Marcada como hecha.",
 };
 
 const IF_ACCEPTED: Record<Suggestion["action"]["kind"], string[]> = {
   freeze_card: [
-    "The card is frozen right away",
-    "You can unfreeze it from Cards",
+    "La tarjeta se congela de inmediato",
+    "Puedes descongelarla desde Tarjetas",
   ],
   agent_run: [
-    "The agent starts a run to do it",
-    "Your rules still apply. It may ask for your approval",
+    "El agente inicia una ejecución para hacerlo",
+    "Tus reglas siguen aplicando. Podría pedirte aprobación",
   ],
-  acknowledge: ["The suggestion is marked as done"],
+  acknowledge: ["La sugerencia se marca como hecha"],
 };
 
 const LIST_ROW_CLASS =
@@ -36,7 +37,7 @@ const LIST_ROW_CLASS =
 function errorMessage(error: unknown): string {
   return error instanceof ApiError
     ? error.message
-    : "That did not work. Try again.";
+    : "No funcionó. Inténtalo de nuevo.";
 }
 
 export function SuggestionThread({
@@ -92,7 +93,7 @@ export function SuggestionThread({
       </p>
       {loadFailed && (
         <p role="alert" className={ERROR_CLASS}>
-          Could not load the details of this suggestion.
+          No pudimos cargar el detalle de esta sugerencia.
         </p>
       )}
       {suggestion === null && !loadFailed && (
@@ -104,7 +105,7 @@ export function SuggestionThread({
       )}
       {suggestion && suggestion.evidence.length > 0 && (
         <section className="flex flex-col gap-1">
-          <h3 className="eyebrow text-smoke">How the agent found it</h3>
+          <h3 className="eyebrow text-smoke">Cómo lo encontró el agente</h3>
           <ul>
             {suggestion.evidence.map((line) => (
               <li key={line} className={LIST_ROW_CLASS}>
@@ -113,16 +114,16 @@ export function SuggestionThread({
             ))}
           </ul>
           <p className="pt-1 text-smoke text-xs">
-            Found {formatRelative(suggestion.created_at)} by the{" "}
+            Encontrada {formatRelative(suggestion.created_at)} por el{" "}
             {suggestion.trigger === "manual"
-              ? "scan you asked for"
-              : "daily scan"}
+              ? "análisis que pediste"
+              : "análisis diario"}
           </p>
         </section>
       )}
       {suggestion && isOpen && (
         <section className="flex flex-col gap-1">
-          <h3 className="eyebrow text-smoke">If you accept</h3>
+          <h3 className="eyebrow text-smoke">Si aceptas</h3>
           <ul>
             {IF_ACCEPTED[suggestion.action.kind].map((line) => (
               <li key={line} className={LIST_ROW_CLASS}>
@@ -141,14 +142,14 @@ export function SuggestionThread({
               onClick={() => onOpenRun(suggestion.run_id as string)}
               className="self-start rounded-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             >
-              Open the run
+              Abrir la ejecución
             </button>
           )}
         </div>
       )}
       {suggestion?.status === "dismissed" && (
         <p className="rounded-xl bg-cloud px-4 py-3 text-inkstone text-sm">
-          Dismissed. The advisor will not raise this again.
+          Descartada. El asesor no volverá a mencionarla.
         </p>
       )}
       {error && (
@@ -159,7 +160,7 @@ export function SuggestionThread({
       {suggestion && isOpen && (
         <footer className="mt-auto flex flex-col gap-3 pt-2">
           <p className="text-slate text-xs">
-            Nothing happens until you choose. The agent only suggests.
+            No pasa nada hasta que elijas. El agente solo sugiere.
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -175,7 +176,7 @@ export function SuggestionThread({
                     litColor="currentColor"
                     trackOpacity={0.35}
                   />
-                  Working...
+                  Trabajando...
                 </>
               ) : (
                 suggestion.action.label
@@ -187,7 +188,7 @@ export function SuggestionThread({
               onClick={() => decide("dismiss")}
               className={GHOST_BUTTON_CLASS}
             >
-              {busy === "dismiss" ? "Dismissing..." : "Dismiss"}
+              {busy === "dismiss" ? "Descartando..." : "Descartar"}
             </button>
           </div>
         </footer>

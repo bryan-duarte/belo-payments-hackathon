@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { authorizedFetch } from "@/lib/api";
+import { ApiError, authorizedFetch } from "@/lib/api";
 import type { RunEvent } from "@/lib/types";
 
 const TERMINAL_EVENT = "run_finished";
 const FRAME_SEPARATOR = "\n\n";
 const DATA_PREFIX = "data: ";
 const STREAM_ENDED_EARLY =
-  "Live updates stopped. Reload the page to see the latest state.";
+  "Se detuvieron las actualizaciones en vivo. Recarga la página para ver el estado más reciente.";
 
 type RunStream = { events: RunEvent[]; isDone: boolean; error: string | null };
 
@@ -75,9 +75,9 @@ export function useRunStream(runId: string): RunStream {
       .catch((streamError: unknown) => {
         if (controller.signal.aborted) return;
         setError(
-          streamError instanceof Error
+          streamError instanceof ApiError
             ? streamError.message
-            : "The live stream stopped.",
+            : "Se cortó la transmisión en vivo.",
         );
       });
     return () => controller.abort();

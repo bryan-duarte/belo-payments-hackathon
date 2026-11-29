@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 import httpx
@@ -24,6 +25,8 @@ DOWNLOAD_URL = "https://files.kapso.test/bill.pdf"
 PDF_BYTES = b"%PDF-1.7\n bill"
 MAX_DOCUMENT_BYTES = 1024
 RECEIVED_EVENT = "whatsapp.message.received"
+MESSAGES_PATH = f"/meta/whatsapp/v24.0/{SANDBOX_NUMBER_ID}/messages"
+PDF_ONLY_REPLY = "Por ahora solo puedo leer boletas en PDF. Envíame la boleta como archivo PDF."
 
 
 def _fresh_phone() -> str:
@@ -68,6 +71,29 @@ def _text_payload(sender_phone: str) -> dict:
         "kapso": {"direction": "inbound"},
     }
     return payload
+
+
+def _image_payload(sender_phone: str) -> dict:
+    payload = _document_payload(sender_phone)
+    payload["message"] = {
+        "id": "wamid.image",
+        "type": "image",
+        "image": {"id": "media-image", "mime_type": "image/jpeg"},
+        "kapso": {"direction": "inbound"},
+    }
+    return payload
+
+
+@dataclass
+class _KapsoMessagesServer:
+    status_code: int = 200
+    sent: list[tuple[str, str, dict]] = field(default_factory=list)
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.sent.append(
+            (request.url.path, request.headers["X-API-Key"], json.loads(request.content))
+        )
+        return httpx.Response(self.status_code, json={"messages": [{"id": "wamid.reply"}]})
 
 
 def _signed(payload: dict) -> tuple[bytes, dict[str, str]]:
@@ -123,7 +149,7 @@ async def test_signed_document_routes_to_the_registered_owner(pools: Pools) -> N
 
 
 async def test_batched_delivery_returns_each_document(pools: Pools) -> None:
-    whatsapp = _service(pools)
+    whatsapp = _service(pools, httpx.MockTransport(_KapsoMessagesServer()))
     _, phone = await _registered_owner(whatsapp)
     batch = {"data": [_document_payload(phone), _text_payload(phone), _document_payload(phone)]}
 
@@ -147,11 +173,59 @@ async def test_bad_signature_raises(pools: Pools) -> None:
 async def test_text_message_or_unknown_sender_returns_nothing(
     pools: Pools, is_sender_registered: bool
 ) -> None:
-    whatsapp = _service(pools)
+    whatsapp = _service(pools, httpx.MockTransport(_KapsoMessagesServer()))
     _, phone = await _registered_owner(whatsapp)
     payload = _text_payload(phone) if is_sender_registered else _document_payload(_fresh_phone())
 
     assert await whatsapp.parse_webhook(*_signed(payload)) == []
+
+
+@pytest.mark.parametrize("unsupported_payload", [_image_payload, _text_payload])
+async def test_a_linked_phone_sending_an_image_or_text_is_asked_for_a_pdf(
+    pools: Pools, unsupported_payload
+) -> None:
+    kapso_server = _KapsoMessagesServer()
+    whatsapp = _service(pools, httpx.MockTransport(kapso_server))
+    _, phone = await _registered_owner(whatsapp)
+
+    routed = await whatsapp.parse_webhook(*_signed(unsupported_payload(phone)))
+
+    assert routed == []
+    assert kapso_server.sent == [
+        (
+            MESSAGES_PATH,
+            "test-api-key",
+            {
+                "messaging_product": "whatsapp",
+                "recipient_type": "individual",
+                "to": phone.removeprefix("+"),
+                "type": "text",
+                "text": {"body": PDF_ONLY_REPLY},
+            },
+        )
+    ]
+
+
+async def test_an_unknown_phone_sending_text_gets_no_reply(pools: Pools) -> None:
+    kapso_server = _KapsoMessagesServer()
+    whatsapp = _service(pools, httpx.MockTransport(kapso_server))
+
+    routed = await whatsapp.parse_webhook(*_signed(_text_payload(_fresh_phone())))
+
+    assert routed == []
+    assert kapso_server.sent == []
+
+
+async def test_a_failed_reply_still_routes_the_rest_of_the_batch(pools: Pools) -> None:
+    kapso_server = _KapsoMessagesServer(status_code=500)
+    whatsapp = _service(pools, httpx.MockTransport(kapso_server))
+    _, phone = await _registered_owner(whatsapp)
+    batch = {"data": [_image_payload(phone), _document_payload(phone)]}
+
+    routed = await whatsapp.parse_webhook(*_signed(batch))
+
+    assert len(routed) == 1
+    assert len(kapso_server.sent) == 1
 
 
 async def test_other_number_and_non_pdf_documents_are_ignored(pools: Pools) -> None:

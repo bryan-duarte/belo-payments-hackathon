@@ -25,11 +25,11 @@ export function OperationCard({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="font-display font-semibold text-inkstone text-lg tabular-nums leading-snug">
-            {formatMoney(operation.request.amount)} to{" "}
+            {formatMoney(operation.request.amount)} a{" "}
             {operation.request.counterparty}
           </p>
           <p className="text-slate text-sm">
-            {operation.request.reason || "No reason given"} ·{" "}
+            {operation.request.reason || "Sin motivo"} ·{" "}
             {formatTimestamp(operation.created_at)}
           </p>
         </div>

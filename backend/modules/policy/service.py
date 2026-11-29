@@ -39,7 +39,7 @@ class PolicyService:
                 type=DomainEventType.POLICY_UPDATED,
                 owner_id=owner_id,
                 subject_id=policy.id,
-                summary=f"You published version {policy.version} of the agent rules.",
+                summary=f"Publicaste la versión {policy.version} de las reglas del agente.",
                 payload={"policy_id": str(policy.id), "version": policy.version},
             )
         )

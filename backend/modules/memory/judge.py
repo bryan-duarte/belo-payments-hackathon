@@ -18,44 +18,48 @@ NO_MEMORY_KIND = "none"
 VERIFY_PREFIX = "draft_"
 
 SOURCE_CONTEXT = (
-    "The user message below is a record from Belo Agent, an assistant that manages one "
-    "person's money (payments, cards, balances). It shows what the user asked, what the "
-    "assistant or the user decided, and any note the user wrote. Judge only what the user "
-    "said or did."
+    "El mensaje de abajo es un registro de Belo Agent, un asistente que administra el dinero "
+    "de una persona (pagos, tarjetas, saldos). Muestra lo que pidió el usuario, lo que "
+    "decidieron el asistente o el usuario, y cualquier nota que el usuario escribió. Juzga solo "
+    "lo que el usuario dijo o hizo."
 )
 
 GATE_QUESTIONS: tuple[Question, ...] = (
     {
         "type": "predicate",
         "name": WORTH_REMEMBERING,
-        "instructions": "The record shows a lasting preference of the user, a stable fact "
-        "about the user or one of their counterparties, or a correction of the assistant, "
-        "that should change how future money requests are handled. A one-off request with no "
-        "lasting signal is false. Routine approvals with no note are usually false unless the "
-        "user clearly accepted something the rules flagged as unusual.",
+        "instructions": "El registro muestra una preferencia duradera del usuario, un hecho "
+        "estable sobre el usuario o una de sus contrapartes, o una corrección al asistente, que "
+        "debería cambiar cómo se manejan las próximas solicitudes de dinero. Una solicitud "
+        "puntual sin una señal duradera es falso. Las aprobaciones de rutina sin nota suelen ser "
+        "falso, salvo que el usuario haya aceptado claramente algo que las reglas marcaron como "
+        "inusual.",
     },
     {
         "type": "choice",
         "name": MEMORY_KIND,
-        "instructions": "What kind of lasting information about the user does the record hold?",
+        "instructions": "¿Qué tipo de información duradera sobre el usuario contiene el registro?",
         "choices": [
-            {"value": MemoryKind.PREFERENCE.value, "description": "How the user wants things done"},
+            {
+                "value": MemoryKind.PREFERENCE.value,
+                "description": "Cómo quiere el usuario que se hagan las cosas",
+            },
             {
                 "value": MemoryKind.FACT.value,
-                "description": "A stable fact about the user or a counterparty",
+                "description": "Un hecho estable sobre el usuario o una contraparte",
             },
             {
                 "value": MemoryKind.FEEDBACK.value,
-                "description": "The user corrects or judges what the assistant did",
+                "description": "El usuario corrige o evalúa lo que hizo el asistente",
             },
-            {"value": NO_MEMORY_KIND, "description": "Nothing lasting"},
+            {"value": NO_MEMORY_KIND, "description": "Nada duradero"},
         ],
     },
     {
         "type": "predicate",
         "name": CONTAINS_SECRET,
-        "instructions": "The record contains a card number, password, PIN, one-time code, "
-        "security answer or any other credential.",
+        "instructions": "El registro contiene un número de tarjeta, una contraseña, un PIN, un "
+        "código de un solo uso, una respuesta de seguridad o cualquier otra credencial.",
     },
 )
 
@@ -134,9 +138,9 @@ class OpenAIDecisionsJudge:
             {
                 "type": "predicate",
                 "name": f"{VERIFY_PREFIX}{index}",
-                "instructions": "The record directly supports this statement about the user, "
-                "and it describes something lasting rather than a one-off request. "
-                f"Statement: «{draft}»",
+                "instructions": "El registro respalda directamente esta afirmación sobre el "
+                "usuario, y describe algo duradero y no una solicitud puntual. "
+                f"Afirmación: «{draft}»",
             }
             for index, draft in enumerate(drafts)
         ]

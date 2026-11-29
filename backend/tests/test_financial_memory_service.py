@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from uuid import UUID, uuid4
 
 from clients.decisions import DecisionsClient
+from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
 from clients.prompts import PromptsClient
@@ -18,12 +19,14 @@ from contracts.financial_memory import (
 from contracts.memory import MemorySource
 from contracts.statements import BankProfileView, StatementTransaction
 from core.background import ExecutionRegistry
+from core.config import GuardrailsSettings
 from core.db import Pools
 from modules.financial_memory import (
     FinancialMemoryDependencies,
     FinancialMemoryRepository,
     FinancialMemoryService,
 )
+from modules.guardrails import GuardrailsService, PassThroughBackend
 from modules.memory import MemoryRepository, MemoryService, OffJudge
 from modules.prompts import PROMPTS, PromptsService
 from tests.event_recorder import EventRecorder
@@ -85,7 +88,7 @@ class EchoLlm:
                 statements=[
                     FactStatementDraft(
                         signal_id=s["signal_id"],
-                        statement=f"The user has a habit with {s['subject']}",
+                        statement=f"El usuario tiene un hábito con {s['subject']}",
                     )
                     for s in signals
                 ]
@@ -106,6 +109,9 @@ def _service(
         MemoryService(
             MemoryRepository(pools.agent.sessionmaker),
             OffJudge(),
+            GuardrailsClient(
+                GuardrailsService(GuardrailsSettings(backend="pass_through"), PassThroughBackend())
+            ),
             llm,
             prompts,
             ExecutionRegistry(),
@@ -124,6 +130,7 @@ def _service(
             prompts=prompts,
             memory=memory,
             events=recorder.client,
+            registry=ExecutionRegistry(),
         )
     )
     return service, memory
@@ -137,7 +144,7 @@ async def test_backfill_builds_facts_memories_and_the_profile(pools: Pools) -> N
 
     assert report.facts_new > 0
     facts = await service.facts(owner_id)
-    assert all(fact.statement.startswith("The user") for fact in facts)
+    assert all(fact.statement.startswith("El usuario") for fact in facts)
     assert {"commitment#netflix_com", "merchant_affinity#buys_at_mcdonalds"} <= {
         fact.fact_key for fact in facts
     }

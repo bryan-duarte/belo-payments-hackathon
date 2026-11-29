@@ -8,3 +8,7 @@ class CalendarItemNotFoundError(CalendarError):
 
 class CalendarItemStateError(CalendarError):
     pass
+
+
+class PlannedDateOutOfRangeError(CalendarError):
+    pass

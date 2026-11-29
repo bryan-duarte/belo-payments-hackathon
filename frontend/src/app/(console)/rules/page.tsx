@@ -40,7 +40,7 @@ function withoutIndex<T>(items: T[], index: number): T[] {
 function RulesSkeleton() {
   return (
     <div className="flex flex-col gap-10" aria-busy="true">
-      <span className="sr-only">Loading your rules</span>
+      <span className="sr-only">Cargando tus reglas</span>
       {[4, 2, 3].map((rows) => (
         <div key={rows} className="flex flex-col gap-4">
           <div className="h-5 w-48 animate-pulse rounded bg-cloud" />
@@ -75,13 +75,13 @@ export default function RulesPage() {
         setPolicy(activePolicy);
         setDraft(draftFromPolicy(activePolicy));
       })
-      .catch(() => setError("Could not load your rules."));
+      .catch(() => setError("No pudimos cargar tus reglas."));
   }, []);
 
   if (policy === null || draft === null) {
     return (
       <div className="flex flex-col gap-8">
-        <h1 className={PAGE_HEADING_CLASS}>Rules</h1>
+        <h1 className={PAGE_HEADING_CLASS}>Reglas</h1>
         {error ? (
           <p role="alert" className={ERROR_CLASS}>
             {error}
@@ -144,7 +144,9 @@ export default function RulesPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (hasInvalidAmount(current)) {
-      setError("Use plain amounts like 50 or 49.99.");
+      setError(
+        "Usa montos simples, como 50 o 49.99 (con punto para los decimales).",
+      );
       return;
     }
     setIsSaving(true);
@@ -156,7 +158,9 @@ export default function RulesPage() {
       setSavedVersion(updated.version);
     } catch (saveError) {
       setError(
-        saveError instanceof ApiError ? saveError.message : "Could not save.",
+        saveError instanceof ApiError
+          ? saveError.message
+          : "No pudimos guardar.",
       );
     } finally {
       setIsSaving(false);
@@ -168,10 +172,10 @@ export default function RulesPage() {
       <div className="sticky top-0 z-10 -mt-4 flex flex-col gap-3 bg-porcelain pt-4 pb-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <h1 className={PAGE_HEADING_CLASS}>Rules</h1>
+            <h1 className={PAGE_HEADING_CLASS}>Reglas</h1>
             <p className={PAGE_SUBHEADING_CLASS}>
-              Version {policy.version}
-              {isDirty && " · Unsaved changes"}
+              Versión {policy.version}
+              {isDirty && " · Cambios sin guardar"}
             </p>
           </div>
           <div className="flex gap-2">
@@ -181,14 +185,14 @@ export default function RulesPage() {
               disabled={!isDirty || isSaving}
               className={GHOST_BUTTON_CLASS}
             >
-              Discard
+              Descartar
             </button>
             <button
               type="submit"
               disabled={isSaving}
               className={PRIMARY_BUTTON_CLASS}
             >
-              {isSaving ? "Saving..." : "Save rules"}
+              {isSaving ? "Guardando..." : "Guardar reglas"}
             </button>
           </div>
         </div>
@@ -199,7 +203,7 @@ export default function RulesPage() {
         )}
         {savedVersion !== null && !error && (
           <output className="text-inkstone text-sm">
-            Saved as version {savedVersion}.
+            Guardado como versión {savedVersion}.
           </output>
         )}
       </div>
@@ -224,7 +228,7 @@ export default function RulesPage() {
             update({
               counterpartyLimits: [
                 ...current.counterpartyLimits,
-                { counterparty: "", currency: "USD", max_amount: "0" },
+                { counterparty: "", currency: "CLP", max_amount: "0" },
               ],
             })
           }

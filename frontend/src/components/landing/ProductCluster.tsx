@@ -8,41 +8,41 @@ const PANEL_CLASS = "rounded-2xl bg-porcelain shadow-float";
 
 const ROWS = [
   {
-    day: "Dec 3",
-    payee: "Edesur electricity",
-    amount: "21,500 ARS",
-    status: "Ready to pay",
+    day: "3 dic",
+    payee: "Luz Enel",
+    amount: "32.450 CLP",
+    status: "Lista para pagar",
     ready: true,
   },
   {
-    day: "Dec 6",
-    payee: "Netflix",
-    amount: "12.99 USD",
-    status: "Scheduled",
+    day: "6 dic",
+    payee: "Aguas Andinas",
+    amount: "18.900 CLP",
+    status: "Programada",
     ready: false,
   },
   {
-    day: "Dec 10",
-    payee: "Galicia card statement",
-    amount: "184,300 ARS",
-    status: "Scheduled",
+    day: "10 dic",
+    payee: "Estado de cuenta tarjeta Santander",
+    amount: "284.300 CLP",
+    status: "Programada",
     ready: false,
   },
 ];
 
 const ORDER: [string, string][] = [
-  ["payee", "Edesur"],
-  ["amount", "21,500.00"],
-  ["currency", "ARS"],
+  ["payee", "Enel"],
+  ["amount", "32450"],
+  ["currency", "CLP"],
   ["due", "2026-12-05"],
-  ["rules", "within limits"],
+  ["rules", "dentro de tus límites"],
   ["status", "ready_to_pay"],
 ];
 
 export function ProductCluster() {
   return (
     <figure
-      aria-label="Preview: a bill sent on WhatsApp, the payment calendar and the Belo payment order"
+      aria-label="Vista previa: una cuenta enviada por WhatsApp, el calendario de pagos y la orden de pago en Belo"
       className="relative grid w-full gap-4 text-left sm:grid-cols-2 lg:block lg:h-[520px]"
     >
       <PhonePanel />
@@ -61,21 +61,22 @@ function PhonePanel() {
         <span className="grid size-8 place-items-center rounded-full bg-cloud">
           <KalendiumMark className="size-4" />
         </span>
-        Bills agent
+        Agente de cuentas
         <span className="ml-auto font-medium text-smoke">WhatsApp</span>
       </div>
       <p className="ml-auto flex w-[78%] items-center gap-2 rounded-xl bg-graphite px-3 py-2.5 font-medium text-[13px] text-white">
         <FileIcon className="size-4 shrink-0" />
-        edesur-nov.pdf
+        enel-nov.pdf
       </p>
       <p className="w-[82%] rounded-xl bg-cloud px-3 py-2.5 text-[13px] text-inkstone leading-[1.45]">
-        Got it. Edesur, 21,500 ARS, due Dec 5. I planned the payment for Dec 3.
+        Listo. Enel, 32.450 CLP, vence el 5 dic. Planifiqué el pago para el 3
+        dic.
       </p>
       <p className="w-[82%] rounded-xl bg-cloud px-3 py-2.5 text-[13px] text-inkstone leading-[1.45]">
-        It fits your rules, so the Belo order is ready.
+        Cumple tus reglas, así que la orden en Belo está lista.
       </p>
       <p className="ml-auto rounded-xl bg-inkstone px-3 py-2.5 font-medium text-[13px] text-white">
-        Great, thanks
+        Perfecto, gracias
       </p>
     </div>
   );
@@ -88,18 +89,18 @@ function CalendarPanel() {
     >
       <div className="flex items-center justify-between gap-3">
         <p className="font-display font-semibold text-inkstone text-xl tracking-[-0.01em]">
-          December 2026
+          Diciembre 2026
         </p>
         <span className="rounded-full bg-cloud px-3 py-1 font-medium text-inkstone text-xs">
-          This month
+          Este mes
         </span>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1.6fr_1fr]">
         <div className="rounded-xl bg-cloud p-3">
-          <p className="text-slate text-xs">USD available</p>
+          <p className="text-slate text-xs">CLP disponible</p>
           <p className="font-display font-semibold text-inkstone text-xl tabular-nums">
-            1,240.50
+            1.240.500
           </p>
           <svg
             aria-hidden="true"
@@ -117,11 +118,11 @@ function CalendarPanel() {
           </svg>
         </div>
         <div className="rounded-xl bg-cloud p-3">
-          <p className="text-slate text-xs">Waiting for you</p>
+          <p className="text-slate text-xs">Esperándote</p>
           <p className="font-display font-semibold text-inkstone text-xl tabular-nums">
             2
           </p>
-          <p className="text-slate text-xs">1 approval, 1 password</p>
+          <p className="text-slate text-xs">1 aprobación, 1 clave</p>
         </div>
       </div>
 
@@ -163,7 +164,7 @@ function OrderPanel() {
     <div
       className={`${PANEL_CLASS} relative z-0 px-6 py-5 font-mono text-[13px] text-graphite leading-[1.7] lg:absolute lg:top-0 lg:right-0 lg:w-[420px] lg:pl-[64px]`}
     >
-      <p className="mb-1 font-sans text-slate text-xs">Belo payment order</p>
+      <p className="mb-1 font-sans text-slate text-xs">Orden de pago en Belo</p>
       <pre className="overflow-x-auto font-mono">
         {"{\n"}
         {ORDER.map(([key, value], i) => (

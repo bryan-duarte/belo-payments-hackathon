@@ -68,7 +68,9 @@ class LlmGatewayService:
         messages: list[BaseMessage],
         schema: type[SchemaT],
     ) -> SchemaT:
-        json_system = f"{messages[0].content}\nRespond with ONLY the raw JSON object."
+        json_system = (
+            f"{messages[0].content}\nResponde SOLO con el objeto JSON, sin texto adicional."
+        )
         json_messages = [SystemMessage(content=json_system), *messages[1:]]
         for _ in range(JSON_MODE_ATTEMPTS):
             response = await model.ainvoke(json_messages)

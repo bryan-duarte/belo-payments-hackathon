@@ -99,3 +99,28 @@ SIG_LIFE_INVESTMENT_START = "life_investment_start"
 SIG_LIFE_GIFT_SPIKE = "life_gift_spike"
 SIG_LIFE_WEDDING_PLANNING = "life_wedding_planning"
 SIG_LIFE_TRAVEL_CLUSTER = "life_travel_cluster"
+
+CADENCE_LABELS = {
+    "weekly": "semanal",
+    "biweekly": "quincenal",
+    "monthly": "mensual",
+    "quarterly": "trimestral",
+    "annual": "anual",
+}
+SPANISH_WEEKDAYS = {
+    "Monday": "lunes",
+    "Tuesday": "martes",
+    "Wednesday": "miércoles",
+    "Thursday": "jueves",
+    "Friday": "viernes",
+    "Saturday": "sábados",
+    "Sunday": "domingos",
+}
+
+
+def cadence_label(cadence: object) -> str:
+    return CADENCE_LABELS.get(str(cadence), str(cadence))
+
+
+def weekday_label(weekday: object) -> str:
+    return SPANISH_WEEKDAYS.get(str(weekday), str(weekday))

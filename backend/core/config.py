@@ -5,6 +5,15 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILES = ("../.env", ".env")
+BELO_WRITE_SCOPES = (
+    "cards:write",
+    "payments:write",
+    "pix:write",
+    "swaps:execute",
+    "transfers:initiate",
+    "vaults:write",
+    "end-users:write",
+)
 
 
 def _area(area: str) -> SettingsConfigDict:
@@ -148,9 +157,10 @@ class BeloSettings(BaseSettings):
     mcp_url: str = "https://b2b.belo.app/mcp"
     api_public_url: str = "http://localhost:8000"
     console_url: str = "http://localhost:3000"
+    app_url: str = "https://belo.app"
     token_key: SecretStr
     client_name: str = "Belo Payments Agent"
-    operate_scopes: list[str] = []
+    operate_scopes: list[str] = list(BELO_WRITE_SCOPES)
     http_timeout_s: float = Field(default=15, gt=0)
     connect_state_ttl_s: int = Field(default=600, ge=60)
 

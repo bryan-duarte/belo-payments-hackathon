@@ -45,6 +45,7 @@ from modules.financial_memory.types import (
     TRAIT_SIGNAL_TYPES,
     Signal,
     Txn,
+    cadence_label,
 )
 
 EVT_ACQUISITION = "acquisition"
@@ -78,19 +79,24 @@ EVENT_TYPE_BY_SIGNAL = {
     SIG_LIFE_FINANCIAL_STRESS: EVT_ANOMALY,
 }
 DEFAULT_TITLES = {
-    SIG_LIFE_MEDICAL_CLUSTER: "Possible health event",
-    SIG_LIFE_RELOCATION: "Possible move to a new home",
-    SIG_LIFE_WEDDING_PLANNING: "Possible wedding planning",
-    SIG_LIFE_TRAVEL_CLUSTER: "Possible trip taken",
-    SIG_LIFE_GIFT_SPIKE: "Possible gift-giving occasion",
-    SIG_LIFE_NEW_COMMITMENT: "A new recurring commitment appeared",
-    SIG_LIFE_WELLNESS_START: "Possible new fitness or wellness routine",
-    SIG_LIFE_NEW_DEBT: "Possible new loan or credit product",
-    SIG_LIFE_INVESTMENT_START: "Possible start of investing",
-    SIG_LIFE_HOUSING_COST_CHANGE: "Housing cost changed",
-    SIG_LIFE_INCOME_CHANGE: "Income amount changed",
-    SIG_LIFE_WINDFALL: "Unusually large deposit received",
-    SIG_LIFE_FINANCIAL_STRESS: "Discretionary spending dropped sharply",
+    SIG_LIFE_MEDICAL_CLUSTER: "Posible evento de salud",
+    SIG_LIFE_RELOCATION: "Posible cambio de casa",
+    SIG_LIFE_WEDDING_PLANNING: "Posible organización de un matrimonio",
+    SIG_LIFE_TRAVEL_CLUSTER: "Posible viaje",
+    SIG_LIFE_GIFT_SPIKE: "Posible ocasión de regalos",
+    SIG_LIFE_NEW_COMMITMENT: "Apareció un nuevo compromiso recurrente",
+    SIG_LIFE_WELLNESS_START: "Posible nueva rutina de deporte o bienestar",
+    SIG_LIFE_NEW_DEBT: "Posible nuevo préstamo o crédito",
+    SIG_LIFE_INVESTMENT_START: "Posible inicio de inversiones",
+    SIG_LIFE_HOUSING_COST_CHANGE: "Cambió el costo de la vivienda",
+    SIG_LIFE_INCOME_CHANGE: "Cambió el monto del ingreso",
+    SIG_LIFE_WINDFALL: "Llegó un depósito inusualmente grande",
+    SIG_LIFE_FINANCIAL_STRESS: "El gasto discrecional bajó mucho",
+}
+
+TRANSITION_NARRATIVES = {
+    "stopped": "El cargo recurrente de {subject} se detuvo.",
+    "may_have_stopped": "Puede que el cargo recurrente de {subject} se haya detenido.",
 }
 
 MISSES_BEFORE_WEAKENING = 2
@@ -433,10 +439,10 @@ def default_title(signal: Signal) -> str:
         return DEFAULT_TITLES[signal.type]
     subject = signal.subject_display
     return {
-        SIG_INCOME_EVENT: f"Notable credit from {subject}",
-        SIG_ACQUISITION: f"Large purchase at {subject}",
-        SIG_SPEND_ANOMALY: f"Unusual spend at {subject}",
-    }.get(signal.type, f"Activity at {subject}")
+        SIG_INCOME_EVENT: f"Abono destacado de {subject}",
+        SIG_ACQUISITION: f"Compra grande en {subject}",
+        SIG_SPEND_ANOMALY: f"Gasto inusual en {subject}",
+    }.get(signal.type, f"Movimiento en {subject}")
 
 
 def _signal_events(signals: list[Signal]) -> list[EventWrite]:
@@ -482,12 +488,12 @@ def _started_events(fact_writes: list[FactWrite]) -> list[EventWrite]:
         if not write.is_new or signal is None or signal.type != SIG_RECURRENCE:
             continue
         structured = write.draft.structured
-        subject, cadence = write.draft.subject_display, structured["cadence"]
+        subject, cadence = write.draft.subject_display, cadence_label(structured["cadence"])
         is_credit = structured.get("direction") == "credit"
         title = (
-            f"Started receiving {cadence} payments from {subject}"
+            f"Empezó un ingreso {cadence} de {subject}"
             if is_credit
-            else f"Started a recurring {cadence} {subject} charge"
+            else f"Empezó un cargo {cadence} de {subject}"
         )
         writes.append(
             EventWrite(
@@ -496,7 +502,7 @@ def _started_events(fact_writes: list[FactWrite]) -> list[EventWrite]:
                     event_type=EVT_COMMITMENT_CHANGE,
                     life_domain="money",
                     title=title,
-                    narrative=f"A new recurring {cadence} flow with {subject} began.",
+                    narrative=f"Empezó un flujo {cadence} nuevo con {subject}.",
                     importance=IMPORTANCE_STARTED,
                     certainty=Certainty.CONFIRMED,
                     occurred_at=date.fromisoformat(str(structured["first_seen"])),
@@ -514,8 +520,8 @@ def _transition_event(
 ) -> EventWrite:
     subject = fact.subject_display
     titles = {
-        "stopped": f"Recurring {subject} charge stopped",
-        "may_have_stopped": f"Recurring {subject} charge may have stopped",
+        "stopped": f"Se detuvo el cargo recurrente de {subject}",
+        "may_have_stopped": f"Puede que se haya detenido el cargo recurrente de {subject}",
     }
     return EventWrite(
         EventDraft(
@@ -523,7 +529,7 @@ def _transition_event(
             event_type=EVT_COMMITMENT_CHANGE,
             life_domain="money",
             title=titles[transition],
-            narrative=f"The recurring {subject} charge {transition.replace('_', ' ')}.",
+            narrative=TRANSITION_NARRATIVES[transition].format(subject=subject),
             importance=IMPORTANCE_STOPPED if transition == "stopped" else IMPORTANCE_CHANGED,
             certainty=Certainty.CONFIRMED,
             occurred_at=today,

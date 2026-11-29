@@ -63,7 +63,10 @@ export class ApiError extends Error {
 
 export class GuardrailBlockedError extends ApiError {
   constructor(readonly violations: GuardrailViolation[]) {
-    super(HTTP_UNPROCESSABLE, "The safety check blocked this instruction.");
+    super(
+      HTTP_UNPROCESSABLE,
+      "El control de seguridad bloqueó esta instrucción.",
+    );
   }
 }
 
@@ -102,7 +105,10 @@ async function failure(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const violations = violationsFrom(body);
   if (violations) return new GuardrailBlockedError(violations);
-  return new ApiError(response.status, detailFrom(body, response.statusText));
+  return new ApiError(
+    response.status,
+    detailFrom(body, `La solicitud falló (${response.status}).`),
+  );
 }
 
 export async function authorizedFetch(
@@ -213,7 +219,12 @@ export const api = {
   webhookDeliveries: (webhookId: string) =>
     request<WebhookDelivery[]>(`/webhooks/${webhookId}/deliveries`),
   beloConnection: () => request<BeloConnection>("/belo/connection"),
-  startBeloConnect: () => send<BeloConnectStart>("POST", "/belo/connect", {}),
+  startBeloConnect: (operate: boolean) =>
+    send<BeloConnectStart>(
+      "POST",
+      operate ? "/belo/connect?operate=true" : "/belo/connect",
+      {},
+    ),
   disconnectBelo: () => remove("/belo/connection"),
   onboarding: () => request<OnboardingView>("/onboarding"),
   startOnboarding: () => send<OnboardingView>("POST", "/onboarding/start", {}),

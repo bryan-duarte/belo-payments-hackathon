@@ -20,10 +20,12 @@ function dayDescription(day: string, entries: CalendarEntry[]): string {
   const urgent = entries.filter(needsYou).length;
   const parts = [dayLabel(day)];
   if (entries.length > 0) {
-    parts.push(`${entries.length} ${entries.length === 1 ? "item" : "items"}`);
+    parts.push(
+      `${entries.length} ${entries.length === 1 ? "elemento" : "elementos"}`,
+    );
   }
   if (urgent > 0)
-    parts.push(`${urgent} ${urgent === 1 ? "needs" : "need"} you`);
+    parts.push(`${urgent} ${urgent === 1 ? "te necesita" : "te necesitan"}`);
   return parts.join(", ");
 }
 
@@ -82,7 +84,7 @@ export function MonthGrid({
             key={label}
             className="py-1.5 font-medium text-[11px] text-smoke"
           >
-            {label.slice(0, 1)}
+            {label.slice(0, 1).toUpperCase()}
           </span>
         ))}
       </div>

@@ -8,6 +8,7 @@ from contracts.agent import RunView
 from contracts.calendar import CalendarItem, CalendarItemKind, CalendarItemStatus
 from core.config import CalendarSettings
 from core.logging_config import get_logger
+from modules.calendar.errors import CalendarItemStateError
 from modules.calendar.launcher import CalendarRunLauncher
 from modules.calendar.repository import CalendarRepository
 
@@ -63,6 +64,13 @@ class CalendarDispatcher:
         for item in claimed:
             try:
                 await self.launch(item)
+            except CalendarItemStateError as error:
+                logger.warning(
+                    "calendar_item_not_runnable", item_id=str(item.id), reason=str(error)
+                )
+                await self._repository.change(
+                    item.owner_id, item.id, status=CalendarItemStatus.FAILED.value, lease_until=None
+                )
             except Exception:
                 logger.exception("calendar_launch_failed", item_id=str(item.id))
         return len(claimed)
@@ -75,6 +83,8 @@ class CalendarDispatcher:
     async def launch(self, item: CalendarItem) -> UUID:
         if self._launcher is None:
             raise RuntimeError("no calendar launcher is bound")
+        if item.kind is CalendarItemKind.RESEARCH and not item.details.get("query"):
+            raise CalendarItemStateError("a research item has no query")
         run_id = await self._launcher.launch_calendar_run(item)
         launched_at = datetime.now(UTC)
         if item.kind is CalendarItemKind.RESEARCH:

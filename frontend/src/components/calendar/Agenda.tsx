@@ -76,18 +76,18 @@ function EmptyAgenda() {
         className="size-[120px]"
       />
       <p className="font-display font-semibold text-base text-inkstone">
-        Nothing planned here
+        No hay nada planificado aquí
       </p>
       <p className="max-w-sm text-slate text-sm">
-        The agent plans bills, card statements and research from your setup.
-        Finish the{" "}
+        El agente planifica cuentas, estados de cuenta e investigaciones a
+        partir de tu configuración. Termina la{" "}
         <Link
           href="/onboarding"
           className="underline hover:text-violet focus-visible:outline-2 focus-visible:outline-violet"
         >
-          setup
+          configuración
         </Link>{" "}
-        or pick another day or month.
+        o elige otro día u otro mes.
       </p>
     </div>
   );
@@ -131,14 +131,14 @@ export function Agenda({
             onClick={onReset}
             className={GHOST_BUTTON_CLASS}
           >
-            Show from today
+            Ver desde hoy
           </button>
         )}
       </header>
       <dl className="grid grid-cols-3 gap-3">
-        <Stat label="Items" value={count()} />
-        <Stat label="Ready to pay" value={count("awaiting_payment")} />
-        <Stat label="Failed" value={count("failed")} />
+        <Stat label="Elementos" value={count()} />
+        <Stat label="Listos para pagar" value={count("awaiting_payment")} />
+        <Stat label="Fallidos" value={count("failed")} />
       </dl>
       {isLoading && <AgendaSkeleton />}
       {!isLoading && days.length === 0 && <EmptyAgenda />}

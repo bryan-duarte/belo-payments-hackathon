@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, type ReactNode, useState } from "react";
+import { plainPreview } from "@/components/console/AgentText";
 import {
   eventInfo,
   inboxHref,
@@ -11,10 +12,6 @@ import {
 import type { AuditRecord } from "@/lib/types";
 
 // Agent summaries may carry markdown emphasis; the ledger shows plain text.
-function plainSummary(summary: string): string {
-  return summary.replace(/\*\*/g, "");
-}
-
 const HASH_PREVIEW_LENGTH = 8;
 const SKELETON_ROWS = [0, 1, 2, 3, 4];
 const COLUMN_COUNT = 6;
@@ -28,15 +25,15 @@ const TABLE_CLASS = "w-full min-w-[720px] table-fixed text-sm";
 const PROOF_BUTTON_CLASS =
   "rounded-sm font-mono text-smoke text-xs underline-offset-2 transition-colors hover:text-inkstone hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet aria-expanded:text-inkstone aria-expanded:underline";
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
-const clockFormatter = new Intl.DateTimeFormat("en-US", { timeStyle: "short" });
+const dateFormatter = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium" });
+const clockFormatter = new Intl.DateTimeFormat("es-CL", { timeStyle: "short" });
 
 function LedgerColumns() {
   return (
     <colgroup>
       <col className="w-[60px]" />
       <col className="w-[124px]" />
-      <col className="w-[164px]" />
+      <col className="w-[208px]" />
       <col />
       <col className="w-[120px]" />
       <col className="w-[96px]" />
@@ -52,19 +49,19 @@ function LedgerHead() {
           #
         </th>
         <th scope="col" className={HEAD_CELL_CLASS}>
-          When
+          Cuándo
         </th>
         <th scope="col" className={HEAD_CELL_CLASS}>
-          Event
+          Evento
         </th>
         <th scope="col" className={HEAD_CELL_CLASS}>
-          What happened
+          Qué pasó
         </th>
         <th scope="col" className={`${HEAD_CELL_CLASS} text-right`}>
-          Amount
+          Monto
         </th>
         <th scope="col" className={`${HEAD_CELL_CLASS} text-right`}>
-          Fingerprint
+          Huella
         </th>
       </tr>
     </thead>
@@ -77,9 +74,9 @@ function ProofDetail({ id, record }: { id: string; record: AuditRecord }) {
       <td colSpan={COLUMN_COUNT} className="pb-4">
         <div className="flex flex-col gap-3 rounded-xl bg-cloud p-4 text-xs">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono">
-            <dt className="text-smoke">Previous</dt>
+            <dt className="text-smoke">Anterior</dt>
             <dd className="break-all text-slate">{record.prev_hash}</dd>
-            <dt className="text-smoke">This record</dt>
+            <dt className="text-smoke">Este registro</dt>
             <dd className="break-all text-slate">{record.hash}</dd>
           </dl>
           <pre className="max-h-80 overflow-auto rounded-xl bg-porcelain p-4 text-inkstone leading-5">
@@ -119,7 +116,7 @@ function LedgerRow({ record }: { record: AuditRecord }) {
           </time>
         </td>
         <td className={CELL_CLASS}>
-          <span className="inline-flex items-center gap-2 text-graphite">
+          <span className="flex min-w-0 items-center gap-2 text-graphite">
             <span
               aria-hidden
               className={`size-2 shrink-0 rounded-full ${TONE_DOT_CLASS[event.tone]}`}
@@ -130,16 +127,16 @@ function LedgerRow({ record }: { record: AuditRecord }) {
         <td className={`${CELL_CLASS} text-inkstone`}>
           <p
             className="line-clamp-2 break-words"
-            title={plainSummary(record.summary)}
+            title={plainPreview(record.summary)}
           >
-            {plainSummary(record.summary)}
+            {plainPreview(record.summary)}
           </p>
           {href && (
             <Link
               href={href}
               className="mt-1 inline-block text-[13px] text-slate underline-offset-2 hover:text-inkstone hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet"
             >
-              Open in inbox
+              Abrir en la bandeja
             </Link>
           )}
         </td>
@@ -153,7 +150,7 @@ function LedgerRow({ record }: { record: AuditRecord }) {
             type="button"
             aria-expanded={isProofOpen}
             aria-controls={proofId}
-            aria-label={`Show the chain proof for record ${record.seq}`}
+            aria-label={`Ver la prueba de la cadena del registro ${record.seq}`}
             onClick={() => setIsProofOpen((open) => !open)}
             className={PROOF_BUTTON_CLASS}
           >

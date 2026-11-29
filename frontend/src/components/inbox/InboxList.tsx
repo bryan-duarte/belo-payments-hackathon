@@ -1,26 +1,27 @@
 import { AgentWorking } from "@/components/brand/AgentWorking";
+import { plainPreview } from "@/components/console/AgentText";
 import { formatMoney, formatRelative } from "@/lib/format";
 import type { InboxItem } from "@/lib/types";
 
 export const KIND_LABELS: Record<InboxItem["kind"], string> = {
-  run: "Agent run",
-  approval: "Needs your approval",
-  suggestion: "Suggestion",
-  notice: "Notice",
+  run: "Ejecución del agente",
+  approval: "Requiere tu aprobación",
+  suggestion: "Sugerencia",
+  notice: "Aviso",
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  queued: "Queued",
-  running: "Working",
-  completed: "Finished",
-  failed: "Failed",
-  stopped: "Stopped",
-  pending_approval: "Waiting for you",
-  flagged: "Held for review",
-  needs_password: "Needs a password",
-  high: "Act soon",
-  warning: "Worth a look",
-  info: "For you",
+  queued: "En cola",
+  running: "Trabajando",
+  completed: "Terminada",
+  failed: "Falló",
+  stopped: "Detenida",
+  pending_approval: "Esperándote",
+  flagged: "Retenido para revisión",
+  needs_password: "Requiere una clave",
+  high: "Actúa pronto",
+  warning: "Vale la pena revisarlo",
+  info: "Para ti",
 };
 
 export function statusLabel(item: InboxItem): string {
@@ -28,15 +29,10 @@ export function statusLabel(item: InboxItem): string {
 }
 
 // Research runs append the raw query JSON to the instruction; the list shows only the sentence before it.
-const QUERY_SUFFIX = /\.?\s*Research query:[\s\S]*$/;
+const QUERY_SUFFIX = /\.?\s*(?:Research query|Consulta de investigación):[\s\S]*$/;
 
 export function shortTitle(title: string): string {
   return title.replace(QUERY_SUFFIX, "").trim() || title;
-}
-
-/** One plain line for the list: markdown emphasis and line breaks removed. */
-function plainLine(text: string): string {
-  return text.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
 }
 
 // Monoline 16px marks, one per kind of thread. Stroke follows the text color.
@@ -120,7 +116,7 @@ export function InboxList({
                   <span className={item.needs_you ? "text-inkstone" : ""}>
                     {statusLabel(item)}
                   </span>
-                  {item.subtitle && ` · ${plainLine(item.subtitle)}`}
+                  {item.subtitle && ` · ${plainPreview(item.subtitle)}`}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-0.5 pl-3 text-[13px] tabular-nums">

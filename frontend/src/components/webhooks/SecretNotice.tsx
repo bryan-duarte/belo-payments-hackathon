@@ -16,13 +16,14 @@ export function SecretNotice({
   return (
     <section className={`${CARD_CLASS} flex flex-col gap-4`} aria-live="polite">
       <div className="flex max-w-[68ch] flex-col gap-1">
-        <h2 className={SECTION_HEADING_CLASS}>Copy your signing secret now</h2>
+        <h2 className={SECTION_HEADING_CLASS}>
+          Copia ahora tu secreto de firma
+        </h2>
         <p className="text-slate text-sm">
-          It is shown only once. Every request carries an{" "}
-          <code className="font-mono">X-Belo-Signature</code> header with{" "}
-          <code className="font-mono">t=timestamp,v1=hmac</code>, the
-          HMAC-SHA256 of <code className="font-mono">timestamp.body</code> with
-          this secret.
+          Se muestra solo una vez. Cada solicitud lleva un encabezado{" "}
+          <code className="font-mono">X-Belo-Signature</code> con{" "}
+          <code className="font-mono">t=timestamp,v1=hmac</code>, el HMAC-SHA256
+          de <code className="font-mono">timestamp.body</code> con este secreto.
         </p>
       </div>
       <code className="break-all rounded-[10px] bg-porcelain px-3 py-2.5 font-mono text-inkstone text-sm">
@@ -34,14 +35,14 @@ export function SecretNotice({
           onClick={() => navigator.clipboard?.writeText(webhook.secret)}
           className={PRIMARY_BUTTON_CLASS}
         >
-          Copy
+          Copiar
         </button>
         <button
           type="button"
           onClick={onDismiss}
           className={ON_CARD_BUTTON_CLASS}
         >
-          Done
+          Listo
         </button>
       </div>
     </section>

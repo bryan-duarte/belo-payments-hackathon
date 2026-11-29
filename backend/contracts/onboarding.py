@@ -3,7 +3,7 @@ from enum import StrEnum
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
 from contracts._base import ApiModel, StrictModel
 
@@ -116,9 +116,12 @@ class GmailConnectAnswer(ApiModel):
 
 class BankSelectAnswer(ApiModel):
     kind: Literal["bank_select"]
-    banks: list[Annotated[str, Field(min_length=1, max_length=BANK_NAME_MAX_LENGTH)]] = Field(
-        min_length=1, max_length=MAX_CHOSEN_BANKS
-    )
+    banks: list[
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, min_length=1, max_length=BANK_NAME_MAX_LENGTH),
+        ]
+    ] = Field(min_length=1, max_length=MAX_CHOSEN_BANKS)
 
 
 class PasswordAnswer(ApiModel):

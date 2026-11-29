@@ -1,9 +1,9 @@
 import type { RuleEffect, RuleResult } from "@/lib/types";
 
 const EFFECT_LABELS: Record<RuleEffect, string> = {
-  pass: "Pass",
-  review: "Needs approval",
-  block: "Blocks",
+  pass: "Cumple",
+  review: "Requiere aprobación",
+  block: "Bloquea",
 };
 
 const EFFECT_CLASS: Record<RuleEffect, string> = {
@@ -34,8 +34,8 @@ export function RuleResults({ results }: { results: RuleResult[] }) {
                       className={`w-10 shrink-0 tabular-nums ${signal.fired ? "text-inkstone" : ""}`}
                     >
                       {signal.fired
-                        ? `+${Number(signal.weight).toFixed(2)}`
-                        : "0.00"}
+                        ? `+${Number(signal.weight).toFixed(2).replace(".", ",")}`
+                        : "0,00"}
                     </span>
                     <span className={signal.fired ? "text-inkstone" : ""}>
                       {signal.detail}

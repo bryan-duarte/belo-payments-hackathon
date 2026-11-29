@@ -5,16 +5,16 @@ import type { InboxItem } from "@/lib/types";
 
 const NOTICE_NOTES: Record<string, string> = {
   flagged:
-    "This message asked for something an assistant must never do on its own, so nothing was paid or added to your calendar.",
+    "Este mensaje pedía algo que un asistente nunca debe hacer por su cuenta, así que no se pagó nada ni se agregó nada a tu calendario.",
   needs_password:
-    "The bank protects this PDF with a password. Add it once and every statement from this bank opens.",
+    "El banco protege este PDF con una clave. Agrégala una vez y se abrirán todos los estados de cuenta de este banco.",
 };
 
 const NOTICE_ACTIONS: Record<string, string> = {
-  needs_password: "Add the password",
+  needs_password: "Agregar la clave",
 };
 
-const DEFAULT_ACTION = "Open";
+const DEFAULT_ACTION = "Abrir";
 
 export function NoticeThread({ item }: { item: InboxItem }) {
   const action = NOTICE_ACTIONS[item.status] ?? DEFAULT_ACTION;
@@ -37,7 +37,7 @@ export function NoticeThread({ item }: { item: InboxItem }) {
         </p>
       )}
       {item.status === "flagged" && (
-        <p className="text-smoke text-xs">Received {formatRelative(item.at)}</p>
+        <p className="text-smoke text-xs">Recibido {formatRelative(item.at)}</p>
       )}
       {opensElsewhere && item.link && (
         <Link href={item.link} className={`${PRIMARY_BUTTON_CLASS} self-start`}>

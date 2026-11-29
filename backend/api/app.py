@@ -4,6 +4,8 @@ from functools import partial
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -17,7 +19,11 @@ from modules.advisor.errors import SuggestionNotFoundError, SuggestionStateError
 from modules.agent.errors import RunNotFoundError, RunNotLiveError
 from modules.auth.errors import InvalidCredentialsError
 from modules.belo_gateway.errors import BeloUnavailableError, CardNotFoundError
-from modules.calendar.errors import CalendarItemNotFoundError, CalendarItemStateError
+from modules.calendar.errors import (
+    CalendarItemNotFoundError,
+    CalendarItemStateError,
+    PlannedDateOutOfRangeError,
+)
 from modules.demo_access.errors import OpenSignupDisabledError
 from modules.financial_memory.errors import MemoryGenerationError
 from modules.guardrails.errors import GuardrailRejectionError
@@ -28,7 +34,7 @@ from modules.mail_gateway.errors import (
     WebhookSignatureError,
 )
 from modules.memory.errors import MemoryNotFoundError
-from modules.onboarding.errors import FormNotOpenError, OnboardingStepError
+from modules.onboarding.errors import FormNotOpenError, OnboardingStepError, UnofferedBankError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
 from modules.statements.errors import (
@@ -48,44 +54,77 @@ from modules.whatsapp_gateway.errors import (
 
 logger = get_logger(__name__)
 
+SUBMITTED_VALUE_ERROR_FIELDS = frozenset({"input", "ctx"})
 WEBHOOK_DISPATCHER_TASK_ID = UUID("00000000-0000-0000-0000-00000000a066")
 CALENDAR_DISPATCHER_TASK_ID = UUID("00000000-0000-0000-0000-00000000ca1e")
 
 DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
-    InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "invalid credentials"),
-    OpenSignupDisabledError: (status.HTTP_404_NOT_FOUND, "nickname sign-up is off"),
-    OperationNotFoundError: (status.HTTP_404_NOT_FOUND, "operation not found"),
-    RunNotFoundError: (status.HTTP_404_NOT_FOUND, "run not found"),
-    RunNotLiveError: (status.HTTP_409_CONFLICT, "run already finished"),
-    OperationStateError: (status.HTTP_409_CONFLICT, "operation is not awaiting approval"),
-    CardNotFoundError: (status.HTTP_404_NOT_FOUND, "card not found"),
-    PolicyVersionConflictError: (status.HTTP_409_CONFLICT, "policy changed, reload and retry"),
-    SuggestionNotFoundError: (status.HTTP_404_NOT_FOUND, "suggestion not found"),
-    SuggestionStateError: (status.HTTP_409_CONFLICT, "suggestion is no longer open"),
-    MemoryNotFoundError: (status.HTTP_404_NOT_FOUND, "memory not found"),
-    WebhookNotFoundError: (status.HTTP_404_NOT_FOUND, "webhook not found"),
-    BeloUnavailableError: (status.HTTP_502_BAD_GATEWAY, "belo is unavailable, try again"),
+    InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "credenciales inválidas"),
+    OpenSignupDisabledError: (status.HTTP_404_NOT_FOUND, "el registro con apodo está desactivado"),
+    OperationNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos la operación"),
+    RunNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos la ejecución"),
+    RunNotLiveError: (status.HTTP_409_CONFLICT, "la ejecución ya terminó"),
+    OperationStateError: (status.HTTP_409_CONFLICT, "la operación no está esperando aprobación"),
+    CardNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos la tarjeta"),
+    PolicyVersionConflictError: (
+        status.HTTP_409_CONFLICT,
+        "las reglas cambiaron, recarga e intenta de nuevo",
+    ),
+    SuggestionNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos la sugerencia"),
+    SuggestionStateError: (status.HTTP_409_CONFLICT, "la sugerencia ya no está abierta"),
+    MemoryNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos el recuerdo"),
+    WebhookNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos el webhook"),
+    BeloUnavailableError: (
+        status.HTTP_502_BAD_GATEWAY,
+        "Belo no está disponible, intenta de nuevo",
+    ),
     WhatsAppPhoneInvalidError: (
         status.HTTP_422_UNPROCESSABLE_CONTENT,
-        "phone must be in international format, like +56912345678",
+        "el teléfono debe estar en formato internacional, como +56912345678",
     ),
-    WhatsAppPhoneTakenError: (status.HTTP_409_CONFLICT, "phone is registered to another user"),
-    WhatsAppSignatureError: (status.HTTP_401_UNAUTHORIZED, "invalid webhook signature"),
-    GmailNotConnectedError: (status.HTTP_404_NOT_FOUND, "gmail connection not found"),
-    GmailAlreadyConnectedError: (status.HTTP_409_CONFLICT, "gmail is already connected"),
-    GmailProviderError: (status.HTTP_502_BAD_GATEWAY, "gmail is unavailable, try again"),
-    WebhookSignatureError: (status.HTTP_401_UNAUTHORIZED, "invalid webhook signature"),
-    UnknownBankError: (status.HTTP_404_NOT_FOUND, "bank not found"),
-    StatementNotFoundError: (status.HTTP_404_NOT_FOUND, "statement not found"),
-    StatementNotRetryableError: (status.HTTP_409_CONFLICT, "statement is not waiting for a retry"),
-    WrongPdfPasswordError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "wrong pdf password"),
-    StatementParseError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "the file is not a readable pdf"),
-    StatementTooLargeError: (status.HTTP_413_CONTENT_TOO_LARGE, "the pdf is too large"),
-    MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "financial memory failed"),
-    CalendarItemNotFoundError: (status.HTTP_404_NOT_FOUND, "calendar item not found"),
-    CalendarItemStateError: (status.HTTP_409_CONFLICT, "calendar item cannot do that now"),
-    FormNotOpenError: (status.HTTP_409_CONFLICT, "this form is not open"),
-    OnboardingStepError: (status.HTTP_409_CONFLICT, "onboarding cannot take that answer now"),
+    WhatsAppPhoneTakenError: (
+        status.HTTP_409_CONFLICT,
+        "el teléfono está registrado por otro usuario",
+    ),
+    WhatsAppSignatureError: (status.HTTP_401_UNAUTHORIZED, "firma del webhook inválida"),
+    GmailNotConnectedError: (status.HTTP_404_NOT_FOUND, "no encontramos la conexión con Gmail"),
+    GmailAlreadyConnectedError: (status.HTTP_409_CONFLICT, "Gmail ya está conectado"),
+    GmailProviderError: (status.HTTP_502_BAD_GATEWAY, "Gmail no está disponible, intenta de nuevo"),
+    WebhookSignatureError: (status.HTTP_401_UNAUTHORIZED, "firma del webhook inválida"),
+    UnknownBankError: (status.HTTP_404_NOT_FOUND, "no encontramos el banco"),
+    StatementNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos el estado de cuenta"),
+    StatementNotRetryableError: (
+        status.HTTP_409_CONFLICT,
+        "el estado de cuenta no está esperando un reintento",
+    ),
+    WrongPdfPasswordError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "la clave del PDF es incorrecta",
+    ),
+    StatementParseError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "el archivo no es un PDF legible"),
+    StatementTooLargeError: (status.HTTP_413_CONTENT_TOO_LARGE, "el PDF es demasiado grande"),
+    MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "falló la memoria financiera"),
+    CalendarItemNotFoundError: (
+        status.HTTP_404_NOT_FOUND,
+        "no encontramos el evento del calendario",
+    ),
+    CalendarItemStateError: (
+        status.HTTP_409_CONFLICT,
+        "el evento del calendario no permite eso ahora",
+    ),
+    PlannedDateOutOfRangeError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "la fecha planificada debe estar entre hoy y la fecha de vencimiento",
+    ),
+    FormNotOpenError: (status.HTTP_409_CONFLICT, "este formulario no está abierto"),
+    OnboardingStepError: (
+        status.HTTP_409_CONFLICT,
+        "la bienvenida no puede recibir esa respuesta ahora",
+    ),
+    UnofferedBankError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "elige uno de los bancos que ofrece este formulario",
+    ),
 }
 
 
@@ -136,6 +175,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_exception_handler(RequestValidationError, _reject_invalid_request)
     app.add_exception_handler(GuardrailRejectionError, _reject_unsafe_input)
     app.add_exception_handler(InvalidWebhookUrlError, _reject_invalid_webhook_url)
     for error_type, (status_code, detail) in DOMAIN_ERROR_RESPONSES.items():
@@ -148,6 +188,21 @@ def _reject_domain_error(
     status_code: int, detail: str, request: Request, error: Exception
 ) -> JSONResponse:
     return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
+def _reject_invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
+    errors_without_submitted_values = [
+        {
+            field: detail
+            for field, detail in field_error.items()
+            if field not in SUBMITTED_VALUE_ERROR_FIELDS
+        }
+        for field_error in error.errors()
+    ]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": jsonable_encoder(errors_without_submitted_values)},
+    )
 
 
 def _reject_invalid_webhook_url(request: Request, error: InvalidWebhookUrlError) -> JSONResponse:

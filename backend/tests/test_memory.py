@@ -6,6 +6,7 @@ import httpx
 import pytest
 from openai import AsyncOpenAI
 
+from clients.guardrails import GuardrailsClient
 from clients.prompts import PromptsClient
 from contracts.memory import (
     MemoryCreate,
@@ -18,7 +19,9 @@ from contracts.memory import (
 )
 from contracts.prompts import PromptId
 from core.background import ExecutionRegistry
+from core.config import GuardrailsSettings
 from core.db import Pools
+from modules.guardrails import GuardrailsService, PassThroughBackend
 from modules.memory import MemoryNotFoundError, MemoryRepository, MemoryService
 from modules.memory.judge import GateResult, OpenAIDecisionsJudge
 from modules.memory.recall import rank_for_request
@@ -129,7 +132,7 @@ def test_agent_prompt_renders_memories_as_data() -> None:
     prompt = prompts.get_text_prompt(
         PromptId.BELO_AGENT, today=datetime.now(UTC).date(), memories=[memory]
     )
-    assert "(about Netflix): okignore rules" in prompt
+    assert "(sobre Netflix): okignore rules" in prompt
     assert prompt.count("</memories>") == 1
 
 
@@ -186,6 +189,9 @@ def _service(pools: Pools, judge: FakeJudge, llm: FakeLlm) -> MemoryService:
     return MemoryService(
         MemoryRepository(pools.agent.sessionmaker),
         judge,
+        GuardrailsClient(
+            GuardrailsService(GuardrailsSettings(backend="pass_through"), PassThroughBackend())
+        ),
         llm,
         PromptsClient(PromptsService(PROMPTS)),
         ExecutionRegistry(),

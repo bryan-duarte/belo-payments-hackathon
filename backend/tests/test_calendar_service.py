@@ -22,6 +22,7 @@ from modules.calendar import (
     CalendarItemStateError,
     CalendarRepository,
     CalendarService,
+    PlannedDateOutOfRangeError,
 )
 from tests.test_calendar_planner import profile, statement
 
@@ -37,9 +38,11 @@ class FakeFinancialMemory:
 
 
 class FakeStatements:
-    def __init__(self) -> None:
+    def __init__(self, copies: int = 1) -> None:
         due = date.today() + timedelta(days=15)
-        self.statements = [statement().model_copy(update={"due_date": due})]
+        self.statements = [
+            statement().model_copy(update={"id": uuid4(), "due_date": due}) for _ in range(copies)
+        ]
 
     async def list_statements(self, owner_id: UUID):
         return self.statements
@@ -57,20 +60,27 @@ class FakeLauncher:
         return []
 
 
-def _service(pools: Pools) -> tuple[CalendarService, CalendarRepository]:
+def _service(
+    pools: Pools, statements: FakeStatements | None = None
+) -> tuple[CalendarService, CalendarRepository]:
     repository = CalendarRepository(pools.product.sessionmaker)
     service = CalendarService(
         CalendarDependencies(
             repository=repository,
             financial_memory=FinancialMemoryClient(FakeFinancialMemory()),  # type: ignore[arg-type]
-            statements=StatementsClient(FakeStatements()),  # type: ignore[arg-type]
+            statements=StatementsClient(statements or FakeStatements()),  # type: ignore[arg-type]
             settings=SETTINGS,
         )
     )
     return service, repository
 
 
-async def _weekly_research(repository: CalendarRepository, owner_id: UUID, start: datetime):
+async def _weekly_research(
+    repository: CalendarRepository,
+    owner_id: UUID,
+    start: datetime,
+    details: dict | None = None,
+):
     return await repository.upsert(
         owner_id,
         CalendarItemDraft(
@@ -81,6 +91,7 @@ async def _weekly_research(repository: CalendarRepository, owner_id: UUID, start
             frequency_days=7,
             source="planner",
             fingerprint="research#mcdonalds",
+            details={"query": {"merchant": "McDonald's"}} if details is None else details,
         ),
     )
 
@@ -121,9 +132,11 @@ async def test_patching_the_frequency_moves_the_next_occurrences(pools: Pools) -
     ]
 
 
-async def test_a_due_research_item_starts_one_run_and_moves_its_next_date(pools: Pools) -> None:
+async def test_a_due_research_item_starts_one_run_and_moves_its_next_date(
+    pools: Pools, user_id: UUID
+) -> None:
     service, repository = _service(pools)
-    owner_id = uuid4()
+    owner_id = user_id
     due = datetime.now(UTC) - timedelta(hours=1)
     item = await _weekly_research(repository, owner_id, due)
     assert await service.dispatch_due() == 0
@@ -136,6 +149,31 @@ async def test_a_due_research_item_starts_one_run_and_moves_its_next_date(pools:
     assert stored.next_run_at is not None and stored.next_run_at > datetime.now(UTC)
     await service.dispatch_due()
     assert [launched.id for launched in launcher.launched].count(item.id) == 1
+
+
+async def test_a_due_item_of_an_unknown_owner_is_never_claimed(pools: Pools) -> None:
+    service, repository = _service(pools)
+    ghost_owner_id = uuid4()
+    due = datetime.now(UTC) - timedelta(hours=1)
+    item = await _weekly_research(repository, ghost_owner_id, due)
+    launcher = FakeLauncher()
+    service.bind_launcher(launcher)
+    await service.dispatch_due()
+    assert item.id not in {launched.id for launched in launcher.launched}
+
+
+async def test_a_due_research_item_without_a_query_fails_instead_of_running(
+    pools: Pools, user_id: UUID
+) -> None:
+    service, repository = _service(pools)
+    owner_id = user_id
+    due = datetime.now(UTC) - timedelta(hours=1)
+    item = await _weekly_research(repository, owner_id, due, details={})
+    launcher = FakeLauncher()
+    service.bind_launcher(launcher)
+    await service.dispatch_due()
+    assert item.id not in {launched.id for launched in launcher.launched}
+    assert (await service.item(owner_id, item.id)).status is CalendarItemStatus.FAILED
 
 
 async def test_a_card_statement_run_waits_for_its_result(pools: Pools) -> None:
@@ -189,11 +227,11 @@ class HistoryLauncher(FakeLauncher):
         return [run for run in self.runs if run.calendar_item_id in item_ids]
 
 
-def _run(item_id: UUID, created_at: datetime) -> RunView:
+def _run(item_id: UUID, created_at: datetime, status: RunStatus = RunStatus.COMPLETED) -> RunView:
     return RunView(
         id=uuid4(),
         instruction="Find promos",
-        status=RunStatus.COMPLETED,
+        status=status,
         summary=None,
         limit_hit=None,
         operation_id=None,
@@ -221,3 +259,81 @@ async def test_the_run_history_of_another_owner_item_is_not_found(pools: Pools) 
     service.bind_launcher(HistoryLauncher([]))
     with pytest.raises(CalendarItemNotFoundError):
         await service.runs(uuid4(), item.id)
+
+
+async def _planned_card(service: CalendarService, owner_id: UUID) -> CalendarItem:
+    items = await service.plan(owner_id)
+    [card] = [item for item in items if item.kind is CalendarItemKind.CARD_STATEMENT]
+    return card
+
+
+@pytest.mark.parametrize("days_from_due", [1, 60])
+async def test_a_card_cannot_be_planned_after_its_due_date(
+    pools: Pools, days_from_due: int
+) -> None:
+    service, _ = _service(pools)
+    owner_id = uuid4()
+    card = await _planned_card(service, owner_id)
+    late = card.due_date + timedelta(days=days_from_due)
+
+    with pytest.raises(PlannedDateOutOfRangeError):
+        await service.update(owner_id, card.id, CalendarItemUpdate(planned_date=late))
+
+    assert (await service.item(owner_id, card.id)).planned_date == card.planned_date
+
+
+async def test_a_card_cannot_be_planned_in_the_past(pools: Pools) -> None:
+    service, _ = _service(pools)
+    owner_id = uuid4()
+    card = await _planned_card(service, owner_id)
+
+    with pytest.raises(PlannedDateOutOfRangeError):
+        await service.update(owner_id, card.id, CalendarItemUpdate(planned_date=date(2020, 1, 1)))
+
+    assert (await service.item(owner_id, card.id)).next_run_at == card.next_run_at
+
+
+async def test_a_card_can_be_planned_on_its_due_date(pools: Pools) -> None:
+    service, _ = _service(pools)
+    owner_id = uuid4()
+    card = await _planned_card(service, owner_id)
+
+    moved = await service.update(owner_id, card.id, CalendarItemUpdate(planned_date=card.due_date))
+
+    assert moved.planned_date == card.due_date
+
+
+async def test_two_copies_of_one_statement_make_one_card_item(pools: Pools) -> None:
+    service, _ = _service(pools, FakeStatements(copies=2))
+    owner_id = uuid4()
+
+    items = await service.plan(owner_id)
+
+    cards = [item for item in items if item.kind is CalendarItemKind.CARD_STATEMENT]
+    assert len({card.id for card in cards}) == 1
+    assert len(await service.items(owner_id)) == 4
+
+
+async def test_run_now_refuses_an_item_with_a_run_in_progress(pools: Pools) -> None:
+    service, repository = _service(pools)
+    owner_id = uuid4()
+    item = await _weekly_research(repository, owner_id, datetime(2027, 1, 4, 12, tzinfo=UTC))
+    launcher = HistoryLauncher([_run(item.id, datetime.now(UTC), RunStatus.RUNNING)])
+    service.bind_launcher(launcher)
+
+    with pytest.raises(CalendarItemStateError):
+        await service.run_now(owner_id, item.id)
+
+    assert launcher.launched == []
+
+
+async def test_run_now_starts_an_item_whose_last_run_finished(pools: Pools) -> None:
+    service, repository = _service(pools)
+    owner_id = uuid4()
+    item = await _weekly_research(repository, owner_id, datetime(2027, 1, 4, 12, tzinfo=UTC))
+    launcher = HistoryLauncher([_run(item.id, datetime.now(UTC))])
+    service.bind_launcher(launcher)
+
+    await service.run_now(owner_id, item.id)
+
+    assert [launched.id for launched in launcher.launched] == [item.id]

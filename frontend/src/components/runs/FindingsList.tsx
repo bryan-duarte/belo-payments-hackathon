@@ -2,8 +2,9 @@ import { dayLabel } from "@/lib/calendarDates";
 import type { Offer } from "@/lib/calendarTypes";
 
 function validity(offer: Offer): string | null {
-  if (offer.valid_on) return `Valid on ${dayLabel(offer.valid_on)}`;
-  if (offer.valid_until) return `Valid until ${dayLabel(offer.valid_until)}`;
+  if (offer.valid_on) return `Válida el ${dayLabel(offer.valid_on)}`;
+  if (offer.valid_until)
+    return `Válida hasta el ${dayLabel(offer.valid_until)}`;
   return null;
 }
 
@@ -19,7 +20,7 @@ export function FindingsList({ offers }: { offers: Offer[] }) {
   if (offers.length === 0) {
     return (
       <p className="text-slate text-sm">
-        The agent found no offer with a source it could check.
+        El agente no encontró ofertas con una fuente que pudiera verificar.
       </p>
     );
   }
@@ -28,7 +29,7 @@ export function FindingsList({ offers }: { offers: Offer[] }) {
       {offers.map((offer) => {
         const details = [
           offer.discount,
-          offer.requires ? `Needs ${offer.requires}` : null,
+          offer.requires ? `Requiere ${offer.requires}` : null,
           validity(offer),
         ].filter(Boolean);
         return (
@@ -48,7 +49,7 @@ export function FindingsList({ offers }: { offers: Offer[] }) {
               rel="noopener noreferrer"
               className="self-start rounded-sm text-slate text-xs underline decoration-ash underline-offset-4 transition-colors hover:text-inkstone hover:decoration-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             >
-              Source: {sourceHost(offer.source_url)}
+              Fuente: {sourceHost(offer.source_url)}
             </a>
           </li>
         );

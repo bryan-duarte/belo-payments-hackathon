@@ -33,103 +33,103 @@ import {
 // Public landing page. Static marketing content; the console lives under /calendar.
 
 const NAV_LINKS = [
-  { label: "Features", href: "#features" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Security", href: "#security" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Funciones", href: "#features" },
+  { label: "Cómo funciona", href: "#how-it-works" },
+  { label: "Seguridad", href: "#security" },
+  { label: "Preguntas", href: "#faq" },
 ];
 
 const FEATURES = [
   {
     Icon: ChatIcon,
-    title: "Bills from WhatsApp and Gmail",
-    body: "Forward a bill on WhatsApp or let it arrive by email. The agent reads the payee, the amount and the due date.",
+    title: "Cuentas desde WhatsApp y Gmail",
+    body: "Reenvía una cuenta por WhatsApp o deja que llegue por correo. El agente lee a quién pagar, el monto y el vencimiento.",
   },
   {
     Icon: CalendarIcon,
-    title: "A calendar of every payment",
-    body: "Bills, card statements, subscription charges and research runs, each with a planned pay day and a status.",
+    title: "Un calendario con todos tus pagos",
+    body: "Cuentas, estados de cuenta de tarjetas, cobros de suscripciones e investigaciones, cada uno con un día de pago planificado y un estado.",
   },
   {
     Icon: PlayIcon,
-    title: "Scheduled agents",
-    body: "Bill runs prepare a Belo payment order. Research runs search the web for discounts on what you already buy.",
+    title: "Agentes programados",
+    body: "Las ejecuciones de cuentas preparan una orden de pago en Belo. Las de investigación buscan descuentos en la web para lo que ya compras.",
   },
   {
     Icon: InboxIcon,
-    title: "One inbox for every run",
-    body: "Each run gets a thread. Steer a running agent, stop it, or answer when it needs a statement password.",
+    title: "Una bandeja para cada ejecución",
+    body: "Cada ejecución tiene su hilo. Guía al agente mientras trabaja, detenlo o respóndele cuando necesite la clave de un estado de cuenta.",
   },
   {
     Icon: BookmarkIcon,
-    title: "Financial memory",
-    body: "Habits, merchants, subscriptions and banks learned from your statements. Add, edit or delete any of it.",
+    title: "Memoria financiera",
+    body: "Hábitos, comercios, suscripciones y bancos aprendidos de tus estados de cuenta. Puedes agregar, editar o borrar cualquiera.",
   },
   {
     Icon: SearchIcon,
-    title: "Discount research",
-    body: "The agent searches the web for offers on the merchants you pay, and saves the ones worth a look.",
+    title: "Búsqueda de descuentos",
+    body: "El agente busca ofertas en la web para los comercios que pagas y guarda las que valen la pena.",
   },
 ];
 
 const STEPS = [
   {
-    title: "Connect Belo and Gmail",
-    body: "Sign in with Belo, connect your email and pick your banks.",
+    title: "Conecta Belo y Gmail",
+    body: "Inicia sesión con Belo, conecta tu correo y elige tus bancos.",
   },
   {
-    title: "Set your rules",
-    body: "Choose what the agent may pay without asking, and the most it may ever pay.",
+    title: "Define tus reglas",
+    body: "Elige qué puede pagar el agente sin preguntarte y el máximo que puede pagar.",
   },
   {
-    title: "Bills arrive",
-    body: "By WhatsApp or Gmail. The agent reads each one and puts it on your calendar.",
+    title: "Llegan las cuentas",
+    body: "Por WhatsApp o Gmail. El agente lee cada una y la pone en tu calendario.",
   },
   {
-    title: "Pay from Belo",
-    body: "The agent prepares the Belo order. You approve if needed and mark it paid.",
+    title: "Paga desde Belo",
+    body: "El agente prepara la orden en Belo. Tú la apruebas si hace falta y la marcas como pagada.",
   },
 ];
 
 const CONTROLS = [
   {
     Icon: SlidersIcon,
-    title: "Risk rules",
-    body: "You set what the agent may pay without asking, the most it may ever pay, and your monthly and daily limits.",
+    title: "Reglas de riesgo",
+    body: "Tú defines qué puede pagar el agente sin preguntarte, el máximo que puede pagar y tus límites mensual y diario.",
   },
   {
     Icon: CheckIcon,
-    title: "Approvals",
-    body: "Anything over your limits waits in Approvals. Nothing moves until you approve it.",
+    title: "Aprobaciones",
+    body: "Todo lo que supera tus límites espera en Aprobaciones. Nada se mueve hasta que lo apruebes.",
   },
   {
     Icon: LinkIcon,
-    title: "Tamper-proof history",
-    body: "Each action is hashed and linked to the one before, and the history shows a chain verified check.",
+    title: "Historial a prueba de alteraciones",
+    body: "Cada acción tiene un hash enlazado a la anterior, y el historial muestra que la cadena está verificada.",
   },
   {
     Icon: CardIcon,
-    title: "Belo OAuth permissions",
-    body: "You connect Belo through its own sign-in and grant Read and operate. Reconnect or review it any time.",
+    title: "Permisos OAuth de Belo",
+    body: "Conectas Belo con su propio inicio de sesión y das permiso de lectura y operación. Puedes revisarlo o reconectarlo cuando quieras.",
   },
 ];
 
 const FAQS = [
   {
-    q: "Does the agent move money on its own?",
-    a: "Every payment goes to your rules first. Under your pay without asking limit it can go ahead, above it the payment waits for your approval, and blocked counterparties are never paid. For bills, the agent prepares a Belo payment order and you mark it paid.",
+    q: "¿El agente mueve dinero por su cuenta?",
+    a: "Cada pago pasa primero por tus reglas. Bajo tu límite de pago sin preguntar puede seguir; sobre ese límite, el pago espera tu aprobación, y nunca se paga a una contraparte bloqueada. Para las cuentas, el agente prepara una orden de pago en Belo y tú la marcas como pagada.",
   },
   {
-    q: "How does it connect to my Belo account?",
-    a: "Through Belo's own sign-in. You grant access once, and you can review or reconnect it from the Belo account page in the console.",
+    q: "¿Cómo se conecta a mi cuenta Belo?",
+    a: "Con el inicio de sesión de Belo. Das acceso una vez y puedes revisarlo o reconectarlo desde la página de tu cuenta Belo en la consola.",
   },
   {
-    q: "What happens with my statement passwords?",
-    a: "When a bank statement is locked, the agent asks you for its password in the inbox. It keeps the password for that bank's next statements.",
+    q: "¿Qué pasa con las claves de mis estados de cuenta?",
+    a: "Cuando un estado de cuenta viene con clave, el agente te la pide en la bandeja. La guarda para los próximos estados de cuenta de ese banco.",
   },
   {
-    q: "Do I need WhatsApp?",
-    a: "No. Bills can also arrive through Gmail. WhatsApp is one more way to forward a bill and talk to the agent.",
+    q: "¿Necesito WhatsApp?",
+    a: "No. Las cuentas también pueden llegar por Gmail. WhatsApp es una forma más de reenviar una cuenta y hablar con el agente.",
   },
 ];
 
@@ -202,7 +202,7 @@ export default function LandingPage() {
           >
             <Wordmark />
           </Link>
-          <nav aria-label="Sections" className="hidden md:block">
+          <nav aria-label="Secciones" className="hidden md:block">
             <ul className="flex items-center gap-1">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
@@ -221,13 +221,13 @@ export default function LandingPage() {
               href="/login"
               className={`${LANDING_LINK_CLASS} inline-flex h-10 items-center rounded-full px-4 font-medium text-[15px] text-inkstone transition-colors hover:bg-cloud max-sm:hidden`}
             >
-              Sign in
+              Iniciar sesión
             </Link>
             <Link
               href="/calendar"
               className={`${LANDING_PRIMARY_CLASS} min-h-10! whitespace-nowrap px-5!`}
             >
-              Open the console
+              Abrir la consola
             </Link>
           </div>
         </div>
@@ -247,22 +247,22 @@ export default function LandingPage() {
           />
           <div className={`${CONTAINER_CLASS} relative order-1`}>
             <div className="max-w-[640px]">
-              <Eyebrow>For Belo accounts</Eyebrow>
+              <Eyebrow>Para cuentas Belo</Eyebrow>
               <h1 className={`${DISPLAY_CLASS} mt-5`}>
-                Your bills, paid on time from Belo
+                Tus cuentas, pagadas a tiempo desde Belo
                 <span className="text-violet">.</span>
               </h1>
               <p className="mt-6 max-w-[500px] text-pretty text-[18px] text-slate leading-[1.55]">
-                Forward a bill on WhatsApp or let it land in Gmail. An agent
-                plans the payment, checks it against your rules and prepares the
-                Belo order.
+                Reenvía una cuenta por WhatsApp o deja que llegue a Gmail. Un
+                agente planifica el pago, lo revisa contra tus reglas y prepara
+                la orden en Belo.
               </p>
               <div className="mt-10 flex flex-wrap gap-3">
                 <Link
                   href="/calendar"
                   className={`${LANDING_PRIMARY_CLASS} min-h-13! px-7! text-base!`}
                 >
-                  Open the console
+                  Abrir la consola
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 16 16"
@@ -280,7 +280,7 @@ export default function LandingPage() {
                   href="/login"
                   className={`${LANDING_GHOST_CLASS} min-h-13! px-7! text-base!`}
                 >
-                  Sign in
+                  Iniciar sesión
                 </Link>
               </div>
             </div>
@@ -292,8 +292,8 @@ export default function LandingPage() {
 
         <section id="features" className={`${CONTAINER_CLASS} scroll-mt-28`}>
           <SectionHeader
-            eyebrow="What it does"
-            title="Bills in, payments planned, you in control"
+            eyebrow="Qué hace"
+            title="Llegan las cuentas, se planifican los pagos y tú decides"
           />
           <ul className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ Icon, title, body }) => (
@@ -311,9 +311,9 @@ export default function LandingPage() {
           className={`${CONTAINER_CLASS} flex scroll-mt-28 flex-col gap-6`}
         >
           <ShowcaseCard
-            eyebrow="How it works"
-            title="Four steps from bill to paid"
-            body="Every bill lands on one calendar with a planned pay day, so you see what leaves your Belo account and when."
+            eyebrow="Cómo funciona"
+            title="Cuatro pasos de la cuenta al pago"
+            body="Cada cuenta llega a un solo calendario con un día de pago planificado, para que veas qué sale de tu cuenta Belo y cuándo."
             image={{
               src: "/images/calendar-planes.webp",
               width: 3840,
@@ -344,9 +344,9 @@ export default function LandingPage() {
         >
           <ShowcaseCard
             reverse
-            eyebrow="Security and control"
-            title="You decide what the agent may pay"
-            body="Your rules run before every payment, and anything above your limits waits for you."
+            eyebrow="Seguridad y control"
+            title="Tú decides qué puede pagar el agente"
+            body="Tus reglas se aplican antes de cada pago, y todo lo que supera tus límites te espera."
             image={{
               src: "/images/trust-rings.webp",
               width: 3312,
@@ -368,7 +368,7 @@ export default function LandingPage() {
           id="faq"
           className={`${CONTAINER_CLASS} grid scroll-mt-28 gap-12 lg:grid-cols-[4fr_8fr] lg:gap-8`}
         >
-          <SectionHeader eyebrow="FAQ" title="Questions" />
+          <SectionHeader eyebrow="Preguntas frecuentes" title="Preguntas" />
           <div className="flex flex-col gap-3">
             {FAQS.map((item, i) => (
               <details

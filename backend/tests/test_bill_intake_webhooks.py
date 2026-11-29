@@ -86,3 +86,19 @@ async def test_a_whatsapp_document_is_stored_once(pools: Pools) -> None:
     [stored] = await harness.repository.list_for(owner_id)
     assert stored.source == MessageSource.WHATSAPP
     assert stored.subject == "Cuenta luz.pdf"
+
+
+async def test_a_whatsapp_batch_with_an_out_of_range_timestamp_stores_every_document(
+    pools: Pools,
+) -> None:
+    harness = build_intake(pools, WhatsAppClient(whatsapp_service(pools)))
+    owner_id, phone = await _registered_owner(whatsapp_service(pools))
+    far_future = _document_payload(phone)
+    far_future["message"]["timestamp"] = "99999999999999999"
+    batch = {"data": [_document_payload(phone), far_future, _document_payload(phone)]}
+
+    status_code = await _post(_app(harness), "/webhooks/whatsapp", *_signed(batch))
+    await harness.registry.shutdown()
+
+    assert status_code == 202
+    assert len(await harness.repository.list_for(owner_id)) == 3

@@ -45,7 +45,7 @@ export default function WebhooksPage() {
         setEventTypes(types);
         setWebhooks(existing);
       })
-      .catch(() => setError("Could not load your webhooks."));
+      .catch(() => setError("No pudimos cargar tus webhooks."));
   }, []);
 
   const eventLabels = new Map(
@@ -63,8 +63,9 @@ export default function WebhooksPage() {
       <header className="flex flex-col gap-2">
         <h1 className={PAGE_HEADING_CLASS}>Webhooks</h1>
         <p className={`${PAGE_SUBHEADING_CLASS} max-w-[68ch]`}>
-          Add an endpoint and see the exact request we send and how to check it.
-          Failed deliveries are retried 3 times with backoff.
+          Agrega un endpoint y revisa la solicitud exacta que enviamos y cómo
+          verificarla. Los envíos fallidos se reintentan 3 veces, con espera
+          creciente.
         </p>
       </header>
       {error && (
@@ -92,7 +93,7 @@ export default function WebhooksPage() {
           {webhooks.length > 0 && (
             <section className="mt-2 flex flex-col gap-4">
               <h2 className={SECTION_HEADING_CLASS}>
-                Your webhooks{" "}
+                Tus webhooks{" "}
                 <span className="font-medium text-smoke tabular-nums">
                   {webhooks.length}
                 </span>

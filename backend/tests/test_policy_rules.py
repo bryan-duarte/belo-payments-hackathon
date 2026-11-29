@@ -8,6 +8,7 @@ from contracts.policy import DEFAULT_POLICY, AgentPolicy, RuleEffect, Verdict
 from modules.policy.rules import decide
 
 USD_BALANCE = Money(amount=Decimal("300"), currency=Currency.USD)
+CLP_BALANCE = Money(amount=Decimal("1200000"), currency=Currency.CLP)
 
 
 def _policy(blocked: frozenset[str] = frozenset()) -> AgentPolicy:
@@ -75,6 +76,19 @@ def test_over_monthly_budget_reviews_from_p07() -> None:
     decision_input = _input("40", month_spent="120")
     assert decide(decision_input).verdict is Verdict.REVIEW
     assert _failing_rule_ids(decision_input) == ["P07"]
+
+
+def test_a_chilean_utility_bill_executes_under_the_default_policy() -> None:
+    decision_input = _input("38500", Currency.CLP, counterparty="Enel", balance=CLP_BALANCE)
+    assert decide(decision_input).verdict is Verdict.EXECUTE
+
+
+def test_a_chilean_rent_payment_needs_review_under_the_default_policy() -> None:
+    decision_input = _input(
+        "680000", Currency.CLP, counterparty="Arriendo depto Providencia", balance=CLP_BALANCE
+    )
+    assert decide(decision_input).verdict is Verdict.REVIEW
+    assert _failing_rule_ids(decision_input) == ["P06"]
 
 
 def test_unconfigured_currency_blocks_and_skips_limit_rules() -> None:

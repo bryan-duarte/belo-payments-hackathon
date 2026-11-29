@@ -1,5 +1,6 @@
 const DAYS_PER_WEEK = 7;
 const GRID_WEEKS = 6;
+const LOCALE = "es-CL";
 
 /** Local calendar day as YYYY-MM-DD, never through toISOString (that shifts to UTC). */
 export function isoDay(date: Date): string {
@@ -43,24 +44,33 @@ export function monthMatrix(year: number, monthIndex: number): Date[][] {
 export function monthLabel(
   year: number,
   monthIndex: number,
-  locale?: string,
+  locale = LOCALE,
 ): string {
-  return new Intl.DateTimeFormat(locale, {
-    month: "long",
-    year: "numeric",
-  }).format(new Date(year, monthIndex, 1));
+  // "noviembre 2026": the es-CL default "noviembre de 2026" does not fit the month header.
+  const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(
+    new Date(year, monthIndex, 1),
+  );
+  return `${month} ${year}`;
 }
 
-export function dayLabel(day: string, locale?: string): string {
+/** "mié, 2 dic", with the year when the day is not in the current year ("mié, 1 ene 2025"). */
+export function dayLabel(
+  day: string,
+  locale = LOCALE,
+  today: Date = new Date(),
+): string {
+  const date = parseIsoDay(day);
+  const isOtherYear = date.getFullYear() !== today.getFullYear();
   return new Intl.DateTimeFormat(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
-  }).format(parseIsoDay(day));
+    year: isOtherYear ? "numeric" : undefined,
+  }).format(date);
 }
 
 /** Monday-first short weekday names. */
-export function weekdayLabels(locale?: string): string[] {
+export function weekdayLabels(locale = LOCALE): string[] {
   const format = new Intl.DateTimeFormat(locale, { weekday: "short" });
   // 2 November 2026 is a Monday.
   return Array.from({ length: DAYS_PER_WEEK }, (_, offset) =>

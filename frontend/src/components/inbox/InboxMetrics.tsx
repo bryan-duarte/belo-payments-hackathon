@@ -18,17 +18,19 @@ export function InboxMetrics({
     );
   }
   const parts = [
-    `${counts.running} working`,
-    `${counts.needs_you} waiting`,
+    `${counts.running} trabajando`,
+    `${counts.needs_you} esperando`,
     `${counts.suggestions} ${counts.suggestions === 1 ? "idea" : "ideas"}`,
   ];
-  const usd = balances?.find((balance) => balance.currency === "USD");
-  const others = (balances ?? []).filter((balance) => balance !== usd);
-  for (const balance of usd ? [usd, ...others] : others) {
-    parts.push(`${formatAmount(balance.available)} ${balance.currency}`);
+  const clp = balances?.find((balance) => balance.currency === "CLP");
+  const others = (balances ?? []).filter((balance) => balance !== clp);
+  for (const balance of clp ? [clp, ...others] : others) {
+    parts.push(
+      `${formatAmount(balance.available, balance.currency)} ${balance.currency}`,
+    );
   }
   if (balances && balances.length > 0) {
-    parts[parts.length - 1] += " available";
+    parts[parts.length - 1] += " disponibles";
   }
   return (
     <span className="text-slate text-sm tabular-nums">{parts.join(" · ")}</span>

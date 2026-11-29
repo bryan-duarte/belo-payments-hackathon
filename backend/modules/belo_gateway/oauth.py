@@ -141,6 +141,7 @@ class BeloOAuth:
         client: BeloClientRegistration,
         state: str,
         pkce: PkcePair,
+        scopes: list[str],
     ) -> str:
         params = {
             "response_type": "code",
@@ -151,8 +152,8 @@ class BeloOAuth:
             "code_challenge_method": PKCE_METHOD,
             "resource": server.resource,
         }
-        if server.scopes:
-            params["scope"] = " ".join(server.scopes)
+        if scopes:
+            params["scope"] = " ".join(scopes)
         return f"{server.metadata.authorization_endpoint}?{urlencode(params)}"
 
     async def exchange_code(

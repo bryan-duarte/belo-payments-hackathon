@@ -29,55 +29,64 @@ DOMAIN_THRESHOLD = 0.6
 PARALLEL_REQUESTS = 8
 
 CONTEXT = (
-    "You classify one merchant descriptor from a Chilean bank or credit card statement. "
-    "The data holds the descriptor variants, how often it appears and the median amount. "
-    "Judge what the merchant is, not the user."
+    "Clasificas un descriptor de comercio de una cartola bancaria o de tarjeta de crédito "
+    "chilena. Los datos traen las variantes del descriptor, cuántas veces aparece y el monto "
+    "mediano. Juzga qué es el comercio, no al usuario."
 )
 QUESTIONS: list[DecisionQuestion] = [
     ChoiceQuestion(
         name="commitment_kind",
-        instructions="How does this merchant charge the user? Judge the merchant, not the amount.",
+        instructions="¿Cómo le cobra este comercio al usuario? Juzga el comercio, no el monto.",
         choices=[
-            ChoiceOption(value="bill", description="Utility, rent, telecom, insurance, tuition"),
-            ChoiceOption(value="subscription", description="Cancelable plan: streaming, gym, apps"),
-            ChoiceOption(value="habit", description="Repeat purchases with no contract"),
-            ChoiceOption(value="credit", description="Loans, installments, BNPL"),
+            ChoiceOption(
+                value="bill",
+                description="Cuentas básicas, arriendo, telefonía, seguros, colegiatura",
+            ),
+            ChoiceOption(
+                value="subscription",
+                description="Plan que se puede cancelar: streaming, gimnasio, apps",
+            ),
+            ChoiceOption(value="habit", description="Compras repetidas sin contrato"),
+            ChoiceOption(
+                value="credit", description="Préstamos, cuotas, compra ahora y paga después"
+            ),
         ],
     ),
     ChoiceQuestion(
         name="spend_category",
-        instructions="Main category of what the user buys here.",
+        instructions="Categoría principal de lo que el usuario compra aquí.",
         choices=[ChoiceOption(value=category) for category in SPEND_CATEGORIES],
     ),
     PredicateQuestion(
         name="is_merchant_spend",
         instructions=(
-            "Is this a purchase from a business, not a transfer, ATM, fee or card payment?"
+            "¿Es una compra a un negocio, y no una transferencia, giro en cajero, comisión o "
+            "pago de tarjeta?"
         ),
     ),
-    PredicateQuestion(name="is_person", instructions="Is the counterparty a private person?"),
+    PredicateQuestion(name="is_person", instructions="¿La contraparte es una persona natural?"),
     PredicateQuestion(
         name="is_own_transfer",
         instructions=(
-            "Is this a payment to the user's own card or account, or a move between the "
-            "user's own accounts, rather than spending or income?"
+            "¿Es un pago a la propia tarjeta o cuenta del usuario, o un movimiento entre "
+            "cuentas del mismo usuario, y no un gasto o un ingreso?"
         ),
     ),
     PredicateQuestion(
         name="is_online",
-        instructions="Does the user buy from this merchant online, by web or app?",
+        instructions="¿El usuario le compra a este comercio en línea, por web o app?",
     ),
     PredicateQuestion(
         name="discount_worthy",
         instructions=(
-            "Do consumer discounts, promos or cheaper plans plausibly exist for this "
-            "merchant in Chile?"
+            "¿Es plausible que existan descuentos, promociones o planes más baratos para "
+            "consumidores en este comercio en Chile?"
         ),
     ),
     *[
         PredicateQuestion(
             name=f"domain_{domain}",
-            instructions=f"Does this merchant belong to the '{domain}' life domain?",
+            instructions=f"¿Este comercio pertenece al ámbito de vida '{domain}'?",
         )
         for domain in LIFE_DOMAINS
     ],

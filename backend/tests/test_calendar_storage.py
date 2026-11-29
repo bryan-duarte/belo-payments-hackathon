@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from contracts.calendar import CalendarItemDraft, CalendarItemKind
 from contracts.money import Currency, Money
@@ -31,10 +31,9 @@ async def test_a_replan_keeps_the_frequency_that_the_user_changed(pools: Pools) 
     assert replanned.frequency_days == 14
 
 
-async def test_two_claims_never_take_the_same_row(pools: Pools) -> None:
+async def test_two_claims_never_take_the_same_row(pools: Pools, user_id: UUID) -> None:
     repository = CalendarRepository(pools.product.sessionmaker)
-    owner_id = uuid4()
-    item = await repository.upsert(owner_id, _research())
+    item = await repository.upsert(user_id, _research())
     first = await repository.claim_due(10, timedelta(minutes=10))
     second = await repository.claim_due(10, timedelta(minutes=10))
     assert item.id in {claimed.id for claimed in first}

@@ -10,9 +10,12 @@ from fastapi import FastAPI
 from pydantic import SecretStr
 from sqlalchemy import text
 
-from api.routers.belo import belo_callback_router
+from api.deps import get_current_user
+from api.routers.belo import belo_callback_router, belo_router
 from clients.belo_connection import BeloConnectionClient
+from contracts.auth import CurrentUser
 from contracts.belo import BeloConnectFailure, BeloConnectionStatus
+from core.config import BeloSettings
 from core.db import Pools
 from modules.belo_gateway import (
     BeloConnectionService,
@@ -69,7 +72,7 @@ def _service(
 async def _authorize(
     service: BeloConnectionService, belo: FakeBeloOAuthServer, owner_id: UUID
 ) -> tuple[str, str]:
-    start = await service.start_connect(owner_id)
+    start = await service.start_connect(owner_id, operate=True)
     query = parse_qs(urlparse(start.authorize_url).query)
     code = belo.issue_code(query["code_challenge"][0])
     return query["state"][0], code
@@ -86,8 +89,41 @@ async def test_start_connect_builds_pkce_authorize_url(
     assert query["redirect_uri"] == [REDIRECT_URI]
     assert query["code_challenge_method"] == ["S256"]
     assert query["resource"] == [MCP_URL]
-    assert query["scope"] == ["read operate"]
+    assert query["scope"] == ["read"]
     assert len(query["state"][0]) >= 40
+
+
+async def test_connect_asks_for_operate_scopes_only_when_the_user_opts_in(
+    service: BeloConnectionService,
+) -> None:
+    start = await service.start_connect(uuid4(), operate=True)
+
+    assert parse_qs(urlparse(start.authorize_url).query)["scope"] == ["read operate"]
+
+
+async def test_connect_route_takes_the_operate_choice_as_a_query_parameter(
+    service: BeloConnectionService,
+) -> None:
+    app = FastAPI()
+    app.include_router(belo_router)
+    app.state.clients = SimpleNamespace(belo_connection=BeloConnectionClient(service))
+    app.dependency_overrides[get_current_user] = _signed_in_user
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://api") as http:
+        read_only = await http.post("/belo/connect")
+        operate = await http.post("/belo/connect", params={"operate": "true"})
+
+    assert _scope_of(read_only.json()["authorize_url"]) == ["read"]
+    assert _scope_of(operate.json()["authorize_url"]) == ["read operate"]
+
+
+def _signed_in_user() -> CurrentUser:
+    return CurrentUser(user_id=uuid4(), email="owner@example.com")
+
+
+def _scope_of(authorize_url: str) -> list[str]:
+    return parse_qs(urlparse(authorize_url).query)["scope"]
 
 
 async def test_client_registers_only_once(
@@ -226,3 +262,9 @@ async def test_callback_route_redirects_to_console(
     assert connected.status_code == 302
     assert connected.headers["location"] == f"{CONSOLE_URL}/belo?status=connected"
     assert replayed.headers["location"] == f"{CONSOLE_URL}/belo?status=error&reason=expired_state"
+
+
+def test_the_open_belo_link_goes_to_belo_and_not_to_this_console() -> None:
+    settings = BeloSettings(_env_file=None, token_key=SecretStr(Fernet.generate_key().decode()))
+
+    assert (settings.app_url, settings.console_url) == ("https://belo.app", CONSOLE_URL)

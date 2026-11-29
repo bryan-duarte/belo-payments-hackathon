@@ -9,6 +9,7 @@ from clients.agent import AgentClient
 from clients.auth import AuthClient
 from clients.belo_gateway import BeloGatewayClient
 from clients.cards import CardsClient
+from contracts.accounts import AccountBalance
 from contracts.advisor import (
     ScanTrigger,
     SuggestionActionKind,
@@ -104,26 +105,29 @@ async def test_scan_raises_the_seeded_findings(pools: Pools, owner_id: UUID) -> 
 
     [duplicate] = by_kind[SuggestionKind.DUPLICATE_CHARGE]
     assert "Netflix" in duplicate.title
-    assert duplicate.action.kind is SuggestionActionKind.FREEZE_CARD
+    assert duplicate.action.kind is SuggestionActionKind.AGENT_RUN
+    assert duplicate.action.label == "Pedir a Netflix un reembolso"
+    assert duplicate.action.card_id is None
+    assert duplicate.evidence[1] in (duplicate.action.instruction or "")
+    assert "Redacta una solicitud de reembolso a Netflix" in (duplicate.action.instruction or "")
     assert len(duplicate.evidence) == 2
 
     [unknown] = by_kind[SuggestionKind.UNKNOWN_MERCHANT]
-    assert "189.00 USD" in unknown.title
+    assert "189,00 USD" in unknown.title
     assert unknown.severity is SuggestionSeverity.HIGH
     assert unknown.action.card_id == "card-1"
 
     bills = {s.title: s for s in by_kind[SuggestionKind.UPCOMING_BILL]}
-    rent = next(s for title, s in bills.items() if "Inmobiliaria Palermo" in title)
-    assert rent.severity is SuggestionSeverity.HIGH
-    assert rent.action.kind is SuggestionActionKind.ACKNOWLEDGE
-    assert "400,000.00 ARS short" in rent.insight
-    assert not any("Megatlon" in title for title in bills)
-    utility = next(s for title, s in bills.items() if "Edesur" in title)
+    rent = next(s for title, s in bills.items() if "Arriendo depto Providencia" in title)
+    assert rent.action.kind is SuggestionActionKind.AGENT_RUN
+    assert "Paga 680.000 CLP a Arriendo depto Providencia" in (rent.action.instruction or "")
+    assert not any("Smart Fit" in title for title in bills)
+    utility = next(s for title, s in bills.items() if "Enel" in title)
     assert utility.action.kind is SuggestionActionKind.AGENT_RUN
-    assert "Pay 21,500.00 ARS to Edesur" in (utility.action.instruction or "")
+    assert "Paga 38.500 CLP a Enel desde la cuenta clp-main" in (utility.action.instruction or "")
 
     [subscriptions] = by_kind[SuggestionKind.SUBSCRIPTIONS_REVIEW]
-    assert subscriptions.title.startswith("3 subscriptions cost you 30.97 USD")
+    assert subscriptions.title.startswith("3 suscripciones te cuestan 30,97 USD")
 
     assert all(s.status is SuggestionStatus.OPEN for s in result.created)
     assert all(s.trigger is ScanTrigger.MANUAL for s in result.created)
@@ -252,7 +256,7 @@ def test_same_amount_a_month_apart_is_not_a_duplicate() -> None:
     assert detect_duplicate_charges(_context(monthly)) == []
     twice = [_debit("Spotify", "11.99", 10, "s"), _debit("Spotify", "11.99", 9.9, "s")]
     [draft] = detect_duplicate_charges(_context(twice))
-    assert draft.action.kind is SuggestionActionKind.ACKNOWLEDGE
+    assert draft.action.kind is SuggestionActionKind.AGENT_RUN
 
 
 def test_recurrence_ignores_same_day_repeats_and_irregular_gaps() -> None:
@@ -278,13 +282,28 @@ def test_statement_rows_never_get_a_belo_action() -> None:
         _debit("JUMBO", "45", 9.9, None, card_account),
     ]
     [duplicate] = detect_duplicate_charges(_context(twice, [belo_card]))
-    assert duplicate.action.kind is SuggestionActionKind.ACKNOWLEDGE
+    assert duplicate.action.kind is SuggestionActionKind.AGENT_RUN
+    assert duplicate.action.card_id is None
     gym = [_debit("Gym", "30", days, "sport", card_account) for days in (57, 27)]
     assert [c.counterparty for c in recurring_charges(_context(gym))] == ["Gym"]
     assert detect_upcoming_bills(_context(gym)) == []
     belo_gym = [_debit("Gym", "30", days, "sport") for days in (57, 27)]
     [bill] = detect_upcoming_bills(_context(belo_gym))
     assert bill.action.kind is SuggestionActionKind.AGENT_RUN
+
+
+def test_a_bill_larger_than_the_balance_asks_for_a_top_up() -> None:
+    rent = [_debit("Landlord", "650", days, "rent") for days in (57, 27)]
+    balances = [
+        AccountBalance(account_id="usd-main", currency=Currency.USD, available=Decimal(250))
+    ]
+    context = ScanContext(now=NOW, transactions=rent, balances=balances, cards=[])
+
+    [bill] = detect_upcoming_bills(context)
+
+    assert bill.severity is SuggestionSeverity.HIGH
+    assert bill.action.kind is SuggestionActionKind.ACKNOWLEDGE
+    assert "Te faltan 400,00 USD" in bill.insight
 
 
 async def test_open_suggestions_feed_the_inbox(pools: Pools, owner_id: UUID) -> None:

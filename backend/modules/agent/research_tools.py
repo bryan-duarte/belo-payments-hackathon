@@ -12,9 +12,9 @@ from modules.agent.state import RunState
 
 FINDINGS_TOOL_NAME = "record_findings"
 FINDINGS_TOOL_DESCRIPTION = (
-    "Record the result of this research ONCE: a short summary and 0 to 5 offers. Each offer "
-    "needs a source_url that a tavily result returned in this run. An empty list means that you "
-    "found no offer."
+    "Registra el resultado de esta investigación UNA vez: un resumen corto y de 0 a 5 ofertas. "
+    "Cada oferta necesita un source_url que un resultado de tavily devolvió en esta ejecución. "
+    "Una lista vacía significa que no encontraste ofertas."
 )
 MAX_OFFERS = 5
 SECURE_SCHEME = "https://"

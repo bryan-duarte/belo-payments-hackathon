@@ -55,22 +55,29 @@ def _monthly(
     ]
 
 
-GROCERY_AMOUNTS_ARS = ("48250", "39900", "61120", "44780", "52300", "38450", "57990", "46210")
-UBER_AMOUNTS_ARS = ("6850", "8420", "7190", "9030", "6400", "7760")
+JUMBO_AMOUNTS_CLP = ("58250", "71120", "63300", "68990")
+LIDER_AMOUNTS_CLP = ("47900", "52780", "45450", "54210")
+UBER_AMOUNTS_CLP = ("6850", "8420", "7190", "9030", "6400", "7760")
 
 DEMO_HISTORY: tuple[PlannedTransaction, ...] = (
-    *_monthly((58, 28), Currency.ARS, "Estudio Contable Sur SRL", CREDIT, "950000", "income"),
-    *_monthly((57, 27), Currency.ARS, "Inmobiliaria Palermo", DEBIT, "650000", "rent"),
-    *_monthly((50, 20), Currency.ARS, "Megatlon", DEBIT, "32000", "subscriptions"),
-    *_monthly((55, 25), Currency.ARS, "Edesur", DEBIT, "21500", "utilities"),
-    *_monthly((48, 18), Currency.ARS, "Personal Flow", DEBIT, "18900", "utilities"),
+    *_monthly((58, 28), Currency.CLP, "Andes Consultores SpA", CREDIT, "1450000", "income"),
+    *_monthly((57, 27), Currency.CLP, "Arriendo depto Providencia", DEBIT, "680000", "rent"),
+    *_monthly((50, 20), Currency.CLP, "Smart Fit", DEBIT, "22990", "subscriptions"),
+    *_monthly((55, 25), Currency.CLP, "Enel", DEBIT, "38500", "utilities"),
+    *_monthly((52, 22), Currency.CLP, "Aguas Andinas", DEBIT, "21400", "utilities"),
+    *_monthly((49, 19), Currency.CLP, "Metrogas", DEBIT, "24900", "utilities"),
+    *_monthly((48, 18), Currency.CLP, "Entel", DEBIT, "19990", "utilities"),
     *(
-        PlannedTransaction(day, Currency.ARS, "Carrefour", DEBIT, Decimal(amount), "groceries")
-        for day, amount in zip((56, 49, 42, 35, 28, 21, 14, 7), GROCERY_AMOUNTS_ARS, strict=True)
+        PlannedTransaction(day, Currency.CLP, "Jumbo", DEBIT, Decimal(amount), "groceries")
+        for day, amount in zip((56, 42, 28, 14), JUMBO_AMOUNTS_CLP, strict=True)
     ),
     *(
-        PlannedTransaction(day, Currency.ARS, "Uber", DEBIT, Decimal(amount), "transport")
-        for day, amount in zip((53, 44, 33, 22, 12, 5), UBER_AMOUNTS_ARS, strict=True)
+        PlannedTransaction(day, Currency.CLP, "Lider", DEBIT, Decimal(amount), "groceries")
+        for day, amount in zip((49, 35, 21, 7), LIDER_AMOUNTS_CLP, strict=True)
+    ),
+    *(
+        PlannedTransaction(day, Currency.CLP, "Uber", DEBIT, Decimal(amount), "transport")
+        for day, amount in zip((53, 44, 33, 22, 12, 5), UBER_AMOUNTS_CLP, strict=True)
     ),
     PlannedTransaction(40, Currency.USD, "Acme Corp", CREDIT, Decimal("420"), "income"),
     *_monthly((52, 22), Currency.USD, "Netflix", DEBIT, "15.99", "subscriptions"),

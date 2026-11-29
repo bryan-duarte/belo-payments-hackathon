@@ -27,19 +27,19 @@ type Mode = "loading" | "nickname" | "email";
 
 function loginErrorMessage(error: unknown, mode: Mode): string {
   if (error instanceof ApiError && error.status === 401) {
-    return "Wrong email or password.";
+    return "Correo o contraseña incorrectos.";
   }
   if (
     error instanceof ApiError &&
     error.status === 404 &&
     mode === "nickname"
   ) {
-    return "Nickname sign-up is closed right now.";
+    return "El registro con apodo está cerrado por ahora.";
   }
   if (error instanceof ApiError && error.status === 422) {
-    return "Use 3 to 20 letters, digits or underscores.";
+    return "Usa de 3 a 20 letras, números o guiones bajos.";
   }
-  return "Could not reach the server. Try again.";
+  return "No pudimos conectar con el servidor. Inténtalo de nuevo.";
 }
 
 function initials(nickname: string): string {
@@ -152,8 +152,8 @@ export default function LoginPage() {
       <header className="relative mx-auto flex w-full max-w-[720px] items-center justify-between gap-4 px-4 py-6 sm:px-8 md:py-8">
         <Link
           href="/"
-          aria-label="Back to the home page"
-          className="flex items-center rounded-md text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+          aria-label="Volver al inicio"
+          className="flex shrink-0 items-center rounded-md text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
         >
           <Wordmark />
         </Link>
@@ -163,9 +163,9 @@ export default function LoginPage() {
             onClick={() => switchMode("email")}
             className={TEXT_LINK_CLASS}
           >
-            Team member?{" "}
+            ¿Eres del equipo?{" "}
             <span className="font-medium text-inkstone">
-              Sign in with email
+              Inicia sesión con tu correo
             </span>
           </button>
         )}
@@ -175,8 +175,8 @@ export default function LoginPage() {
             onClick={() => switchMode("nickname")}
             className={TEXT_LINK_CLASS}
           >
-            Judge?{" "}
-            <span className="font-medium text-inkstone">Use a nickname</span>
+            ¿Eres jurado?{" "}
+            <span className="font-medium text-inkstone">Usa un apodo</span>
           </button>
         )}
       </header>
@@ -189,12 +189,12 @@ export default function LoginPage() {
             onSubmit={handleNickname}
             className="flex w-full flex-col items-center gap-6"
           >
-            <p className="eyebrow w-full">For the hackathon judges</p>
+            <p className="eyebrow w-full">Para el jurado de la hackatón</p>
             <label
               htmlFor={NICKNAME_INPUT_ID}
               className="flex w-full items-center border-inkstone border-b-2 focus-within:border-violet"
             >
-              <span className="sr-only">Your nickname</span>
+              <span className="sr-only">Tu apodo</span>
               <span
                 aria-hidden="true"
                 className="mr-1 font-display font-semibold text-[clamp(44px,10vw,72px)] text-ash leading-none tracking-[-0.03em]"
@@ -209,23 +209,23 @@ export default function LoginPage() {
                 required
                 pattern={NICKNAME_PATTERN}
                 maxLength={NICKNAME_MAX_LENGTH}
-                title="3 to 20 letters, digits or underscores"
+                title="De 3 a 20 letras, números o guiones bajos"
                 aria-describedby="nickname-rules"
                 value={nickname}
                 onChange={(event) =>
                   setNickname(event.target.value.replace(/^@/, ""))
                 }
-                placeholder="your_name"
+                placeholder="tu_nombre"
                 className="h-20 w-full min-w-0 bg-transparent font-display font-semibold text-[clamp(44px,10vw,72px)] text-inkstone leading-none tracking-[-0.03em] caret-violet outline-none placeholder:text-ash md:h-28"
               />
             </label>
             <div className="flex w-full justify-between gap-4 text-slate text-sm">
               <span id="nickname-rules" className="flex items-center gap-1.5">
                 {isNicknameValid && <CheckIcon />}
-                {nickname.length} of {NICKNAME_MAX_LENGTH} characters, letters,
-                digits and underscores
+                {nickname.length} de {NICKNAME_MAX_LENGTH} caracteres: letras,
+                números y guiones bajos
               </span>
-              <span className="hidden shrink-0 sm:inline">Press Enter</span>
+              <span className="hidden shrink-0 sm:inline">Presiona Enter</span>
             </div>
             {error && (
               <p role="alert" className={`${ERROR_CLASS} w-full`}>
@@ -242,11 +242,11 @@ export default function LoginPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="truncate font-display font-semibold text-inkstone">
-                    @{nickname || "your_name"}
+                    @{nickname || "tu_nombre"}
                   </p>
                   <p className="text-pretty text-slate text-sm">
-                    Your own account with a simulated Belo bank. No password, no
-                    email.
+                    Tu propia cuenta con un banco Belo simulado. Sin contraseña
+                    ni correo.
                   </p>
                 </div>
               </div>
@@ -255,12 +255,12 @@ export default function LoginPage() {
                 disabled={isSubmitting || !isNicknameValid}
                 className={`${PRIMARY_BUTTON_CLASS} min-h-12 shrink-0 px-7 text-[15px]`}
               >
-                {isSubmitting ? "Opening your bank..." : "Enter"}
+                {isSubmitting ? "Abriendo tu banco..." : "Entrar"}
               </button>
             </div>
             <p className="w-full text-pretty text-smoke text-xs leading-[1.5]">
-              This shortcut only exists to make judging quick. Anyone who types
-              the same nickname opens the same account, and no real money moves.
+              Este atajo existe solo para agilizar la evaluación. Quien escriba
+              el mismo apodo abre la misma cuenta, y no se mueve dinero real.
             </p>
           </form>
         )}
@@ -271,13 +271,13 @@ export default function LoginPage() {
             className="flex w-full max-w-md flex-col gap-5 rounded-[36px] bg-cloud p-8 sm:p-10"
           >
             <div className="flex flex-col gap-1">
-              <h1 className={PAGE_HEADING_CLASS}>Sign in</h1>
+              <h1 className={PAGE_HEADING_CLASS}>Iniciar sesión</h1>
               <p className="text-slate text-sm">
-                Pay within your budget, or ask first.
+                Paga dentro de tu presupuesto, o pregunta antes.
               </p>
             </div>
             <label className="flex flex-col gap-1.5 text-sm text-inkstone">
-              Email
+              Correo
               <input
                 type="email"
                 autoComplete="email"
@@ -288,7 +288,7 @@ export default function LoginPage() {
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm text-inkstone">
-              Password
+              Contraseña
               <input
                 type="password"
                 autoComplete="current-password"
@@ -308,7 +308,7 @@ export default function LoginPage() {
               disabled={isSubmitting}
               className={PRIMARY_BUTTON_CLASS}
             >
-              {isSubmitting ? "Signing in..." : "Sign in"}
+              {isSubmitting ? "Iniciando sesión..." : "Iniciar sesión"}
             </button>
           </form>
         )}

@@ -77,7 +77,7 @@ def _event(owner_id: UUID, event_type: DomainEventType) -> DomainEvent:
         type=event_type,
         owner_id=owner_id,
         subject_id=uuid4(),
-        summary="Paid 40.00 USD to Netflix.",
+        summary="Pagaste 40,00 USD a Netflix.",
         payload={"counterparty": "Netflix"},
     )
 
@@ -212,8 +212,8 @@ async def test_slack_url_gets_slack_blocks(make_service: Callable[..., WebhooksS
     await service.handle_event(_event(owner_id, DomainEventType.OPERATION_PENDING_APPROVAL))
     await service.dispatch_due()
     body = json.loads(receiver.requests[0].content)
-    assert body["text"] == "Payment waiting for your approval: Paid 40.00 USD to Netflix."
-    assert body["blocks"][0]["text"]["text"] == "Payment waiting for your approval"
+    assert body["text"] == "Pago esperando tu aprobación: Pagaste 40,00 USD a Netflix."
+    assert body["blocks"][0]["text"]["text"] == "Pago esperando tu aprobación"
 
 
 async def test_send_test_delivers_a_test_event(

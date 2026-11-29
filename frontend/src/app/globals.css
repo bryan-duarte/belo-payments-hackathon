@@ -59,6 +59,8 @@ h3 {
 body {
   background: var(--color-porcelain);
   color: var(--color-inkstone);
+  /* Long unbroken user text (URLs, IDs, pasted words) wraps instead of pushing the page sideways. */
+  overflow-wrap: anywhere;
   font-feature-settings:
     "ss01" on,
     "cv11" on;

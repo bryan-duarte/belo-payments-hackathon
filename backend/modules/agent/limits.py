@@ -40,9 +40,9 @@ class AgentLimitHit:
 
 
 LIMIT_UNITS = {
-    AgentLimit.TIME: "seconds",
-    AgentLimit.TOOL_CALLS: "tool calls",
-    AgentLimit.MODEL_CALLS: "model calls",
+    AgentLimit.TIME: "segundos",
+    AgentLimit.TOOL_CALLS: "llamadas a herramientas",
+    AgentLimit.MODEL_CALLS: "llamadas al modelo",
 }
 
 
@@ -61,6 +61,7 @@ def limit_hit_for(
 
 def limit_explanation(hit: AgentLimitHit) -> str:
     return (
-        f"The agent stopped at its safety limit of {hit.threshold:g} {LIMIT_UNITS[hit.limit]} "
-        "before it finished. No money moved unless an operation above says so."
+        f"El agente se detuvo en su límite de seguridad de {hit.threshold:g} "
+        f"{LIMIT_UNITS[hit.limit]} "
+        "antes de terminar. No se movió dinero, salvo que una operación de arriba lo diga."
     )

@@ -16,6 +16,7 @@ from clients.prompts import PromptsClient
 from contracts.events import DomainEvent, DomainEventType
 from contracts.gmail import MailAttachment
 from contracts.statements import (
+    STANDALONE_INGEST_KEY,
     BankProfileView,
     BankRef,
     PasswordHint,
@@ -53,10 +54,10 @@ logger = get_logger(__name__)
 
 SEARCH_MAX_RESULTS = 50
 DUPLICATE_ERROR = "duplicate"
-FLAGGED_ERROR = "content check blocked the statement"
-WRONG_STORED_PASSWORD_ERROR = "stored password did not open the pdf"
+FLAGGED_ERROR = "la revisión de contenido bloqueó el estado de cuenta"
+WRONG_STORED_PASSWORD_ERROR = "la clave guardada no abrió el PDF"
 PDF_MAGIC = b"%PDF"
-NOT_A_PDF_ERROR = "the file is not a pdf"
+NOT_A_PDF_ERROR = "el archivo no es un PDF"
 RETRYABLE_STATUSES = frozenset({StatementStatus.FAILED, StatementStatus.NEEDS_PASSWORD})
 FINISHED_STATUSES = frozenset({StatementStatus.EXTRACTED, StatementStatus.FLAGGED})
 
@@ -101,6 +102,9 @@ class StatementsService:
         )
         stored_banks = {bank.slug: bank for bank in await self.banks(owner_id)}
         return [stored_banks[slug] for slug in resolved_banks]
+
+    def bank_slug(self, bank_name: str) -> str:
+        return banks.resolve(bank_name).slug
 
     async def banks(self, owner_id: UUID) -> list[BankProfileView]:
         return [_bank_view(bank) for bank in await self._repository.list_banks(owner_id)]
@@ -289,7 +293,9 @@ class StatementsService:
 
     async def _start_ingest(self, owner_id: UUID, statement_id: UUID) -> StatementView:
         self._deps.registry.spawn(
-            uuid4(), self._ingest_one(owner_id, statement_id, None), owner_id=owner_id
+            uuid4(),
+            self._ingest_one(owner_id, statement_id, None, is_standalone=True),
+            owner_id=owner_id,
         )
         return await self._view(owner_id, statement_id)
 
@@ -302,11 +308,12 @@ class StatementsService:
         owner_id: UUID,
         statement_id: UUID,
         on_progress: StatementProgressHandler | None,
+        is_standalone: bool = False,
     ) -> None:
         statement = await self._repository.get(owner_id, statement_id)
         if statement is None:
             return
-        final_status = await self._advance_safely(statement)
+        final_status = await self._advance_safely(statement, is_standalone)
         if on_progress is not None:
             await on_progress(
                 StatementProgress(
@@ -314,11 +321,13 @@ class StatementsService:
                 )
             )
 
-    async def _advance_safely(self, statement: StoredStatement) -> StatementStatus:
+    async def _advance_safely(
+        self, statement: StoredStatement, is_standalone: bool
+    ) -> StatementStatus:
         if statement.status in FINISHED_STATUSES:
             return statement.status
         try:
-            return await self._advance(statement)
+            return await self._advance(statement, is_standalone)
         except Exception as error:
             logger.exception(
                 "statement_ingest_failed",
@@ -331,7 +340,7 @@ class StatementsService:
             await self._repository.mark(statement.id, StatementStatus.FAILED, reason)
             return StatementStatus.FAILED
 
-    async def _advance(self, statement: StoredStatement) -> StatementStatus:
+    async def _advance(self, statement: StoredStatement, is_standalone: bool) -> StatementStatus:
         bank_pdf = await self._bank_pdf(statement)
         if bank_pdf is None:
             await self._repository.mark(statement.id, StatementStatus.FAILED, DUPLICATE_ERROR)
@@ -352,7 +361,7 @@ class StatementsService:
             extraction.statement_header(extracted),
             extraction.statement_transactions(statement.owner_id, statement.bank_slug, extracted),
         )
-        await self._publish_ingested(statement, len(extracted.rows), inserted_count)
+        await self._publish_ingested(statement, len(extracted.rows), inserted_count, is_standalone)
         return StatementStatus.EXTRACTED
 
     async def _bank_pdf(self, statement: StoredStatement) -> bytes | None:
@@ -405,13 +414,17 @@ class StatementsService:
                 type=DomainEventType.MESSAGE_FLAGGED,
                 owner_id=statement.owner_id,
                 subject_id=statement.id,
-                summary=f"A {statement.bank_slug} statement was held for review",
+                summary=f"Se retuvo para revisión un estado de cuenta de {statement.bank_slug}",
                 payload={"source": "statement", "codes": codes},
             )
         )
 
     async def _publish_ingested(
-        self, statement: StoredStatement, row_count: int, inserted_count: int
+        self,
+        statement: StoredStatement,
+        row_count: int,
+        inserted_count: int,
+        is_standalone: bool,
     ) -> None:
         logger.info(
             "statement_extracted",
@@ -424,12 +437,16 @@ class StatementsService:
                 type=DomainEventType.STATEMENT_INGESTED,
                 owner_id=statement.owner_id,
                 subject_id=statement.id,
-                summary=f"Read {row_count} transactions from a {statement.bank_slug} statement",
+                summary=(
+                    f"Se leyeron {row_count} movimientos de un estado de cuenta de "
+                    f"{statement.bank_slug}"
+                ),
                 payload={
                     "statement_id": str(statement.id),
                     "bank_slug": statement.bank_slug,
                     "row_count": row_count,
                     "inserted_count": inserted_count,
+                    STANDALONE_INGEST_KEY: is_standalone,
                 },
             )
         )

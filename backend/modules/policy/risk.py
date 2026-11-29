@@ -29,7 +29,7 @@ VELOCITY_WINDOW = timedelta(hours=24)
 VELOCITY_MAX_DEBITS = 3
 OFF_HOURS_START = 0
 OFF_HOURS_END = 6
-LOCAL_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
+LOCAL_TIMEZONE = ZoneInfo("America/Santiago")
 SCORE_QUANTUM = Decimal("0.01")
 RATIO_QUANTUM = Decimal("0.1")
 AVERAGE_QUANTUM = Decimal("0.01")
@@ -67,9 +67,9 @@ def _new_counterparty(ctx: DecisionInput, debits: list[BeloTransaction]) -> Risk
         normalize_counterparty(transaction.counterparty) == counterparty for transaction in debits
     )
     detail = (
-        f"You paid {ctx.request.counterparty} in the last {HISTORY_DAYS} days."
+        f"Le pagaste a {ctx.request.counterparty} en los últimos {HISTORY_DAYS} días."
         if paid_before
-        else f"First payment to {ctx.request.counterparty} in {HISTORY_DAYS} days."
+        else f"Primer pago a {ctx.request.counterparty} en {HISTORY_DAYS} días."
     )
     return _signal(
         RiskSignalName.NEW_COUNTERPARTY, not paid_before, NEW_COUNTERPARTY_WEIGHT, detail
@@ -80,19 +80,19 @@ def _amount_spike(ctx: DecisionInput, debits: list[BeloTransaction]) -> RiskSign
     currency = ctx.request.amount.currency
     amounts = [t.amount.amount for t in debits if t.amount.currency == currency]
     if not amounts:
-        detail = f"No {currency.value} payments in {HISTORY_DAYS} days to compare with."
+        detail = f"No hay pagos en {currency.value} en {HISTORY_DAYS} días para comparar."
         return _signal(RiskSignalName.AMOUNT_SPIKE, False, AMOUNT_SPIKE_WEIGHT, detail)
     average = (sum(amounts, Decimal(0)) / len(amounts)).quantize(AVERAGE_QUANTUM)
     ratio = ctx.request.amount.amount / average if average > 0 else SPIKE_RATIO
-    average_text = f"{format_amount(average)} {currency.value}"
+    average_text = f"{format_amount(average, currency)} {currency.value}"
     shown_ratio = ratio.quantize(RATIO_QUANTUM)
     if ratio >= SPIKE_RATIO:
-        detail = f"{shown_ratio}x your {HISTORY_DAYS}-day average payment of {average_text}."
+        detail = _spike_detail(shown_ratio, average_text)
         return _signal(RiskSignalName.AMOUNT_SPIKE, True, AMOUNT_SPIKE_WEIGHT, detail)
     if ratio >= HALF_SPIKE_RATIO:
-        detail = f"{shown_ratio}x your {HISTORY_DAYS}-day average payment of {average_text}."
+        detail = _spike_detail(shown_ratio, average_text)
         return _signal(RiskSignalName.AMOUNT_SPIKE, True, AMOUNT_SPIKE_HALF_WEIGHT, detail)
-    detail = f"In line with your {HISTORY_DAYS}-day average payment of {average_text}."
+    detail = f"En línea con tu pago promedio de {HISTORY_DAYS} días, de {average_text}."
     return _signal(RiskSignalName.AMOUNT_SPIKE, False, AMOUNT_SPIKE_WEIGHT, detail)
 
 
@@ -104,7 +104,7 @@ def _velocity(ctx: DecisionInput, debits: list[BeloTransaction]) -> RiskSignal:
         if transaction.executed_at >= since and not is_statement_account(transaction.account_id)
     )
     is_fast = recent_count >= VELOCITY_MAX_DEBITS
-    detail = f"{recent_count} payments in the last 24 hours."
+    detail = f"{recent_count} pagos en las últimas 24 horas."
     return _signal(RiskSignalName.VELOCITY, is_fast, VELOCITY_WEIGHT, detail)
 
 
@@ -112,11 +112,16 @@ def _off_hours(ctx: DecisionInput) -> RiskSignal:
     local_time = ctx.requested_at.astimezone(LOCAL_TIMEZONE)
     is_off_hours = OFF_HOURS_START <= local_time.hour < OFF_HOURS_END
     detail = (
-        f"Requested at {local_time:%H:%M}, between midnight and 6 AM."
+        f"Pedido a las {local_time:%H:%M}, entre medianoche y las 6 AM."
         if is_off_hours
-        else f"Requested at {local_time:%H:%M}, during normal hours."
+        else f"Pedido a las {local_time:%H:%M}, en horario normal."
     )
     return _signal(RiskSignalName.OFF_HOURS, is_off_hours, OFF_HOURS_WEIGHT, detail)
+
+
+def _spike_detail(shown_ratio: Decimal, average_text: str) -> str:
+    ratio_text = str(shown_ratio).replace(".", ",")
+    return f"{ratio_text} veces tu pago promedio de {HISTORY_DAYS} días, de {average_text}."
 
 
 def _signal(name: RiskSignalName, fired: bool, weight: Decimal, detail: str) -> RiskSignal:

@@ -25,7 +25,7 @@ import type { AuditRecord, ChainVerification } from "@/lib/types";
 
 const FILTER_CHIP_CLASS =
   "inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm text-slate transition-colors hover:bg-cloud hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet aria-pressed:bg-violet-soft aria-pressed:font-medium aria-pressed:text-inkstone";
-const CSV_FILE_NAME = "history.csv";
+const CSV_FILE_NAME = "historial.csv";
 
 function downloadCsv(records: AuditRecord[]) {
   const blob = new Blob([ledgerCsv(records)], { type: "text/csv" });
@@ -41,14 +41,14 @@ function EmptyLedger() {
   return (
     <div className={`${CARD_CLASS} flex flex-col items-start gap-4`}>
       <div className="flex max-w-[60ch] flex-col gap-1">
-        <h2 className={SECTION_HEADING_CLASS}>Nothing recorded yet</h2>
+        <h2 className={SECTION_HEADING_CLASS}>Aún no hay nada registrado</h2>
         <p className="text-slate text-sm">
-          Every run, payment decision and rules change is copied here. Start a
-          run from the inbox to see the first record.
+          Cada ejecución, decisión de pago y cambio de reglas se copia aquí.
+          Inicia una ejecución desde la bandeja para ver el primer registro.
         </p>
       </div>
       <Link href="/inbox" className={PRIMARY_BUTTON_CLASS}>
-        Go to inbox
+        Ir a la bandeja
       </Link>
     </div>
   );
@@ -72,7 +72,7 @@ export default function HistoryPage() {
         setRecords(auditRecords);
         setVerification(chainVerification);
       })
-      .catch(() => setLoadError("Could not load the agent history."))
+      .catch(() => setLoadError("No pudimos cargar el historial del agente."))
       .finally(() => setIsChecking(false));
   }, []);
 
@@ -95,8 +95,8 @@ export default function HistoryPage() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h1 className={PAGE_HEADING_CLASS}>History</h1>
-          <div className="flex items-center gap-4">
+          <h1 className={PAGE_HEADING_CLASS}>Historial</h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <ChainBadge verification={verification} isChecking={isChecking} />
             <button
               type="button"
@@ -104,14 +104,14 @@ export default function HistoryPage() {
               disabled={isChecking}
               className={`${GHOST_BUTTON_CLASS} shrink-0 whitespace-nowrap`}
             >
-              Verify again
+              Verificar de nuevo
             </button>
           </div>
         </div>
         <p className={`${PAGE_SUBHEADING_CLASS} max-w-[68ch]`}>
-          A ledger of every run, payment decision and rules change, kept in a
-          separate audit database. Records can only be added, and each one
-          carries the fingerprint of the one before it.
+          Un registro de cada ejecución, decisión de pago y cambio de reglas,
+          guardado en una base de datos de auditoría separada. Solo se pueden
+          agregar registros, y cada uno lleva la huella del anterior.
         </p>
       </header>
       {loadError && (
@@ -141,10 +141,10 @@ export default function HistoryPage() {
               </button>
             ))}
             <label className="w-full sm:ml-auto sm:w-56">
-              <span className="sr-only">Search records</span>
+              <span className="sr-only">Buscar registros</span>
               <input
                 type="search"
-                placeholder="Search"
+                placeholder="Buscar"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 className={INPUT_CLASS}
@@ -156,7 +156,7 @@ export default function HistoryPage() {
               disabled={visibleRecords.length === 0}
               className={GHOST_BUTTON_CLASS}
             >
-              Export CSV
+              Exportar CSV
             </button>
           </div>
         )}
@@ -166,13 +166,15 @@ export default function HistoryPage() {
           <EmptyLedger />
         ) : visibleRecords.length === 0 ? (
           <div className={`${CARD_CLASS} flex flex-col items-start gap-4`}>
-            <p className="text-slate text-sm">No records match this view.</p>
+            <p className="text-slate text-sm">
+              Ningún registro coincide con esta vista.
+            </p>
             <button
               type="button"
               onClick={clearFilters}
               className={GHOST_BUTTON_CLASS}
             >
-              Show all records
+              Ver todos los registros
             </button>
           </div>
         ) : (
@@ -181,7 +183,8 @@ export default function HistoryPage() {
             footer={
               <>
                 <span>
-                  Showing {visibleRecords.length} of {records.length} records
+                  Mostrando {visibleRecords.length} de {records.length}{" "}
+                  registros
                 </span>
                 <ChainDetails verification={verification} />
               </>

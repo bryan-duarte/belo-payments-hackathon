@@ -30,10 +30,10 @@ function RemoveButton({
     <button
       type="button"
       onClick={onClick}
-      aria-label={name ? `Remove ${name}` : "Remove this row"}
+      aria-label={name ? `Quitar ${name}` : "Quitar esta fila"}
       className={REMOVE_BUTTON_CLASS}
     >
-      Remove
+      Quitar
     </button>
   );
 }
@@ -61,8 +61,8 @@ export function CounterpartyTable({
 
   return (
     <RulesSection
-      title="Limits per counterparty"
-      description="A payment above its limit waits for your approval. Blocked names are never paid."
+      title="Límites por contraparte"
+      description="Un pago sobre su límite espera tu aprobación. A los nombres bloqueados nunca se les paga."
       action={
         <div className="flex flex-wrap gap-2">
           <button
@@ -71,7 +71,7 @@ export function CounterpartyTable({
             className={GHOST_BUTTON_CLASS}
           >
             <PlusIcon />
-            Add limit
+            Agregar límite
           </button>
           <button
             type="button"
@@ -79,31 +79,31 @@ export function CounterpartyTable({
             className={GHOST_BUTTON_CLASS}
           >
             <PlusIcon />
-            Block a name
+            Bloquear un nombre
           </button>
         </div>
       }
     >
       {isEmpty ? (
         <p className="border-mist border-y py-6 text-slate text-sm">
-          No names yet. Add a limit to have payments above it wait for your
-          approval, or block a name to never pay it.
+          Aún no hay nombres. Agrega un límite para que los pagos que lo superen
+          esperen tu aprobación, o bloquea un nombre para no pagarle nunca.
         </p>
       ) : (
         <table className={TABLE_CLASS}>
           <thead>
             <tr>
               <th scope="col" className={HEAD_CELL_CLASS}>
-                Name
+                Nombre
               </th>
               <th scope="col" className={`${HEAD_CELL_CLASS} w-32`}>
-                List
+                Lista
               </th>
               <th scope="col" className={`${HEAD_CELL_CLASS} w-64 text-right`}>
-                Up to
+                Hasta
               </th>
               <th scope="col" className={`${HEAD_CELL_CLASS} w-24`}>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">Acciones</span>
               </th>
             </tr>
           </thead>
@@ -115,7 +115,7 @@ export function CounterpartyTable({
               >
                 <td className={CELL_CLASS}>
                   <input
-                    aria-label="Counterparty"
+                    aria-label="Contraparte"
                     value={limit.counterparty}
                     onChange={(event) =>
                       onLimitChange(index, { counterparty: event.target.value })
@@ -124,13 +124,13 @@ export function CounterpartyTable({
                   />
                 </td>
                 <td className={CELL_CLASS}>
-                  <span className={LIMIT_PILL_CLASS}>Allowed</span>
+                  <span className={LIMIT_PILL_CLASS}>Permitido</span>
                 </td>
                 <td className={CELL_CLASS}>
                   <div className="flex justify-end gap-2">
                     <input
                       inputMode="decimal"
-                      aria-label={`Up to, ${limit.counterparty || "this counterparty"}`}
+                      aria-label={`Hasta, ${limit.counterparty || "esta contraparte"}`}
                       value={limit.max_amount}
                       onChange={(event) =>
                         onLimitChange(index, { max_amount: event.target.value })
@@ -138,7 +138,7 @@ export function CounterpartyTable({
                       className={AMOUNT_INPUT_CLASS}
                     />
                     <select
-                      aria-label="Currency"
+                      aria-label="Moneda"
                       value={limit.currency}
                       onChange={(event) =>
                         onLimitChange(index, {
@@ -170,7 +170,7 @@ export function CounterpartyTable({
               >
                 <td className={CELL_CLASS}>
                   <input
-                    aria-label="Blocked counterparty"
+                    aria-label="Contraparte bloqueada"
                     value={name}
                     onChange={(event) =>
                       onBlockedChange(index, event.target.value)
@@ -179,9 +179,9 @@ export function CounterpartyTable({
                   />
                 </td>
                 <td className={CELL_CLASS}>
-                  <span className={BLOCKED_PILL_CLASS}>Blocked</span>
+                  <span className={BLOCKED_PILL_CLASS}>Bloqueado</span>
                 </td>
-                <td className={`${CELL_CLASS} text-right text-slate`}>Never</td>
+                <td className={`${CELL_CLASS} text-right text-slate`}>Nunca</td>
                 <td className={`${CELL_CLASS} text-right`}>
                   <RemoveButton
                     name={name}

@@ -28,15 +28,15 @@ const LOG_REFRESH_MS = 1500;
 const LOG_REFRESH_ROUNDS = 4;
 const SKELETON_ROWS = [0, 1];
 const DELIVERY_TAGS: Record<DeliveryStatus, { label: string; tone: string }> = {
-  succeeded: { label: "Delivered", tone: DONE_TONE },
-  pending: { label: "Retrying", tone: PENDING_TONE },
-  failed: { label: "Failed", tone: STOPPED_TONE },
+  succeeded: { label: "Entregado", tone: DONE_TONE },
+  pending: { label: "Reintentando", tone: PENDING_TONE },
+  failed: { label: "Falló", tone: STOPPED_TONE },
 };
 
 function deliveryTag(delivery: WebhookDelivery) {
   const isQueued = delivery.status === "pending" && delivery.attempts === 0;
   return isQueued
-    ? { label: "Queued", tone: PENDING_TONE }
+    ? { label: "En cola", tone: PENDING_TONE }
     : DELIVERY_TAGS[delivery.status];
 }
 
@@ -44,7 +44,8 @@ function DeliveryLog({ deliveries }: { deliveries: WebhookDelivery[] }) {
   if (deliveries.length === 0) {
     return (
       <p className="text-slate text-sm">
-        Nothing sent yet. Send a test to see the first delivery here.
+        Aún no se ha enviado nada. Envía una prueba para ver aquí el primer
+        envío.
       </p>
     );
   }
@@ -64,9 +65,9 @@ function DeliveryLog({ deliveries }: { deliveries: WebhookDelivery[] }) {
               </span>
               <span className="text-smoke text-xs">
                 {delivery.attempts}{" "}
-                {delivery.attempts === 1 ? "attempt" : "attempts"}
+                {delivery.attempts === 1 ? "intento" : "intentos"}
                 {delivery.response_status !== null &&
-                  `, last response ${delivery.response_status}`}
+                  `, última respuesta ${delivery.response_status}`}
               </span>
             </div>
             <p className="text-inkstone">{delivery.summary}</p>
@@ -77,7 +78,7 @@ function DeliveryLog({ deliveries }: { deliveries: WebhookDelivery[] }) {
             )}
             {delivery.status === "pending" && delivery.next_attempt_at && (
               <p className="text-slate text-xs">
-                Next try {formatTimestamp(delivery.next_attempt_at)}
+                Próximo intento {formatTimestamp(delivery.next_attempt_at)}
               </p>
             )}
           </li>
@@ -120,7 +121,7 @@ export function WebhookCard({
     try {
       await work();
     } catch (actionError) {
-      setError(errorMessage(actionError, "That did not work. Try again."));
+      setError(errorMessage(actionError, "No funcionó. Inténtalo de nuevo."));
     } finally {
       setBusyAction(null);
     }
@@ -175,7 +176,7 @@ export function WebhookCard({
           <span
             className={`${TAG_CLASS} ${webhook.active ? DONE_TONE : STOPPED_TONE}`}
           >
-            {webhook.active ? "Active" : "Paused"}
+            {webhook.active ? "Activo" : "En pausa"}
           </span>
           <span className={`${TAG_CLASS} ${NEUTRAL_TONE} bg-porcelain`}>
             {webhook.format === "slack" ? "Slack" : "JSON"}
@@ -190,7 +191,7 @@ export function WebhookCard({
             .join(", ")}
         </p>
         <p className="text-smoke text-xs">
-          Secret <code className="font-mono">{webhook.secret_hint}</code>
+          Secreto <code className="font-mono">{webhook.secret_hint}</code>
         </p>
       </div>
       {error && (
@@ -205,7 +206,7 @@ export function WebhookCard({
           onClick={sendTest}
           className={ON_CARD_BUTTON_CLASS}
         >
-          {busyAction === "test" ? "Sending..." : "Send test"}
+          {busyAction === "test" ? "Enviando..." : "Enviar prueba"}
         </button>
         <button
           type="button"
@@ -214,7 +215,7 @@ export function WebhookCard({
           aria-expanded={isLogOpen}
           className={ON_CARD_BUTTON_CLASS}
         >
-          {isLogOpen ? "Hide deliveries" : "Deliveries"}
+          {isLogOpen ? "Ocultar envíos" : "Envíos"}
         </button>
         <button
           type="button"
@@ -222,7 +223,7 @@ export function WebhookCard({
           onClick={toggleActive}
           className={ON_CARD_BUTTON_CLASS}
         >
-          {webhook.active ? "Pause" : "Resume"}
+          {webhook.active ? "Pausar" : "Reanudar"}
         </button>
         <button
           type="button"
@@ -230,7 +231,7 @@ export function WebhookCard({
           onClick={rotateSecret}
           className={ON_CARD_BUTTON_CLASS}
         >
-          Rotate secret
+          Rotar secreto
         </button>
         {isConfirmingDelete ? (
           <>
@@ -240,7 +241,7 @@ export function WebhookCard({
               onClick={remove}
               className={PRIMARY_BUTTON_CLASS}
             >
-              Confirm delete
+              Confirmar borrado
             </button>
             <button
               type="button"
@@ -248,7 +249,7 @@ export function WebhookCard({
               onClick={() => setIsConfirmingDelete(false)}
               className={ON_CARD_BUTTON_CLASS}
             >
-              Keep it
+              Conservarlo
             </button>
           </>
         ) : (
@@ -258,7 +259,7 @@ export function WebhookCard({
             onClick={() => setIsConfirmingDelete(true)}
             className={ON_CARD_BUTTON_CLASS}
           >
-            Delete
+            Borrar
           </button>
         )}
       </div>
@@ -266,14 +267,14 @@ export function WebhookCard({
         <section className="flex flex-col gap-2 border-mist border-t pt-4">
           <div className="flex items-center justify-between">
             <h4 className="font-medium text-inkstone text-sm">
-              Recent deliveries
+              Envíos recientes
             </h4>
             <button
               type="button"
               onClick={() => loadDeliveries().catch(() => undefined)}
               className="min-h-10 px-2 text-slate text-sm hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet"
             >
-              Refresh
+              Actualizar
             </button>
           </div>
           {deliveries === null ? (

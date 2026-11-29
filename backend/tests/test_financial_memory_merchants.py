@@ -33,6 +33,22 @@ def test_display_name_drops_the_store_code_and_the_comuna() -> None:
     assert display_name("MCDONALD'S PROVIDENCIA 0012") == "Mcdonald's"
 
 
+@pytest.mark.parametrize(
+    ("descriptor", "display"),
+    [
+        ("FALABELLA.COM CUOTA 2/6", "Falabella.com"),
+        ("PARIS 03/12", "Paris"),
+        ("LIDER EXPRESS", "Lider Express"),
+    ],
+)
+def test_display_name_drops_the_installment(descriptor: str, display: str) -> None:
+    assert display_name(descriptor) == display
+
+
+def test_installments_of_one_purchase_share_the_merchant_key() -> None:
+    assert merchant_key("FALABELLA.COM CUOTA 2/6") == merchant_key("FALABELLA.COM")
+
+
 def test_refund_cancels_both_legs() -> None:
     rows = [
         row("FALABELLA", 49990, date(2026, 10, 1)),

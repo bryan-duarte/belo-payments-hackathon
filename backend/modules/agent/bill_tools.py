@@ -10,6 +10,8 @@ from langchain_core.tools import BaseTool, StructuredTool
 from contracts.accounts import is_statement_account
 from contracts.belo import TransactionDirection
 from contracts.calendar import BeloOrder, CalendarItem, CalendarItemStatus
+from contracts.money import Money
+from core.money_format import format_money
 from modules.agent.dependencies import AgentRunDependencies
 from modules.agent.events import RunEventRecorder
 from modules.agent.state import RunState
@@ -18,14 +20,18 @@ GET_BILL_TOOL = "get_bill"
 CHECK_BILL_TOOL = "check_bill"
 PREPARE_ORDER_TOOL = "prepare_belo_order"
 TOOL_DESCRIPTIONS = {
-    GET_BILL_TOOL: "Step 1. Read the bill of this run: payee, amount, due date. Takes no input.",
+    GET_BILL_TOOL: (
+        "Paso 1. Lee la cuenta de esta ejecución: destinatario, monto y fecha de "
+        "vencimiento. No recibe parámetros."
+    ),
     CHECK_BILL_TOOL: (
-        "Step 2. Check the bill for a duplicate, an unusual amount and the Belo balance. "
-        "Takes no input."
+        "Paso 2. Revisa si la cuenta está duplicada, si el monto es inusual y si alcanza el "
+        "saldo en Belo. No recibe parámetros."
     ),
     PREPARE_ORDER_TOOL: (
-        "Step 3. Prepare the Belo payment order from the bill. Code copies the payee, the "
-        "amount and the date. You give only `notes`: warnings for the user, or an empty string."
+        "Paso 3. Prepara la orden de pago Belo a partir de la cuenta. El código copia el "
+        "destinatario, el monto y la fecha. Tú solo entregas `notes`: advertencias para el "
+        "usuario en español de Chile, o un string vacío."
     ),
 }
 DUPLICATE_WINDOW_DAYS = 45
@@ -80,7 +86,9 @@ class BillOrderTools:
         async with self._step_lock:
             item = await self._item()
             if item.payee is None or item.amount is None:
-                self._checks = [_check("bill", FAIL, "The bill has no payee or no amount.")]
+                self._checks = [
+                    _check("bill", FAIL, "La cuenta no tiene destinatario o no tiene monto.")
+                ]
             else:
                 self._checks = [
                     await self._duplicate_check(item),
@@ -96,9 +104,9 @@ class BillOrderTools:
             if self._order is not None:
                 return _final({"error": "order_already_prepared"})
             if self._checks is None:
-                return _json({"error": "check the bill first", "next_tool": CHECK_BILL_TOOL})
+                return _json({"error": "primero revisa la cuenta", "next_tool": CHECK_BILL_TOOL})
             if _has_fail(self._checks):
-                return _final({"error": "a check failed", "checks": self._checks})
+                return _final({"error": "una revisión falló", "checks": self._checks})
             item = await self._item()
             order = self._order_for(item, notes)
             await self._deps.calendar.store_order(self._state.owner_id, item.id, order)
@@ -138,7 +146,9 @@ class BillOrderTools:
                 and _same_amount(other.amount.amount, item.amount.amount)
                 and (other.due_date or other.updated_at.date()) >= since
             ):
-                reason = f"{other.title} has the same payee and amount ({other.status.value})."
+                reason = (
+                    f"{other.title} tiene el mismo destinatario y monto ({other.status.value})."
+                )
                 return _check("duplicate", FAIL, reason)
         for row in await self._deps.statements.transactions_since(self._state.owner_id, since):
             if (
@@ -147,10 +157,11 @@ class BillOrderTools:
                 and row.amount.currency == item.amount.currency
                 and _same_amount(row.amount.amount, item.amount.amount)
             ):
-                reason = f"A statement debit on {row.posted_at.isoformat()} has the same amount."
+                posted_on = f"{row.posted_at:%d-%m-%Y}"
+                reason = f"Un cargo del estado de cuenta del {posted_on} tiene el mismo monto."
                 return _check("duplicate", FAIL, reason)
         return _check(
-            "duplicate", PASS, f"No same payment in the last {DUPLICATE_WINDOW_DAYS} days."
+            "duplicate", PASS, f"No hay un pago igual en los últimos {DUPLICATE_WINDOW_DAYS} días."
         )
 
     async def _usual_amount_check(self, item: CalendarItem) -> dict[str, str]:
@@ -163,12 +174,16 @@ class BillOrderTools:
             and fact.structured.get("currency") == item.amount.currency.value
         ]
         if not medians:
-            return _check("usual_amount", PASS, "No payment history for this payee.")
+            return _check("usual_amount", PASS, "No hay pagos anteriores a este destinatario.")
         usual = Decimal(str(median(medians)))
         if item.amount.amount > usual * UNUSUAL_AMOUNT_FACTOR:
-            reason = f"The amount is more than 1.5 times the usual {usual:f}."
+            reason = f"El monto es más de 1,5 veces lo habitual ({_amount_text(usual, item)})."
             return _check("usual_amount", WARN, reason)
-        return _check("usual_amount", PASS, f"The amount is close to the usual {usual:f}.")
+        return _check(
+            "usual_amount",
+            PASS,
+            f"El monto es parecido a lo habitual ({_amount_text(usual, item)}).",
+        )
 
     async def _balance_check(self, item: CalendarItem) -> dict[str, str]:
         assert item.amount is not None
@@ -179,12 +194,14 @@ class BillOrderTools:
             if balance.currency == currency and not is_statement_account(balance.account_id)
         ]
         if not available:
-            return _check("balance", WARN, f"You have no Belo account in {currency.value}.")
+            return _check("balance", WARN, f"No tienes una cuenta Belo en {currency.value}.")
         best = max(available)
         if best < item.amount.amount:
-            reason = f"Your {currency.value} balance is {best:f}, less than the bill."
+            reason = (
+                f"Tu saldo en {currency.value} es {_amount_text(best, item)}, menos que la cuenta."
+            )
             return _check("balance", WARN, reason)
-        return _check("balance", PASS, f"Your {currency.value} balance covers the bill.")
+        return _check("balance", PASS, f"Tu saldo en {currency.value} alcanza para la cuenta.")
 
 
 def _same_payee(candidate: str | None, payee: str) -> bool:
@@ -208,6 +225,11 @@ def _has_fail(checks: list[dict[str, str]]) -> bool:
 
 def _check(check_id: str, result: str, reason: str) -> dict[str, str]:
     return {"id": check_id, "result": result, "reason": reason}
+
+
+def _amount_text(amount: Decimal, item: CalendarItem) -> str:
+    assert item.amount is not None
+    return format_money(Money(amount=amount, currency=item.amount.currency))
 
 
 def _money_json(item: CalendarItem) -> dict[str, object] | None:

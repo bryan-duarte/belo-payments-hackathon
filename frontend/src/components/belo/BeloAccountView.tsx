@@ -25,43 +25,45 @@ const PILL_CLASS =
   "inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium";
 
 const CONNECT_FAILURES: Record<string, string> = {
-  access_denied: "You cancelled the connection on Belo. Nothing was shared.",
+  access_denied: "Cancelaste la conexión en Belo. No se compartió nada.",
   expired_state:
-    "That connection attempt expired or was already used. Start again.",
+    "Ese intento de conexión expiró o ya se usó. Empieza de nuevo.",
   issuer_mismatch:
-    "The answer did not come from Belo, so it was ignored. Start again.",
-  exchange_failed: "Belo did not finish the connection. Try again in a minute.",
-  oauth_error: "Belo could not complete the login. Try again.",
+    "La respuesta no vino de Belo, así que se ignoró. Empieza de nuevo.",
+  exchange_failed:
+    "Belo no terminó la conexión. Inténtalo de nuevo en un minuto.",
+  oauth_error:
+    "Belo no pudo completar el inicio de sesión. Inténtalo de nuevo.",
 };
-const UNKNOWN_FAILURE = "The connection did not finish. Try again.";
+const UNKNOWN_FAILURE = "La conexión no terminó. Inténtalo de nuevo.";
 
 const TROUBLESHOOTING = [
   {
-    seen: "We could not find your Belo account",
-    fix: "You signed in with a Google account whose email is not your Belo email. Sign in with the email code instead.",
+    seen: "No pudimos encontrar tu cuenta Belo",
+    fix: "Iniciaste sesión con una cuenta de Google cuyo correo no es el de tu cuenta Belo. Mejor inicia sesión con el código por correo.",
   },
   {
-    seen: "We could not sign you in with that account",
-    fix: "Your email is not enabled for the hackathon. Ask the Belo team.",
+    seen: "No pudimos iniciar tu sesión con esa cuenta",
+    fix: "Tu correo no está habilitado para la hackatón. Pregúntale al equipo de Belo.",
   },
   {
-    seen: "The email code does not arrive",
-    fix: "Check spam and wait a minute before asking for another code.",
+    seen: "No me llega el código por correo",
+    fix: "Revisa la carpeta de spam y espera un minuto antes de pedir otro código.",
   },
   {
-    seen: "Too many attempts (429)",
-    fix: "Many people share the same network. Wait a minute and retry.",
+    seen: "Demasiados intentos (429)",
+    fix: "Mucha gente comparte la misma red. Espera un minuto y vuelve a intentarlo.",
   },
   {
-    seen: "A tool says you have no permission",
-    fix: "You did not tick that permission. Disconnect, then connect again and tick Operate.",
+    seen: "Una herramienta dice que no tienes permiso",
+    fix: "No marcaste ese permiso. Desconecta, vuelve a conectar y marca Operar.",
   },
 ];
 
 const STATUS_LABELS: Record<BeloConnection["status"], string> = {
-  connected: "Connected",
-  needs_reconnect: "Needs reconnect",
-  disconnected: "Not connected",
+  connected: "Conectado",
+  needs_reconnect: "Requiere reconexión",
+  disconnected: "No conectado",
 };
 
 // Status tones follow the DESIGN.md console status table.
@@ -89,40 +91,40 @@ const STEPS: {
 }[] = [
   {
     icon: "person",
-    title: "Sign in on Belo",
-    text: "With Google or with a code sent to your Belo email.",
+    title: "Inicia sesión en Belo",
+    text: "Con Google o con un código enviado al correo de tu cuenta Belo.",
   },
   {
     icon: "check",
-    title: "Choose what the agent may do",
-    text: "Read is ticked. Tick Operate so the agent can prepare transfers, conversions and pix withdrawals.",
+    title: "Elige qué puede hacer el agente",
+    text: "Lectura siempre está activa. Marca Operar antes de conectar para que el agente pueda preparar transferencias, conversiones y retiros pix.",
   },
   {
     icon: "arrow",
-    title: "Allow, and Belo sends you back here",
-    text: "You land on this page, connected.",
+    title: "Autoriza y Belo te trae de vuelta",
+    text: "Llegas a esta página, ya conectado.",
   },
 ];
 
 const PERMISSION_CARDS = [
   {
     scope: "read" as const,
-    title: "With Read",
-    items: ["See USD, ARS and USDT balances", "See your movements"],
+    title: "Con Lectura",
+    items: ["Ver saldos en CLP, USD y USDT", "Ver tus movimientos"],
   },
   {
     scope: "operate" as const,
-    title: "With Operate",
+    title: "Con Operar",
     items: [
-      "Prepare transfers and conversions",
-      "Prepare pix withdrawals, you approve in Belo",
+      "Preparar transferencias y conversiones",
+      "Preparar retiros pix, que tú apruebas en Belo",
     ],
   },
 ];
 
 function outcomeMessage(outcome: string | null, reason: string | null) {
   if (outcome === CONNECTED_OUTCOME) {
-    return { text: "Your Belo account is connected.", isError: false };
+    return { text: "Tu cuenta Belo está conectada.", isError: false };
   }
   if (outcome === ERROR_OUTCOME) {
     const text = (reason && CONNECT_FAILURES[reason]) ?? UNKNOWN_FAILURE;
@@ -132,16 +134,18 @@ function outcomeMessage(outcome: string | null, reason: string | null) {
 }
 
 function permissionsLabel(connection: BeloConnection): string {
-  if (connection.can_operate === true) return "Read and operate";
-  if (connection.can_operate === false) return "Read only";
+  if (connection.can_operate === true) return "Lectura y operación";
+  if (connection.can_operate === false) return "Solo lectura";
   return connection.scopes.length > 0
     ? connection.scopes.join(", ")
-    : "As granted on Belo";
+    : "Según lo autorizado en Belo";
 }
 
 function formatDate(isoDate: string): string {
-  return new Date(isoDate).toLocaleString();
+  return new Date(isoDate).toLocaleString("es-CL");
 }
+
+const GRANTED = "Autorizado";
 
 // Read comes with every connection; Operate is known only when Belo reports it.
 function grantLabel(
@@ -149,9 +153,9 @@ function grantLabel(
   scope: "read" | "operate",
 ): string | null {
   if (connection.status === "disconnected") return null;
-  if (scope === "read") return "Granted";
+  if (scope === "read") return GRANTED;
   if (connection.can_operate === null) return null;
-  return connection.can_operate ? "Granted" : "Not granted";
+  return connection.can_operate ? GRANTED : "No autorizado";
 }
 
 function Icon({ children }: { children: ReactNode }) {
@@ -169,7 +173,7 @@ function Icon({ children }: { children: ReactNode }) {
 function ConnectSteps() {
   return (
     <section className="flex flex-col gap-5">
-      <h2 className={SECTION_HEADING_CLASS}>How connecting works</h2>
+      <h2 className={SECTION_HEADING_CLASS}>Cómo funciona la conexión</h2>
       <ol className="grid gap-6 md:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.title} className="flex gap-3 md:flex-col">
@@ -193,14 +197,14 @@ function ConnectionDetails({ connection }: { connection: BeloConnection }) {
   return (
     <dl className="grid max-w-[480px] gap-4 text-sm sm:grid-cols-2">
       <div className="flex flex-col gap-0.5">
-        <dt className="text-slate">Permissions</dt>
+        <dt className="text-slate">Permisos</dt>
         <dd className="font-medium text-inkstone">
           {permissionsLabel(connection)}
         </dd>
       </div>
       {connection.connected_at && (
         <div className="flex flex-col gap-0.5">
-          <dt className="text-slate">Connected</dt>
+          <dt className="text-slate">Conectado</dt>
           <dd className="font-medium text-inkstone tabular-nums">
             {formatDate(connection.connected_at)}
           </dd>
@@ -226,6 +230,7 @@ export function BeloAccountView() {
   const [connection, setConnection] = useState<BeloConnection | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [wantsOperate, setWantsOperate] = useState(false);
   const [outcome] = useState(() =>
     outcomeMessage(searchParams.get("status"), searchParams.get("reason")),
   );
@@ -234,7 +239,7 @@ export function BeloAccountView() {
     api
       .beloConnection()
       .then(setConnection)
-      .catch(() => setError("Could not load your Belo connection."));
+      .catch(() => setError("No pudimos cargar tu conexión con Belo."));
   }, []);
 
   useEffect(() => {
@@ -248,13 +253,13 @@ export function BeloAccountView() {
     setIsBusy(true);
     setError(null);
     try {
-      const { authorize_url } = await api.startBeloConnect();
+      const { authorize_url } = await api.startBeloConnect(wantsOperate);
       window.location.assign(authorize_url);
     } catch (connectError) {
       setError(
         connectError instanceof ApiError
           ? connectError.message
-          : "Could not reach Belo.",
+          : "No pudimos comunicarnos con Belo.",
       );
       setIsBusy(false);
     }
@@ -267,7 +272,7 @@ export function BeloAccountView() {
       await api.disconnectBelo();
       load();
     } catch {
-      setError("Could not disconnect. Try again.");
+      setError("No pudimos desconectar. Inténtalo de nuevo.");
     } finally {
       setIsBusy(false);
     }
@@ -279,7 +284,7 @@ export function BeloAccountView() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={PAGE_HEADING_CLASS}>Belo account</h1>
+        <h1 className={PAGE_HEADING_CLASS}>Cuenta Belo</h1>
         {status && (
           <span className={`${PILL_CLASS} ${STATUS_TAG_CLASS[status]}`}>
             {STATUS_LABELS[status]}
@@ -311,35 +316,36 @@ export function BeloAccountView() {
               {connection.status === "disconnected" && (
                 <>
                   <h2 className={HERO_TITLE_CLASS}>
-                    Connect Belo so the agent can see your balances and prepare
-                    payments
+                    Conecta Belo para que el agente vea tus saldos y prepare
+                    pagos
                   </h2>
                   <p className={HERO_TEXT_CLASS}>
-                    Every money movement still needs your approval in Belo, with
-                    a code sent to your email.
+                    Cada movimiento de dinero sigue necesitando tu aprobación en
+                    Belo, con un código enviado a tu correo.
                   </p>
                 </>
               )}
               {connection.status === "needs_reconnect" && (
                 <>
                   <h2 className={HERO_TITLE_CLASS}>
-                    Reconnect Belo to keep using your account
+                    Reconecta Belo para seguir usando tu cuenta
                   </h2>
                   <p className={HERO_TEXT_CLASS}>
-                    Belo stopped accepting this connection. Connect again to
-                    keep using your account.
+                    Belo dejó de aceptar esta conexión. Vuelve a conectar para
+                    seguir usando tu cuenta.
                   </p>
                 </>
               )}
               {connection.status === "connected" && (
                 <>
                   <h2 className={HERO_TITLE_CLASS}>
-                    Your Belo account is connected
+                    Tu cuenta Belo está conectada
                   </h2>
                   <p className={HERO_TEXT_CLASS}>
-                    The agent can check balances and movements
-                    {connection.can_operate ? " and prepare transfers" : ""}.
-                    Every money movement still needs your approval in Belo.
+                    El agente puede revisar saldos y movimientos
+                    {connection.can_operate ? " y preparar transferencias" : ""}
+                    . Cada movimiento de dinero sigue necesitando tu aprobación
+                    en Belo.
                   </p>
                 </>
               )}
@@ -351,6 +357,19 @@ export function BeloAccountView() {
                   {error}
                 </p>
               )}
+              {connection.status !== "connected" && (
+                <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2.5 text-inkstone text-sm">
+                  <input
+                    type="checkbox"
+                    checked={wantsOperate}
+                    disabled={isBusy}
+                    onChange={(event) => setWantsOperate(event.target.checked)}
+                    className="size-4 shrink-0 cursor-pointer accent-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                  />
+                  Permitir también Operar (preparar transferencias y
+                  conversiones)
+                </label>
+              )}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {connection.status !== "connected" && (
                   <button
@@ -360,8 +379,8 @@ export function BeloAccountView() {
                     className={PRIMARY_BUTTON_CLASS}
                   >
                     {connection.status === "needs_reconnect"
-                      ? "Reconnect Belo"
-                      : "Connect Belo"}
+                      ? "Reconectar Belo"
+                      : "Conectar Belo"}
                   </button>
                 )}
                 {connection.status !== "disconnected" && (
@@ -371,14 +390,15 @@ export function BeloAccountView() {
                     disabled={isBusy}
                     className={GHOST_BUTTON_CLASS}
                   >
-                    Disconnect
+                    Desconectar
                   </button>
                 )}
               </div>
               {connection.status === "connected" && (
                 <p className="max-w-[480px] text-[13px] text-slate leading-[1.5]">
-                  After you disconnect, Belo keeps any access it already gave
-                  for up to 15 minutes. Ask the Belo team to cut it off at once.
+                  Después de desconectar, Belo mantiene el acceso que ya entregó
+                  por hasta 15 minutos. Pídele al equipo de Belo que lo corte de
+                  inmediato.
                 </p>
               )}
             </div>
@@ -398,7 +418,7 @@ export function BeloAccountView() {
           <ConnectSteps />
         )}
         <section className="flex flex-col gap-5">
-          <h2 className={SECTION_HEADING_CLASS}>What the agent can do</h2>
+          <h2 className={SECTION_HEADING_CLASS}>Qué puede hacer el agente</h2>
           <div className="grid gap-6 md:grid-cols-2">
             {PERMISSION_CARDS.map((card) => {
               const grant = connection
@@ -415,7 +435,7 @@ export function BeloAccountView() {
                     </h3>
                     {grant && (
                       <span
-                        className={`${PILL_CLASS} ${grant === "Granted" ? "bg-inkstone text-white" : "bg-porcelain text-inkstone"}`}
+                        className={`${PILL_CLASS} ${grant === GRANTED ? "bg-inkstone text-white" : "bg-porcelain text-inkstone"}`}
                       >
                         {grant}
                       </span>
@@ -437,7 +457,7 @@ export function BeloAccountView() {
           </div>
         </section>
         <section className="flex flex-col gap-2">
-          <h2 className={SECTION_HEADING_CLASS}>If something goes wrong</h2>
+          <h2 className={SECTION_HEADING_CLASS}>Si algo sale mal</h2>
           <div className="flex flex-col divide-y divide-mist">
             {TROUBLESHOOTING.map((item, index) => (
               <details key={item.seen} open={index === 0} className="group">

@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { PendingOperation } from "@/components/approvals/PendingOperation";
 import { AgentWorking } from "@/components/brand/AgentWorking";
+import { AgentText } from "@/components/console/AgentText";
 import {
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
@@ -30,9 +31,9 @@ function controlErrorMessage(error: unknown): string {
     return error.violations[0]?.message ?? error.message;
   }
   if (error instanceof ApiError && error.status === 409) {
-    return "The run already finished.";
+    return "La ejecución ya terminó.";
   }
-  return "Could not reach the agent. Try again.";
+  return "No pudimos comunicarnos con el agente. Inténtalo de nuevo.";
 }
 
 function operationFromEvents(events: RunEvent[]): OperationRecord | null {
@@ -66,14 +67,17 @@ function auditStats(events: RunEvent[]) {
 function AuditPanel({ events }: { events: RunEvent[] }) {
   const stats = auditStats(events);
   const cells = [
-    ["Duration", `${stats.seconds.toFixed(1)} s`],
-    ["Tool calls", String(stats.toolCalls)],
-    ["Model calls", String(stats.modelCalls)],
-    ["Tokens in / out", `${stats.inputTokens} / ${stats.outputTokens}`],
+    ["Duración", `${stats.seconds.toFixed(1).replace(".", ",")} s`],
+    ["Llamadas a herramientas", String(stats.toolCalls)],
+    ["Llamadas al modelo", String(stats.modelCalls)],
+    [
+      "Tokens de entrada / salida",
+      `${stats.inputTokens} / ${stats.outputTokens}`,
+    ],
   ];
   return (
     <section className="flex flex-col gap-3 border-mist border-t pt-6">
-      <h3 className="eyebrow text-smoke">Audit</h3>
+      <h3 className="eyebrow text-smoke">Auditoría</h3>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cells.map(([label, value]) => (
           <div key={label} className="flex flex-col">
@@ -86,7 +90,7 @@ function AuditPanel({ events }: { events: RunEvent[] }) {
       </dl>
       <details className="text-xs">
         <summary className="cursor-pointer select-none rounded-sm text-slate hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
-          Every event ({events.length})
+          Todos los eventos ({events.length})
         </summary>
         <ol className="mt-2 flex max-h-72 flex-col gap-1 overflow-auto rounded-xl bg-cloud p-3 font-mono text-graphite">
           {events.map((event) => (
@@ -124,7 +128,7 @@ function RunControls({
     try {
       await api.steerRun(runId, message);
       setSteer("");
-      setNotice("Sent. The agent reads it before its next step.");
+      setNotice("Enviado. El agente lo leerá antes de su próximo paso.");
       onChanged();
     } catch (steerError) {
       setError(controlErrorMessage(steerError));
@@ -138,7 +142,7 @@ function RunControls({
     setError(null);
     try {
       await api.stopRun(runId, steer.trim() || null);
-      setNotice("Stopping. A payment already in progress finishes first.");
+      setNotice("Deteniendo. Si hay un pago en curso, primero termina.");
       onChanged();
     } catch (stopError) {
       setError(controlErrorMessage(stopError));
@@ -152,7 +156,7 @@ function RunControls({
       className="sticky bottom-0 -mx-5 -mb-8 flex flex-col gap-2 border-mist border-t bg-porcelain px-5 py-4 md:-mx-8 md:px-8"
     >
       <label htmlFor={`steer-${runId}`} className="sr-only">
-        Steer the agent
+        Guía al agente
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -161,7 +165,7 @@ function RunControls({
           maxLength={MAX_STEER_LENGTH}
           disabled={busy !== null}
           onChange={(event) => setSteer(event.target.value)}
-          placeholder="Steer the agent, for example: Use the ARS account instead"
+          placeholder="Guía al agente, por ejemplo: Usa mejor la cuenta en CLP"
           className={INPUT_CLASS}
         />
         <div className="flex shrink-0 gap-2">
@@ -170,7 +174,7 @@ function RunControls({
             disabled={busy !== null || steer.trim().length < 2}
             className={PRIMARY_BUTTON_CLASS}
           >
-            {busy === "steer" ? "Sending..." : "Steer"}
+            {busy === "steer" ? "Enviando..." : "Guiar"}
           </button>
           <button
             type="button"
@@ -179,7 +183,7 @@ function RunControls({
             className={GHOST_BUTTON_CLASS}
           >
             <span aria-hidden className="size-2.5 rounded-[2px] bg-current" />
-            {busy === "stop" ? "Stopping..." : "Stop"}
+            {busy === "stop" ? "Deteniendo..." : "Detener"}
           </button>
         </div>
       </div>
@@ -221,7 +225,7 @@ export function RunThread({
         setRun(detail);
         setLoadError(null);
       })
-      .catch(() => setLoadError("Could not load this run."));
+      .catch(() => setLoadError("No pudimos cargar esta ejecución."));
   }, [runId, isDone, refreshKey]);
 
   const isLive = run !== null && LIVE_RUN_STATUSES.has(run.status) && !isDone;
@@ -247,7 +251,7 @@ export function RunThread({
     setDecidedOperation(outcome);
     onChanged();
   }
-  const title = run ? shortTitle(run.instruction) : "";
+  const title = run ? shortTitle(run.title ?? run.instruction) : "";
   const hasFullText = run !== null && title !== run.instruction.trim();
 
   return (
@@ -279,16 +283,17 @@ export function RunThread({
           </p>
         )}
         {run?.summary && !isLive && (
-          <p className="whitespace-pre-line text-slate text-sm leading-relaxed">
-            {run.summary.replace(/\*\*/g, "")}
-          </p>
+          <AgentText
+            text={run.summary}
+            className="text-slate text-sm leading-relaxed"
+          />
         )}
       </header>
       <div aria-live="polite" className="flex flex-col gap-4">
         {entries.length === 0 && !streamError && (
           <p className="flex items-center gap-2.5 text-slate text-sm">
             <AgentWorking className="size-4 text-inkstone" />
-            Waiting for the agent...
+            Esperando al agente...
           </p>
         )}
         {entries.map((entry) => (
