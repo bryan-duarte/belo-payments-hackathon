@@ -84,6 +84,7 @@ LOCATION_SUFFIXES = (
     "chile",
     "cl",
 )
+TRAILING_INSTALLMENT = re.compile(r"\s+(?:cuota\s*)?\d{1,2}\s*/\s*\d{1,2}\s*$")
 TRAILING_STORE = re.compile(r"\s+\d{2,6}\s*$")
 TRAILING_REFERENCE = re.compile(
     r"\s+(?:[#*][a-z0-9]{2,}|(?=[a-z0-9]{6,}$)[a-z0-9]*\d[a-z0-9]*|\d{6,})\s*$"
@@ -113,6 +114,7 @@ def _strip_codes(text: str) -> str:
     previous = None
     while previous != text:
         previous = text
+        text = TRAILING_INSTALLMENT.sub("", text)
         text = TRAILING_REFERENCE.sub("", TRAILING_STORE.sub("", text))
     return text
 
