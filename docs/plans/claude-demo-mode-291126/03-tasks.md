@@ -8,8 +8,8 @@
 - [x] T6 `DemoModeService`: bill by Gmail, bill by WhatsApp, advisor scan; `GET /demo/info`, `POST /demo/scenarios`
 - [x] T7 Frontend: login demo block, `/demo/gmail`, `/demo/belo`, Simulado labels, WhatsApp one-click, Modo demo panel
 - [x] T8 Tests `tests/test_demo_mode.py`
-- [ ] T9 Backend suite on Bryan's Mac, Biome, Next build
-- [ ] T10 End-to-end run of a demo account and screenshots, `EVIDENCE.md`
+- [x] T9 Backend suite on Bryan's Mac (471 passed), Biome, Next build
+- [x] T10 End-to-end run of a demo account and screenshots, `EVIDENCE.md`
 
 ## Implementation notes
 
