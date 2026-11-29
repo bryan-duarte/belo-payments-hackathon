@@ -17,7 +17,7 @@ BRAND = "Kalendium"
 DEFAULT_EMOJI = ":bell:"
 MAX_FIELDS = 10
 MAX_FIELD_CHARS = 1900
-FOOTER_DATE_FORMAT = "{date_short_pretty} a las {time}"
+FOOTER_DATE_FORMAT = "{date_short_pretty} · {time}"
 
 EVENT_EMOJIS: dict[str, str] = {
     DomainEventType.RUN_STARTED: ":robot_face:",
@@ -172,7 +172,7 @@ def _facts(event_type: str, payload: dict[str, object]) -> list[tuple[str, str]]
             facts = [
                 ("Monto", _money(payload.get("amount"), payload.get("currency"))),
                 ("Destinatario", _text(payload.get("counterparty"))),
-                ("Cuenta", _text(payload.get("account_id"))),
+                ("Cuenta", _account(payload.get("currency"))),
             ]
         case DomainEventType.STATEMENT_INGESTED:
             facts = [
@@ -205,6 +205,11 @@ def _facts(event_type: str, payload: dict[str, object]) -> list[tuple[str, str]]
 
 def _text(value: object) -> str:
     return "" if value is None else str(value).strip()
+
+
+def _account(currency: object) -> str:
+    code = _text(currency)
+    return f"Belo en {code}" if code else ""
 
 
 def _bank(slug: object) -> str:
