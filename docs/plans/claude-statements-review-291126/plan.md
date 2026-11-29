@@ -82,3 +82,11 @@ Bryan asked for the transactions view to be source-agnostic, with every row carr
 - `us-implementation` and `us-frontend-design` were not available in the cloud session, so the work followed this plan and DESIGN.md ("Console adaptation").
 - Verified: 382 backend tests pass (6 new in `tests/test_transaction_ledger.py`). There is one Alembic head per DB (product `a7c3e91f5d20`, agent `80ce9c062514`, audit `e0ce46ea5829`). `alembic check` is clean. The downgrade and upgrade round trip works. `next build` passes. Screenshots are in EVIDENCE.md.
 - Pre-existing and not changed here: lint-imports flags `modules.memory.service -> modules.guardrails.errors`, and biome flags the formatting of `InboxList.tsx`.
+
+## End-to-end run on Bryan's Mac (2026-11-29)
+
+The run used 12 BCI statements from Oct 2025 to Oct 2026, uploaded in one go during onboarding with the password asked once. It ran in an isolated worktree with its own databases. Every step passed. The screenshots and numbers are in EVIDENCE.md.
+
+Follow-up fixes from that run:
+- `list_statements` always showed as failed. The run recorder treated any output containing `"error"` as a failure, and every statement carries `"error": null`. A tool now fails only when its JSON result has a top-level non-empty `error`.
+- The run steps now show Spanish labels for the two new tools.

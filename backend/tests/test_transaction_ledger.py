@@ -25,6 +25,7 @@ from contracts.statements import (
 )
 from core.db import Pools
 from modules.accounts.service import AccountsService
+from modules.agent.agent import _reports_error
 from modules.agent.history_tools import HistoryTools
 from modules.statements import StatementNotFoundError, pdf_crypto
 from tests.fake_statement_pipeline import MAX_PDF_BYTES, StatementPipeline, build_pipeline
@@ -236,3 +237,17 @@ async def test_history_tool_returns_rows_with_source_and_totals(
     assert Decimal(found["totals"][0]["amount"]) == Decimal("17980")
     assert statements[0]["card_last4"] == "4321"
     assert invalid["error"] == "invalid_filter"
+
+
+@pytest.mark.parametrize(
+    ("output", "is_error"),
+    [
+        ('{"error": "invalid_filter"}', True),
+        ('[{"id": "1", "error": null}]', False),
+        ('{"transactions": [{"error": "nested"}], "matched_count": 1}', False),
+        ('{"error": null}', False),
+        ('plain text that mentions "error"', False),
+    ],
+)
+def test_only_a_top_level_error_marks_a_tool_as_failed(output: str, is_error: bool) -> None:
+    assert _reports_error(output) is is_error

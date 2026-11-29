@@ -16,6 +16,8 @@ const TOOL_LABELS: Record<string, string> = {
   get_rules: "Leyó tus reglas",
   request_payment: "Le pidió al motor de reglas que pague",
   get_financial_profile: "Leyó tu perfil financiero",
+  search_transaction_history: "Buscó en tu historial de movimientos",
+  list_statements: "Revisó tus cartolas",
   record_findings: "Guardó las ofertas que encontró",
   get_bill: "Leyó la cuenta",
   check_bill: "Revisó la cuenta",
