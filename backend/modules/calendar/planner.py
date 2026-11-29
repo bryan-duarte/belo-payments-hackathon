@@ -156,7 +156,7 @@ def _card_statement(
         next_run_at=run_time(planned, settings.timezone),
         source=PLANNER_SOURCE,
         source_ref=str(statement.id),
-        fingerprint=f"card_statement#{statement.id}",
+        fingerprint=_card_statement_fingerprint(statement, due),
         details={
             "statement_id": str(statement.id),
             "bank_slug": statement.bank_slug,
@@ -164,6 +164,13 @@ def _card_statement(
             "minimum_due": _money_json(statement.minimum_due),
         },
     )
+
+
+def _card_statement_fingerprint(statement: StatementView, due: date) -> str:
+    """The bill, not the upload: a copy of the same statement lands on the same item."""
+    total = statement.total_due
+    total_key = f"{total.amount}{total.currency.value}" if total else ""
+    return f"card_statement#{statement.bank_slug}#{statement.card_last4 or ''}#{due}#{total_key}"
 
 
 def _money_json(money: Money | None) -> dict[str, object] | None:
