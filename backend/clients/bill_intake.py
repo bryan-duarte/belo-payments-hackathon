@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from contracts.bill_intake import InboundNotice
+from contracts.bill_intake import InboundMessage, InboundNotice
 
 if TYPE_CHECKING:
     from modules.bill_intake.service import BillIntakeService
@@ -17,6 +17,9 @@ class BillIntakeClient:
 
     async def receive_whatsapp(self, body: bytes, headers: Mapping[str, str]) -> None:
         await self._service.receive_whatsapp(body, headers)
+
+    async def receive_simulated(self, message: InboundMessage) -> None:
+        await self._service.receive_simulated(message)
 
     async def notices(self, owner_id: UUID) -> list[InboundNotice]:
         return await self._service.notices(owner_id)

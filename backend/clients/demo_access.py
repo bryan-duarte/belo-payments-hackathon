@@ -15,3 +15,6 @@ class DemoAccessClient:
 
     async def enter(self, nickname: str) -> TokenResponse:
         return await self._service.enter(nickname)
+
+    async def enter_demo(self) -> TokenResponse:
+        return await self._service.enter_demo()

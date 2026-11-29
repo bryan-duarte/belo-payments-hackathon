@@ -29,5 +29,11 @@ class AuthClient:
     async def ensure_nickname_user(self, nickname: str) -> NicknameAccount:
         return await self._service.ensure_nickname_user(nickname)
 
+    async def create_demo_user(self) -> CurrentUser:
+        return await self._service.create_demo_user()
+
+    async def is_demo(self, user_id: UUID) -> bool:
+        return await self._service.is_demo(user_id)
+
     def issue_token(self, user_id: UUID) -> TokenResponse:
         return self._service.issue_token(user_id)

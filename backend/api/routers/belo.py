@@ -10,6 +10,7 @@ from contracts.belo import BeloConnectionState, BeloConnectStart
 CONSOLE_BELO_PATH = "/belo"
 CONNECTED_STATUS = "connected"
 ERROR_STATUS = "error"
+DEMO_CONSENT_PATH = "/demo/belo"
 
 belo_router = APIRouter(prefix="/belo", tags=["belo"])
 belo_callback_router = APIRouter(prefix="/belo", tags=["belo"])
@@ -22,8 +23,15 @@ async def get_connection(user: CurrentUserDep, clients: ClientsDep) -> BeloConne
 
 @belo_router.post("/connect")
 async def start_connect(
-    user: CurrentUserDep, clients: ClientsDep, operate: Annotated[bool, Query()] = False
+    user: CurrentUserDep,
+    clients: ClientsDep,
+    settings: SettingsDep,
+    operate: Annotated[bool, Query()] = False,
 ) -> BeloConnectStart:
+    if user.is_demo:
+        console_url = settings.belo.console_url.rstrip("/")
+        query = urlencode({"operate": str(operate).lower()})
+        return BeloConnectStart(authorize_url=f"{console_url}{DEMO_CONSENT_PATH}?{query}")
     return await clients.belo_connection.start_connect(user.user_id, operate)
 
 

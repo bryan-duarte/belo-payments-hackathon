@@ -30,3 +30,9 @@ async def auth_config(clients: ClientsDep) -> AuthConfig:
 @auth_router.post("/nickname")
 async def nickname_login(request: NicknameLoginRequest, clients: ClientsDep) -> TokenResponse:
     return await clients.demo_access.enter(request.nickname)
+
+
+@auth_router.post("/demo")
+async def demo_login(clients: ClientsDep) -> TokenResponse:
+    """Opens a fresh demo account: every sensitive connection in it is simulated."""
+    return await clients.demo_access.enter_demo()

@@ -25,7 +25,12 @@ from modules.calendar.errors import (
     CalendarItemStateError,
     PlannedDateOutOfRangeError,
 )
-from modules.demo_access.errors import OpenSignupDisabledError
+from modules.demo_access.errors import DemoModeDisabledError, OpenSignupDisabledError
+from modules.demo_mode.errors import (
+    DemoGmailMissingError,
+    DemoModeError,
+    NotADemoAccountError,
+)
 from modules.financial_memory.errors import MemoryGenerationError
 from modules.guardrails.errors import GuardrailRejectionError
 from modules.mail_gateway.errors import (
@@ -68,6 +73,16 @@ CALENDAR_DISPATCHER_TASK_ID = UUID("00000000-0000-0000-0000-00000000ca1e")
 DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     InvalidCredentialsError: (status.HTTP_401_UNAUTHORIZED, "credenciales inválidas"),
     OpenSignupDisabledError: (status.HTTP_404_NOT_FOUND, "el registro con apodo está desactivado"),
+    DemoModeDisabledError: (status.HTTP_404_NOT_FOUND, "el modo demostración está desactivado"),
+    NotADemoAccountError: (
+        status.HTTP_403_FORBIDDEN,
+        "esta acción solo existe en las cuentas de demostración",
+    ),
+    DemoGmailMissingError: (
+        status.HTTP_409_CONFLICT,
+        "primero conecta el Gmail de demostración en la bienvenida",
+    ),
+    DemoModeError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "esa simulación no existe"),
     OperationNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos la operación"),
     RunNotFoundError: (status.HTTP_404_NOT_FOUND, "no encontramos la ejecución"),
     RunNotLiveError: (status.HTTP_409_CONFLICT, "la ejecución ya terminó"),

@@ -10,6 +10,7 @@ class UserCredentials(StrictModel):
     email: str
     password_hash: str
     nickname: str | None = None
+    is_demo: bool = False
 
 
 BCRYPT_MAX_PASSWORD_BYTES = 72
@@ -29,6 +30,7 @@ class CurrentUser(ApiModel):
     user_id: UUID
     email: str
     nickname: str | None = None
+    is_demo: bool = False
 
 
 NICKNAME_PATTERN = r"^[a-z0-9_]{3,20}$"
@@ -53,6 +55,14 @@ class NicknameAccount(ApiModel):
 
 class AuthConfig(ApiModel):
     open_signup: bool
+    demo_mode: bool = False
+
+
+DEMO_EMAIL_DOMAIN = "demo.kalendium.app"
+
+
+def demo_email(handle: str) -> str:
+    return f"{handle}@{DEMO_EMAIL_DOMAIN}"
 
 
 def nickname_email(nickname: str) -> str:

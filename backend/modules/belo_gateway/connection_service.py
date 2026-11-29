@@ -7,6 +7,7 @@ from contracts.belo import (
     BeloConnectionStatus,
     BeloConnectResult,
     BeloConnectStart,
+    BeloTokens,
 )
 from core.logging_config import get_logger
 from modules.belo_gateway.connections import BeloConnectionsRepository
@@ -22,6 +23,9 @@ from modules.belo_gateway.oauth import (
 logger = get_logger(__name__)
 
 ACCESS_DENIED_ERROR = "access_denied"
+DEMO_ISSUER = "demo://belo"
+DEMO_CLIENT_ID = "kalendium-demo"
+DEMO_READ_SCOPES = ("accounts:read", "transactions:read", "cards:read", "end-users:read")
 
 
 class BeloConnectionService:
@@ -94,6 +98,14 @@ class BeloConnectionService:
         logger.info("belo_connected", owner_id=str(pending.owner_id), scopes=tokens.scopes)
         return BeloConnectResult(owner_id=pending.owner_id, failure=None)
 
+    async def connect_demo(self, owner_id: UUID, operate: bool) -> BeloConnectionState:
+        """A simulated connection for a demo account. It never talks to Belo."""
+        scopes = [*DEMO_READ_SCOPES, *(sorted(self._operate_scopes) if operate else [])]
+        tokens = BeloTokens(access_token="demo", refresh_token=None, expires_at=None, scopes=scopes)
+        await self._repository.save_connection(owner_id, DEMO_ISSUER, DEMO_CLIENT_ID, tokens)
+        logger.info("belo_demo_connected", owner_id=str(owner_id), operate=operate)
+        return await self.status(owner_id)
+
     async def status(self, owner_id: UUID) -> BeloConnectionState:
         connection = await self._repository.get_connection(owner_id)
         if connection is None:
@@ -115,6 +127,9 @@ class BeloConnectionService:
         if connection is None:
             return
         await self._repository.delete_connection(owner_id)
+        if connection.issuer == DEMO_ISSUER:
+            logger.info("belo_disconnected", owner_id=str(owner_id))
+            return
         await self._revoke_quietly(connection.issuer, connection.tokens.refresh_token)
         await self._revoke_quietly(connection.issuer, connection.tokens.access_token)
         logger.info("belo_disconnected", owner_id=str(owner_id))

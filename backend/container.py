@@ -18,6 +18,7 @@ from clients.calendar import CalendarClient
 from clients.cards import CardsClient
 from clients.decisions import DecisionsClient
 from clients.demo_access import DemoAccessClient
+from clients.demo_mode import DemoModeClient
 from clients.events import EventsClient
 from clients.financial_memory import FinancialMemoryClient
 from clients.gmail import GmailClient
@@ -73,6 +74,12 @@ from modules.calendar import CalendarDependencies, CalendarRepository, CalendarS
 from modules.cards import CardsService
 from modules.decisions import DecisionsService
 from modules.demo_access import DemoAccessService
+from modules.demo_mode import (
+    DemoAwareMailProvider,
+    DemoMailbox,
+    DemoModeDependencies,
+    DemoModeService,
+)
 from modules.events import EventBusService
 from modules.financial_memory import (
     FinancialMemoryDependencies,
@@ -127,6 +134,7 @@ logger = get_logger(__name__)
 class Clients:
     auth: AuthClient
     demo_access: DemoAccessClient
+    demo_mode: DemoModeClient
     llm: LlmGatewayClient
     prompts: PromptsClient
     guardrails: GuardrailsClient
@@ -163,6 +171,7 @@ async def build_clients(
             settings.demo.open_signup,
             auth,
             seed_bank=partial(seed_bank_for, sessionmaker=pools.product.sessionmaker),
+            demo_mode=settings.demo.mode_enabled,
         )
     )
     belo_gateway = BeloGatewayClient(
@@ -189,7 +198,11 @@ async def build_clients(
     )
     gmail = GmailClient(
         GmailService(
-            ComposioSdk(settings.composio),
+            DemoAwareMailProvider(
+                ComposioSdk(settings.composio),
+                DemoMailbox(settings.belo.console_url),
+                auth.is_demo,
+            ),
             GmailConnectionsRepository(pools.product.sessionmaker),
             settings.composio,
             settings.onboarding.max_pdf_bytes,
@@ -364,9 +377,24 @@ async def build_clients(
         )
     )
     inbox = InboxClient(InboxService(agent, payments, events, advisor, bill_intake))
+    belo_connection = BeloConnectionClient(
+        build_belo_connection_service(settings.belo, pools.product.sessionmaker)
+    )
+    demo_mode = DemoModeClient(
+        DemoModeService(
+            DemoModeDependencies(
+                bill_intake=bill_intake,
+                advisor=advisor,
+                gmail=gmail,
+                auth=auth,
+                belo_connection=belo_connection,
+            )
+        )
+    )
     return Clients(
         auth=auth,
         demo_access=demo_access,
+        demo_mode=demo_mode,
         llm=llm,
         prompts=prompts,
         guardrails=guardrails,
@@ -375,9 +403,7 @@ async def build_clients(
         events=events,
         memory=memory,
         belo_gateway=belo_gateway,
-        belo_connection=BeloConnectionClient(
-            build_belo_connection_service(settings.belo, pools.product.sessionmaker)
-        ),
+        belo_connection=belo_connection,
         accounts=accounts,
         cards=cards,
         policy=policy,

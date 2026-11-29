@@ -19,6 +19,9 @@ class BeloConnectionClient:
     ) -> BeloConnectResult:
         return await self._service.finish_connect(state, code, error, issuer)
 
+    async def connect_demo(self, owner_id: UUID, operate: bool) -> BeloConnectionState:
+        return await self._service.connect_demo(owner_id, operate)
+
     async def status(self, owner_id: UUID) -> BeloConnectionState:
         return await self._service.status(owner_id)
 

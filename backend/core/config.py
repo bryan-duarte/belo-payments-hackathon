@@ -142,6 +142,8 @@ class DemoSettings(BaseSettings):
     user_email: str = "demo@belo.dev"
     user_password: SecretStr | None = None
     open_signup: bool = False
+    mode_enabled: bool = True
+    """Shows the login button that opens a fresh account with simulated connections."""
 
 
 class RealtimeSettings(BaseSettings):

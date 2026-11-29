@@ -4,3 +4,7 @@ class DemoAccessError(Exception):
 
 class OpenSignupDisabledError(DemoAccessError):
     pass
+
+
+class DemoModeDisabledError(DemoAccessError):
+    pass

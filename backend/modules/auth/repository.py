@@ -33,6 +33,21 @@ class UsersRepository:
                 raise NicknameTakenError from error
             return user.id
 
+    async def insert_demo_user(self, email: str, password_hash: str) -> UUID:
+        user = UserRow(email=email, password_hash=password_hash, is_demo=True)
+        async with self._sessionmaker() as session:
+            session.add(user)
+            try:
+                await session.commit()
+            except IntegrityError as error:
+                raise EmailTakenError from error
+            return user.id
+
+    async def is_demo(self, user_id: UUID) -> bool:
+        async with self._sessionmaker() as session:
+            flag = await session.scalar(select(UserRow.is_demo).where(UserRow.id == user_id))
+            return bool(flag)
+
     async def get_by_nickname(self, nickname: str) -> UserCredentials | None:
         async with self._sessionmaker() as session:
             result = await session.execute(select(UserRow).where(UserRow.nickname == nickname))
@@ -67,4 +82,5 @@ def _to_credentials(user: UserRow | None) -> UserCredentials | None:
         email=user.email,
         password_hash=user.password_hash,
         nickname=user.nickname,
+        is_demo=user.is_demo,
     )
