@@ -35,6 +35,7 @@ type Filter =
   | "held"
   | "password"
   | "suggestions"
+  | "offers"
   | "working"
   | "finished";
 
@@ -47,6 +48,7 @@ const FILTER_TESTS: Record<Filter, (item: InboxItem) => boolean> = {
   held: (item) => item.status === "flagged",
   password: (item) => item.status === "needs_password",
   suggestions: (item) => item.kind === "suggestion",
+  offers: (item) => (item.offers_found ?? 0) > 0,
   working: (item) => LIVE_STATUSES.has(item.status),
   finished: (item) => item.kind === "run" && FINISHED_STATUSES.has(item.status),
 };
@@ -65,6 +67,7 @@ const LABEL_GROUPS: { title: string | null; labels: [Filter, string][] }[] = [
     title: "Agente",
     labels: [
       ["suggestions", "Sugerencias"],
+      ["offers", "Con ofertas"],
       ["working", "Trabajando"],
       ["finished", "Terminados"],
     ],
@@ -101,6 +104,8 @@ function LabelIcon({ filter }: { filter: Filter }) {
       "M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z",
     suggestions:
       "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z",
+    offers:
+      "M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4L12.6 2.6ZM7.5 7.5h.01",
     working: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 9v6l5-3-5-3Z",
     finished: "M5 12.5l4.5 4.5L19 7.5",
   };

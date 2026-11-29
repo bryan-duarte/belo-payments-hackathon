@@ -23,6 +23,7 @@ class InboxItem(ApiModel):
     needs_you: bool
     amount: Money | None = None
     link: str | None = None
+    offers_found: int | None = None
     at: datetime
 
 

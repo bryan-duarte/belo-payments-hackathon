@@ -161,6 +161,8 @@ export type RunView = {
   created_at: string;
   purpose: RunPurpose;
   calendar_item_id: string | null;
+  /** Offers a finished research run recorded; null when it recorded none. */
+  offers_found?: number | null;
 };
 
 export type RunDetail = RunView & {
@@ -251,6 +253,8 @@ export type InboxItem = {
   needs_you: boolean;
   amount: Money | null;
   link: string | null;
+  /** Set only on a finished research run: how many offers it found (0 = nothing worth reading). */
+  offers_found?: number | null;
   at: string;
 };
 

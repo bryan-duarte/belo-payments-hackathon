@@ -5,7 +5,7 @@ from clients.agent import AgentClient
 from clients.events import EventsClient
 from clients.payments import PaymentsClient
 from clients.realtime import RealtimeSubscription
-from contracts.agent import LIVE_RUN_STATUSES, RunStatus, RunView
+from contracts.agent import LIVE_RUN_STATUSES, RunPurpose, RunStatus, RunView
 from contracts.bill_intake import InboundNotice
 from contracts.inbox import InboxCounts, InboxItem, InboxItemKind, InboxView
 from contracts.payments import OperationRecord, OperationStatus
@@ -73,8 +73,19 @@ def _run_item(run: RunView) -> InboxItem:
         subtitle=run.summary or RUN_STATUS_LABELS[run.status],
         status=run.status.value,
         needs_you=False,
+        offers_found=_offers_found(run),
         at=run.created_at,
     )
+
+
+def _offers_found(run: RunView) -> int | None:
+    """How many offers a finished research run found; None when the run is not a finished search.
+
+    A research run that ended without recording findings found nothing worth reading.
+    """
+    if run.purpose is not RunPurpose.RESEARCH or run.status is not RunStatus.COMPLETED:
+        return None
+    return run.offers_found or 0
 
 
 def _approval_item(operation: OperationRecord) -> InboxItem:

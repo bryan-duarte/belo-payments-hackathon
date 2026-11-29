@@ -1,7 +1,7 @@
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import Integer, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from contracts.agent import RunEvent, RunEventType, RunPurpose, RunStatus, RunView
@@ -9,6 +9,22 @@ from modules.agent.errors import RunNotFoundError
 from modules.agent.models import AgentRunEventRow, AgentRunRow
 
 UNFINISHED_STATUSES = (RunStatus.QUEUED.value, RunStatus.RUNNING.value)
+
+# Offers a run recorded with record_findings, read from its events. NULL when it recorded none.
+OFFERS_FOUND = (
+    select(
+        func.sum(
+            func.jsonb_array_length(AgentRunEventRow.payload["offers"]).cast(Integer)
+        ).cast(Integer)
+    )
+    .where(
+        AgentRunEventRow.run_id == AgentRunRow.id,
+        AgentRunEventRow.type == RunEventType.FINDINGS_RECORDED.value,
+    )
+    .correlate(AgentRunRow)
+    .scalar_subquery()
+    .label("offers_found")
+)
 
 
 class SweptRun(NamedTuple):
@@ -63,25 +79,25 @@ class AgentRepository:
         )
 
     async def get_run(self, owner_id: UUID, run_id: UUID) -> RunView:
-        statement = select(AgentRunRow).where(
+        statement = select(AgentRunRow, OFFERS_FOUND).where(
             AgentRunRow.id == run_id, AgentRunRow.owner_id == owner_id
         )
         async with self._sessionmaker() as session:
-            row = await session.scalar(statement)
-        if row is None:
+            found = (await session.execute(statement)).first()
+        if found is None:
             raise RunNotFoundError(str(run_id))
-        return _to_view(row)
+        return _to_view(*found)
 
     async def list_runs(self, owner_id: UUID, limit: int) -> list[RunView]:
         statement = (
-            select(AgentRunRow)
+            select(AgentRunRow, OFFERS_FOUND)
             .where(AgentRunRow.owner_id == owner_id)
             .order_by(AgentRunRow.created_at.desc())
             .limit(limit)
         )
         async with self._sessionmaker() as session:
-            rows = (await session.scalars(statement)).all()
-        return [_to_view(row) for row in rows]
+            rows = (await session.execute(statement)).all()
+        return [_to_view(row, offers_found) for row, offers_found in rows]
 
     async def list_runs_for_items(self, owner_id: UUID, item_ids: list[UUID]) -> list[RunView]:
         if not item_ids:
@@ -144,7 +160,7 @@ class AgentRepository:
             await session.execute(statement)
 
 
-def _to_view(row: AgentRunRow) -> RunView:
+def _to_view(row: AgentRunRow, offers_found: int | None = None) -> RunView:
     return RunView.model_validate(
         {
             "id": row.id,
@@ -157,6 +173,7 @@ def _to_view(row: AgentRunRow) -> RunView:
             "purpose": row.purpose,
             "calendar_item_id": row.calendar_item_id,
             "title": row.title,
+            "offers_found": offers_found,
         }
     )
 
