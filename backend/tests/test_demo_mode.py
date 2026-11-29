@@ -49,6 +49,7 @@ from modules.statements import banks
 from modules.statements.discovery import gmail_queries, merged, window_start
 from modules.whatsapp_gateway import WhatsAppGatewayService, WhatsAppPhonesRepository
 from scripts.seed_demo_bank import seed_bank_for
+from tests.fake_belo_oauth import FakeBeloOAuthServer
 from tests.fake_gmail_provider import REDIRECT_URL, FakeGmailProvider
 from tests.test_belo_connection import _service as belo_service
 from tests.test_whatsapp_activation import FakeKapsoSandbox, _fresh_phone
@@ -148,7 +149,9 @@ async def test_demo_gmail_connects_without_composio_and_finds_statements(pools: 
     for slug in ("bci", "falabella"):
         bank = banks.by_slug(slug)
         assert bank is not None
-        results = [await gmail.search(user.user_id, query) for query in gmail_queries(bank, since)]
+        results = [
+            await gmail.search(user.user_id, query, 50) for query in gmail_queries(bank, since)
+        ]
         found[slug] = merged(results)
     assert len(found["bci"]) == 6
     assert len(found["falabella"]) == 12
@@ -176,7 +179,8 @@ async def test_real_users_still_use_the_real_gmail_provider(pools: Pools) -> Non
     assert len(real.links) == 1
 
 
-async def test_demo_belo_connection_never_calls_belo(pools: Pools, belo, clean_belo_tables) -> None:
+async def test_demo_belo_connection_never_calls_belo(pools: Pools) -> None:
+    belo = FakeBeloOAuthServer()
     repository = BeloConnectionsRepository(
         pools.product.sessionmaker, TokenCipher(SecretStr(Fernet.generate_key().decode()))
     )

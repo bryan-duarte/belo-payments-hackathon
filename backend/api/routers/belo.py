@@ -1,7 +1,7 @@
 from typing import Annotated
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Request, status
 from fastapi.responses import RedirectResponse
 
 from api.deps import ClientsDep, CurrentUserDep, SettingsDep
@@ -25,11 +25,11 @@ async def get_connection(user: CurrentUserDep, clients: ClientsDep) -> BeloConne
 async def start_connect(
     user: CurrentUserDep,
     clients: ClientsDep,
-    settings: SettingsDep,
+    request: Request,
     operate: Annotated[bool, Query()] = False,
 ) -> BeloConnectStart:
     if user.is_demo:
-        console_url = settings.belo.console_url.rstrip("/")
+        console_url = request.app.state.settings.belo.console_url.rstrip("/")
         query = urlencode({"operate": str(operate).lower()})
         return BeloConnectStart(authorize_url=f"{console_url}{DEMO_CONSENT_PATH}?{query}")
     return await clients.belo_connection.start_connect(user.user_id, operate)
