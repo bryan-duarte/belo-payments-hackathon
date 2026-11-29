@@ -1,6 +1,7 @@
 "use client";
 
 import { GHOST_BUTTON_CLASS } from "@/components/console/styles";
+import { BeloMcpConnect } from "@/components/onboarding/forms/BeloMcpConnect";
 import {
   ACTIVE_CARD_CLASS,
   FormCardHeader,
@@ -85,9 +86,10 @@ export function WhatsAppCard({ formId, form, onView }: Props) {
           {error}
         </p>
       )}
+      <BeloMcpConnect />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-smoke">
-          Puedes conectarlo o cambiarlo después en Ajustes, WhatsApp.
+          Puedes conectarlos o cambiarlos después en Ajustes.
         </p>
         <PoweredByKapso />
       </div>

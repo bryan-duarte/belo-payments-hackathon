@@ -65,3 +65,11 @@ A failed signup shows the reason:
 
 `uv run pytest -q`: 460 passed (new: `test_whatsapp_activation.py`, `test_whatsapp_business.py`,
 first-message activation in `test_whatsapp_webhooks.py`). `biome check` and `next build` pass.
+
+## Belo MCP in the same onboarding step
+
+Bryan asked to show the Belo MCP connection next to WhatsApp. It reuses the existing
+`POST /belo/connect` and returns to onboarding after Belo's OAuth:
+
+![WhatsApp and Belo MCP, desktop](evidence/18-onboarding-whatsapp-and-belo-mcp-desktop.png)
+![WhatsApp and Belo MCP, phone](evidence/19-onboarding-whatsapp-and-belo-mcp-phone.png)
