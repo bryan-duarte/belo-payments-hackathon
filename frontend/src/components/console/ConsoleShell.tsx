@@ -360,7 +360,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       {user?.is_demo && <DemoPanel />}
-      <main className="min-w-0 flex-1">
+      <main className={`min-w-0 flex-1 ${user?.is_demo ? "pb-24" : ""}`}>
         {isWideSection(pathname) ? (
           children
         ) : (
