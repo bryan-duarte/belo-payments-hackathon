@@ -137,13 +137,10 @@ export function BankSelectCard({ formId, form, onView }: Props) {
   }
 
   if (isUploading) {
-    const offered = pickedCountries.flatMap((country) =>
-      choicesOf(country).map((choice) => choice.value),
-    );
     return (
       <UploadCard
-        formId={formId}
-        bankOptions={chosen.length > 0 ? chosen : offered}
+        bankOptions={chosen}
+        countries={countries}
         onView={onView}
         onCancel={() => setIsUploading(false)}
       />

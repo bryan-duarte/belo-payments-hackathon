@@ -302,6 +302,18 @@ class StatementsRepository:
             )
         return inserted_count
 
+    async def upload_bank_slugs(self, owner_id: UUID) -> set[str]:
+        statement = (
+            select(StatementRow.bank_slug)
+            .where(
+                StatementRow.owner_id == owner_id,
+                StatementRow.source == StatementSource.UPLOAD.value,
+            )
+            .distinct()
+        )
+        async with self._sessionmaker() as session:
+            return set(await session.scalars(statement))
+
     async def ids_in_status(
         self, owner_id: UUID, bank_slug: str, status: StatementStatus
     ) -> list[UUID]:

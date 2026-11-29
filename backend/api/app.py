@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from api.routers import api_router
 from container import Clients, build_clients
+from contracts.statements import MAX_UPLOAD_BANKS, MAX_UPLOAD_FILES
 from core.background import ExecutionRegistry
 from core.config import CorsSettings, Settings
 from core.db import Checkpointers, build_pools
@@ -43,6 +44,8 @@ from modules.statements.errors import (
     StatementParseError,
     StatementTooLargeError,
     UnknownBankError,
+    UploadBankLimitError,
+    UploadFileLimitError,
     WrongPdfPasswordError,
 )
 from modules.webhooks.errors import InvalidWebhookUrlError, WebhookNotFoundError
@@ -103,6 +106,15 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     ),
     StatementParseError: (status.HTTP_422_UNPROCESSABLE_CONTENT, "el archivo no es un PDF legible"),
     StatementTooLargeError: (status.HTTP_413_CONTENT_TOO_LARGE, "el PDF es demasiado grande"),
+    UploadFileLimitError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        f"Puedes subir hasta {MAX_UPLOAD_FILES} PDF por vez.",
+    ),
+    UploadBankLimitError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        f"Puedes subir cartolas de hasta {MAX_UPLOAD_BANKS} bancos distintos. "
+        "Quita un banco nuevo para seguir.",
+    ),
     MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "falló la memoria financiera"),
     CalendarItemNotFoundError: (
         status.HTTP_404_NOT_FOUND,

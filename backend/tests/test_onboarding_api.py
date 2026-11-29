@@ -86,7 +86,7 @@ async def test_two_followers_see_the_same_progress_lines(rig: OnboardingRig) -> 
         await asyncio.sleep(0.05)
         uploaded = await http.post(
             "/onboarding/uploads",
-            data={"bank_slug": "BCI"},
+            data={"banks": ["BCI", "BCI"]},
             files=[
                 ("files", ("oct.pdf", blank_pdf(), "application/pdf")),
                 ("files", ("nov.pdf", blank_pdf() + b"\n%nov", "application/pdf")),
@@ -139,7 +139,7 @@ async def _open_bank_form(http: httpx.AsyncClient) -> str:
 async def _upload(http: httpx.AsyncClient, bank_name: str) -> httpx.Response:
     return await http.post(
         "/onboarding/uploads",
-        data={"bank_slug": bank_name},
+        data={"banks": [bank_name]},
         files=[("files", ("oct.pdf", blank_pdf(), "application/pdf"))],
     )
 

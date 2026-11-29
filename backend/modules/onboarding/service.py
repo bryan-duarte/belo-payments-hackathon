@@ -8,6 +8,7 @@ from contracts.gmail import GmailConnectionStatus
 from contracts.onboarding import (
     BankSelectAnswer,
     BankSelectForm,
+    BankUploads,
     FormAnswer,
     FormSpec,
     GmailConnectAnswer,
@@ -15,20 +16,22 @@ from contracts.onboarding import (
     OnboardingMessage,
     OnboardingStatus,
     OnboardingStep,
-    OnboardingUpload,
     OnboardingView,
     PasswordAnswer,
     PasswordForm,
     RetryAnswer,
     RetryForm,
     UploadForm,
+    UploadOptions,
     WhatsAppAnswer,
 )
+from contracts.statements import MAX_UPLOAD_BANKS, MAX_UPLOAD_FILES, StatementUpload
 from core.logging_config import get_logger
-from modules.onboarding import templates
+from modules.onboarding import bank_catalog, templates
 from modules.onboarding.dependencies import OnboardingDependencies
 from modules.onboarding.errors import FormNotOpenError, OnboardingStepError, UnofferedBankError
 from modules.onboarding.steps import StepContext, StepHandlers, onboarding_channel
+from modules.onboarding.uploads import StatementUploadService
 
 logger = get_logger(__name__)
 
@@ -40,6 +43,7 @@ class OnboardingService:
         self._deps = deps
         self._repository = deps.repository
         self._steps = StepHandlers()
+        self.statement_uploads = StatementUploadService(deps)
 
     async def start(self, owner_id: UUID) -> OnboardingView:
         if await self._repository.create_session(owner_id):
@@ -72,29 +76,51 @@ class OnboardingService:
         await self._apply(await self._context(owner_id), message.form, answer)
         return await self.view(owner_id)
 
-    async def upload(
-        self, owner_id: UUID, bank_name: str, files: list[OnboardingUpload]
-    ) -> OnboardingView:
-        if not files:
+    async def upload(self, owner_id: UUID, uploads: list[StatementUpload]) -> OnboardingView:
+        if not uploads:
             raise OnboardingStepError("no file to upload")
         open_form = await self._repository.open_form(owner_id)
         if open_form is None or open_form.form is None or open_form.form_id is None:
             raise FormNotOpenError("no open form")
         if open_form.form.kind not in UPLOAD_FORM_KINDS:
             raise OnboardingStepError(f"form {open_form.form.kind} takes no upload")
-        self._require_offered_bank(open_form.form, bank_name)
-        [profile] = await self._deps.statements.ensure_banks(owner_id, [bank_name])
+        bank_names = list(dict.fromkeys(upload.bank_name for upload in uploads))
+        for bank_name in bank_names:
+            self._require_offered_bank(open_form.form, bank_name)
+        await self._deps.statements.check_upload_limits(owner_id, bank_names, len(uploads))
+        profiles = await self._deps.statements.ensure_banks(owner_id, bank_names)
         if not await self._repository.mark_answered(owner_id, open_form.form_id):
             raise FormNotOpenError(str(open_form.form_id))
         ctx = await self._context(owner_id)
-        bank = OnboardingBank(slug=profile.slug, display_name=profile.display_name)
-        other_banks = [known for known in ctx.session.banks if known.slug != bank.slug]
-        await ctx.save_banks([*other_banks, bank])
-        await ctx.echo(templates.upload_echo(bank.display_name, len(files)))
-        await self._spawn(
-            ctx, OnboardingStep.DISCOVER, partial(self._steps.uploaded, ctx, bank, files)
+        batches = [
+            BankUploads(
+                bank=OnboardingBank(slug=profile.slug, display_name=profile.display_name),
+                files=[
+                    upload
+                    for upload in uploads
+                    if self._deps.statements.bank_slug(upload.bank_name) == profile.slug
+                ],
+            )
+            for profile in profiles
+        ]
+        uploaded_slugs = {batch.bank.slug for batch in batches}
+        other_banks = [known for known in ctx.session.banks if known.slug not in uploaded_slugs]
+        await ctx.save_banks([*other_banks, *(batch.bank for batch in batches)])
+        await ctx.echo(
+            templates.upload_echo(
+                [(batch.bank.display_name, len(batch.files)) for batch in batches]
+            )
         )
+        await self._spawn(ctx, OnboardingStep.DISCOVER, partial(self._steps.uploaded, ctx, batches))
         return await self.view(owner_id)
+
+    def upload_options(self) -> UploadOptions:
+        return UploadOptions(
+            countries=list(bank_catalog.BANK_COUNTRIES),
+            default_countries=[bank_catalog.HOME_COUNTRY],
+            max_banks=MAX_UPLOAD_BANKS,
+            max_files=MAX_UPLOAD_FILES,
+        )
 
     async def retry(self, owner_id: UUID) -> OnboardingView:
         open_form = await self._repository.open_form(owner_id)
@@ -214,8 +240,13 @@ class OnboardingService:
 
 def _bank_options(form: FormSpec) -> list[str]:
     match form:
-        case UploadForm(bank_options=bank_options):
-            return bank_options
+        case UploadForm(bank_options=bank_options, countries=countries):
+            catalog_values = [
+                choice.value
+                for country in countries
+                for choice in (*country.banks, *country.digital)
+            ]
+            return [*bank_options, *catalog_values]
         case BankSelectForm(options=bank_options):
             return bank_options
     return []

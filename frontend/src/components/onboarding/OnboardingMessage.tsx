@@ -109,8 +109,10 @@ function OpenForm({
     case "upload":
       return (
         <UploadCard
-          formId={formId}
           bankOptions={form.bank_options}
+          countries={form.countries}
+          maxBanks={form.max_banks}
+          maxFiles={form.max_files}
           onView={onView}
         />
       );

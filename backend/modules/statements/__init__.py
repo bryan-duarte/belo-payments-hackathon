@@ -5,6 +5,8 @@ from modules.statements.errors import (
     StatementsError,
     StatementTooLargeError,
     UnknownBankError,
+    UploadBankLimitError,
+    UploadFileLimitError,
     WrongPdfPasswordError,
 )
 from modules.statements.pdf_markdown import PdfMarkdownParser
@@ -22,5 +24,7 @@ __all__ = [
     "StatementsRepository",
     "StatementsService",
     "UnknownBankError",
+    "UploadBankLimitError",
+    "UploadFileLimitError",
     "WrongPdfPasswordError",
 ]

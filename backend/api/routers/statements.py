@@ -7,11 +7,14 @@ from uuid import UUID
 from fastapi import APIRouter, Form, Query, Response, UploadFile, status
 
 from api.deps import ClientsDep, CurrentUserDep, SettingsDep
+from api.routers.onboarding import UploadBanks, UploadFiles, read_uploads
 from contracts.belo import TransactionDirection
 from contracts.money import Currency
 from contracts.statements import (
+    BankPasswordAnswer,
     BankProfileView,
     StatementDetail,
+    StatementUploadReceipt,
     StatementView,
     TransactionQuery,
     TransactionSearch,
@@ -50,6 +53,26 @@ async def upload_statement(
     return await clients.statements.upload(
         user.user_id, bank_slug, pdf, file.filename or DEFAULT_UPLOAD_FILENAME
     )
+
+
+@statements_router.post("/statements/uploads", status_code=status.HTTP_202_ACCEPTED)
+async def upload_statements(
+    user: CurrentUserDep,
+    clients: ClientsDep,
+    settings: SettingsDep,
+    banks: UploadBanks,
+    files: UploadFiles,
+) -> StatementUploadReceipt:
+    """PDFs for several banks at once. They are read in the background, then memories refresh."""
+    uploads = await read_uploads(banks, files, settings.onboarding.max_pdf_bytes)
+    return await clients.onboarding.upload_statements(user.user_id, uploads)
+
+
+@statements_router.post("/banks/{bank_slug}/password", status_code=status.HTTP_202_ACCEPTED)
+async def unlock_bank(
+    bank_slug: str, answer: BankPasswordAnswer, user: CurrentUserDep, clients: ClientsDep
+) -> list[StatementView]:
+    return await clients.onboarding.unlock_bank(user.user_id, bank_slug, answer.password)
 
 
 @statements_router.post("/statements/{statement_id}/retry", status_code=status.HTTP_202_ACCEPTED)

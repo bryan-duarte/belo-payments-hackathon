@@ -11,6 +11,7 @@ from contracts.gmail import GmailConnectionStatus
 from contracts.onboarding import (
     MAX_CHOSEN_BANKS,
     BankSelectForm,
+    BankUploads,
     GmailConnectForm,
     MessageKind,
     MessageRole,
@@ -18,13 +19,17 @@ from contracts.onboarding import (
     OnboardingMessage,
     OnboardingSession,
     OnboardingStep,
-    OnboardingUpload,
     PasswordForm,
     UploadForm,
     WhatsAppForm,
 )
 from contracts.realtime import RealtimeEvent
-from contracts.statements import StatementProgress, StatementSource, StatementStatus
+from contracts.statements import (
+    StatementProgress,
+    StatementSource,
+    StatementStatus,
+    StatementUpload,
+)
 from core.category_labels import category_label
 from core.logging_config import get_logger
 from modules.onboarding import bank_catalog, templates
@@ -155,22 +160,26 @@ class StepHandlers:
         await ctx.deps.statements.ingest(ctx.owner_id, statement_ids, on_progress)
         return await self.after_ingest(ctx)
 
-    async def uploaded(
-        self, ctx: StepContext, bank: OnboardingBank, files: list[OnboardingUpload]
-    ) -> OnboardingStep:
-        for upload in files:
-            try:
-                view = await ctx.deps.statements.ingest_bytes(
-                    ctx.owner_id, bank.slug, upload.content, upload.filename, StatementSource.UPLOAD
-                )
-            except Exception as error:
-                logger.warning("onboarding_upload_failed", owner_id=str(ctx.owner_id), error=error)
-                await ctx.progress(templates.file_failed_progress(upload.filename))
-                continue
-            line = templates.status_progress(bank.display_name, view.status)
-            if line is not None:
-                await ctx.progress(line)
+    async def uploaded(self, ctx: StepContext, batches: list[BankUploads]) -> OnboardingStep:
+        for batch in batches:
+            for upload in batch.files:
+                await self._ingest_upload(ctx, batch.bank, upload)
         return await self.after_ingest(ctx)
+
+    async def _ingest_upload(
+        self, ctx: StepContext, bank: OnboardingBank, upload: StatementUpload
+    ) -> None:
+        try:
+            view = await ctx.deps.statements.ingest_bytes(
+                ctx.owner_id, bank.slug, upload.content, upload.filename, StatementSource.UPLOAD
+            )
+        except Exception as error:
+            logger.warning("onboarding_upload_failed", owner_id=str(ctx.owner_id), error=error)
+            await ctx.progress(templates.file_failed_progress(upload.filename))
+            return
+        line = templates.status_progress(bank.display_name, view.status)
+        if line is not None:
+            await ctx.progress(line)
 
     async def password_given(
         self, ctx: StepContext, form: PasswordForm, password: SecretStr
@@ -297,7 +306,10 @@ def _bank_form() -> BankSelectForm:
 
 
 def _upload_form(ctx: StepContext) -> UploadForm:
-    return UploadForm(bank_options=[bank.display_name for bank in ctx.session.banks])
+    return UploadForm(
+        bank_options=[bank.display_name for bank in ctx.session.banks],
+        countries=list(bank_catalog.BANK_COUNTRIES),
+    )
 
 
 def profile_facts(profile: FinancialProfile, report: GenerationReport) -> dict[str, object]:

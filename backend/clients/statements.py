@@ -55,6 +55,21 @@ class StatementsClient:
     ) -> list[StatementView]:
         return await self._service.submit_password(owner_id, bank_slug, password)
 
+    async def save_password(
+        self, owner_id: UUID, bank_slug: str, password: SecretStr
+    ) -> list[UUID]:
+        return await self._service.save_password(owner_id, bank_slug, password)
+
+    async def check_upload_limits(
+        self, owner_id: UUID, bank_names: list[str], file_count: int
+    ) -> None:
+        await self._service.check_upload_limits(owner_id, bank_names, file_count)
+
+    async def store_upload(
+        self, owner_id: UUID, bank_slug: str, pdf: bytes, filename: str
+    ) -> StatementView:
+        return await self._service.store_upload(owner_id, bank_slug, pdf, filename)
+
     async def try_password(
         self, owner_id: UUID, bank_slug: str, password: SecretStr
     ) -> list[StatementView] | None:

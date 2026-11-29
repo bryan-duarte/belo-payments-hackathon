@@ -54,7 +54,7 @@ from modules.financial_memory.types import MEASURED_TRAIT_TYPES, cadence_label, 
 
 logger = get_logger(__name__)
 
-WINDOW_DAYS = 365
+WINDOW_DAYS = 730
 EVENT_TYPES_COVERED_BY_FACTS = frozenset({EVT_ACQUISITION})
 RECENT_EVENTS = 20
 

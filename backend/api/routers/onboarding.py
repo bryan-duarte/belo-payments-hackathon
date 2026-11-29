@@ -2,8 +2,9 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Form, Query, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
+from pydantic import StringConstraints
 
 from api.deps import ClientsDep, CurrentUserDep, SettingsDep
 from api.routers.agent import SSE_HEADERS
@@ -12,14 +13,21 @@ from contracts.onboarding import (
     BANK_NAME_MAX_LENGTH,
     FormAnswer,
     OnboardingMessage,
-    OnboardingUpload,
     OnboardingView,
+    UploadOptions,
 )
+from contracts.statements import MAX_UPLOAD_FILES, StatementUpload
 
 ONBOARDING_MESSAGE_EVENT = "onboarding_message"
 DEFAULT_UPLOAD_FILENAME = "statement.pdf"
 UPLOAD_READ_MARGIN_BYTES = 1
-MAX_UPLOAD_FILES = 12
+UNMATCHED_BANKS_DETAIL = "cada archivo necesita su banco"
+
+BankName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=BANK_NAME_MAX_LENGTH)
+]
+UploadBanks = Annotated[list[BankName], Form(min_length=1, max_length=MAX_UPLOAD_FILES)]
+UploadFiles = Annotated[list[UploadFile], Form(min_length=1, max_length=MAX_UPLOAD_FILES)]
 
 onboarding_router = APIRouter(prefix="/onboarding", tags=["onboarding"])
 
@@ -41,22 +49,38 @@ async def answer_form(
     return await clients.onboarding.answer(user.user_id, form_id, answer)
 
 
+@onboarding_router.get("/upload-options")
+async def upload_options(user: CurrentUserDep, clients: ClientsDep) -> UploadOptions:
+    return clients.onboarding.upload_options()
+
+
 @onboarding_router.post("/uploads")
 async def upload_statements(
     user: CurrentUserDep,
     clients: ClientsDep,
     settings: SettingsDep,
-    bank_slug: Annotated[str, Form(min_length=1, max_length=BANK_NAME_MAX_LENGTH)],
-    files: Annotated[list[UploadFile], Form(max_length=MAX_UPLOAD_FILES)],
+    banks: UploadBanks,
+    files: UploadFiles,
 ) -> OnboardingView:
-    read_limit = settings.onboarding.max_pdf_bytes + UPLOAD_READ_MARGIN_BYTES
-    uploads = [
-        OnboardingUpload(
-            filename=file.filename or DEFAULT_UPLOAD_FILENAME, content=await file.read(read_limit)
+    uploads = await read_uploads(banks, files, settings.onboarding.max_pdf_bytes)
+    return await clients.onboarding.upload(user.user_id, uploads)
+
+
+async def read_uploads(
+    banks: list[str], files: list[UploadFile], max_pdf_bytes: int
+) -> list[StatementUpload]:
+    """`banks[i]` names the bank of `files[i]`."""
+    if len(banks) != len(files):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, UNMATCHED_BANKS_DETAIL)
+    read_limit = max_pdf_bytes + UPLOAD_READ_MARGIN_BYTES
+    return [
+        StatementUpload(
+            bank_name=bank_name,
+            filename=file.filename or DEFAULT_UPLOAD_FILENAME,
+            content=await file.read(read_limit),
         )
-        for file in files
+        for bank_name, file in zip(banks, files, strict=True)
     ]
-    return await clients.onboarding.upload(user.user_id, bank_slug, uploads)
 
 
 @onboarding_router.post("/retry")

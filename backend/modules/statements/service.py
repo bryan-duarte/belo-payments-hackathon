@@ -16,6 +16,8 @@ from clients.prompts import PromptsClient
 from contracts.events import DomainEvent, DomainEventType
 from contracts.gmail import MailAttachment, MailMessage
 from contracts.statements import (
+    MAX_UPLOAD_BANKS,
+    MAX_UPLOAD_FILES,
     STANDALONE_INGEST_KEY,
     BankProfileView,
     BankRef,
@@ -44,6 +46,8 @@ from modules.statements.errors import (
     StatementParseError,
     StatementTooLargeError,
     UnknownBankError,
+    UploadBankLimitError,
+    UploadFileLimitError,
     WrongPdfPasswordError,
 )
 from modules.statements.password_hint import password_hint
@@ -67,6 +71,7 @@ NOT_A_PDF_ERROR = "el archivo no es un PDF"
 RETRYABLE_STATUSES = frozenset({StatementStatus.FAILED, StatementStatus.NEEDS_PASSWORD})
 FINISHED_STATUSES = frozenset({StatementStatus.EXTRACTED, StatementStatus.FLAGGED})
 STATEMENT_ROWS_LIMIT = 1000
+PASSWORD_TOKEN_SEPARATOR = " "
 MAX_SEARCH_LIMIT = 1000
 
 
@@ -209,19 +214,49 @@ class StatementsService:
     async def submit_password(
         self, owner_id: UUID, bank_slug: str, password: SecretStr
     ) -> list[StatementView]:
-        await self._bank(owner_id, bank_slug)
+        unlocked_ids = await self.save_password(owner_id, bank_slug, password)
+        return await self.ingest(owner_id, unlocked_ids)
+
+    async def save_password(
+        self, owner_id: UUID, bank_slug: str, password: SecretStr
+    ) -> list[UUID]:
+        """Add a password that opens a waiting PDF to the saved passwords of the bank.
+
+        A bank can need several: Banco Falabella accounts and CMR cards use different RUT forms.
+        Every waiting PDF of the bank goes back to the reader, which tries each saved password.
+        """
+        bank = await self._bank(owner_id, bank_slug)
         waiting_ids = await self._repository.ids_in_status(
             owner_id, bank_slug, StatementStatus.NEEDS_PASSWORD
         )
+        new_password = password.get_secret_value()
         if waiting_ids:
-            await self._check_password(owner_id, waiting_ids[0], password.get_secret_value())
-        await self._repository.set_password(
-            owner_id, bank_slug, self._deps.cipher.encrypt(password.get_secret_value())
+            await self._check_password(owner_id, waiting_ids, new_password)
+        saved_passwords = self._saved_passwords(bank)
+        if new_password not in saved_passwords:
+            saved_passwords = [*saved_passwords, new_password]
+            await self._repository.set_password(
+                owner_id, bank_slug, self._encode_passwords(saved_passwords)
+            )
+        logger.info(
+            "bank_password_saved",
+            owner_id=str(owner_id),
+            bank=bank_slug,
+            saved_count=len(saved_passwords),
         )
-        logger.info("bank_password_saved", owner_id=str(owner_id), bank=bank_slug)
         for statement_id in waiting_ids:
             await self._repository.mark(statement_id, StatementStatus.DOWNLOADED)
-        return await self.ingest(owner_id, waiting_ids)
+        return waiting_ids
+
+    async def check_upload_limits(
+        self, owner_id: UUID, bank_names: list[str], file_count: int
+    ) -> None:
+        if file_count > MAX_UPLOAD_FILES:
+            raise UploadFileLimitError
+        requested_slugs = {self.bank_slug(name) for name in bank_names}
+        uploaded_slugs = await self._repository.upload_bank_slugs(owner_id)
+        if len(uploaded_slugs | requested_slugs) > MAX_UPLOAD_BANKS:
+            raise UploadBankLimitError
 
     async def try_password(
         self, owner_id: UUID, bank_slug: str, password: SecretStr
@@ -246,6 +281,15 @@ class StatementsService:
             return await self._view(owner_id, stored_pdf.statement_id)
         [view] = await self.ingest(owner_id, [stored_pdf.statement_id])
         return view
+
+    async def store_upload(
+        self, owner_id: UUID, bank_slug: str, pdf: bytes, filename: str
+    ) -> StatementView:
+        """Store an uploaded PDF without reading it. A new PDF comes back as `downloaded`."""
+        stored_pdf = await self._store_pdf(
+            owner_id, bank_slug, pdf, filename, StatementSource.UPLOAD, None
+        )
+        return await self._view(owner_id, stored_pdf.statement_id)
 
     async def upload(
         self, owner_id: UUID, bank_slug: str, pdf: bytes, filename: str
@@ -313,13 +357,8 @@ class StatementsService:
         if not pdf_crypto.is_encrypted(bank_pdf):
             return StatementPdf(content=bank_pdf, filename=statement.filename, is_locked=False)
         bank = await self._repository.get_bank(owner_id, statement.bank_slug)
-        if bank is None or bank.password_enc is None:
-            return StatementPdf(content=bank_pdf, filename=statement.filename, is_locked=True)
-        try:
-            opened = await pdf_crypto.decrypt(
-                bank_pdf, self._deps.cipher.decrypt(bank.password_enc)
-            )
-        except WrongPdfPasswordError:
+        opened = None if bank is None else await self._open_with_saved_passwords(bank, bank_pdf)
+        if opened is None:
             return StatementPdf(content=bank_pdf, filename=statement.filename, is_locked=True)
         return StatementPdf(content=opened, filename=statement.filename, is_locked=False)
 
@@ -477,19 +516,51 @@ class StatementsService:
         if bank is None or bank.password_enc is None:
             await self._repository.mark(statement.id, StatementStatus.NEEDS_PASSWORD)
             return None
-        try:
-            return await pdf_crypto.decrypt(bank_pdf, self._deps.cipher.decrypt(bank.password_enc))
-        except WrongPdfPasswordError:
+        opened = await self._open_with_saved_passwords(bank, bank_pdf)
+        if opened is None:
             await self._repository.mark(
                 statement.id, StatementStatus.NEEDS_PASSWORD, WRONG_STORED_PASSWORD_ERROR
             )
-            return None
+        return opened
 
-    async def _check_password(self, owner_id: UUID, statement_id: UUID, password: str) -> None:
-        statement = await self._repository.get(owner_id, statement_id)
-        if statement is None or statement.pdf_enc is None:
-            raise StatementNotFoundError
-        await pdf_crypto.decrypt(_decode_pdf(self._deps.cipher, statement.pdf_enc), password)
+    async def _open_with_saved_passwords(self, bank: StoredBank, bank_pdf: bytes) -> bytes | None:
+        for saved_password in self._saved_passwords(bank):
+            try:
+                return await pdf_crypto.decrypt(bank_pdf, saved_password)
+            except WrongPdfPasswordError:
+                continue
+        return None
+
+    def _saved_passwords(self, bank: StoredBank) -> list[str]:
+        """`password_enc` holds one Fernet token per password. Tokens never contain spaces."""
+        if bank.password_enc is None:
+            return []
+        return [
+            self._deps.cipher.decrypt(token)
+            for token in bank.password_enc.split(PASSWORD_TOKEN_SEPARATOR)
+        ]
+
+    def _encode_passwords(self, passwords: list[str]) -> str:
+        return PASSWORD_TOKEN_SEPARATOR.join(
+            self._deps.cipher.encrypt(password) for password in passwords
+        )
+
+    async def _check_password(
+        self, owner_id: UUID, statement_ids: list[UUID], password: str
+    ) -> None:
+        """Raise WrongPdfPasswordError unless the password opens at least one of the PDFs."""
+        for statement_id in statement_ids:
+            statement = await self._repository.get(owner_id, statement_id)
+            if statement is None or statement.pdf_enc is None:
+                continue
+            try:
+                await pdf_crypto.decrypt(
+                    _decode_pdf(self._deps.cipher, statement.pdf_enc), password
+                )
+            except WrongPdfPasswordError:
+                continue
+            return
+        raise WrongPdfPasswordError
 
     async def _flag(self, statement: StoredStatement, codes: list[str]) -> None:
         await self._repository.mark(statement.id, StatementStatus.FLAGGED, FLAGGED_ERROR)

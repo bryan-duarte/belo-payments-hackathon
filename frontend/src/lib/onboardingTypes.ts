@@ -39,7 +39,19 @@ export type PasswordForm = {
   expected_format: string | null;
   allow_skip: boolean;
 };
-export type UploadForm = { kind: "upload"; bank_options: string[] };
+export type UploadForm = {
+  kind: "upload";
+  bank_options: string[];
+  countries?: BankCountry[];
+  max_banks?: number;
+  max_files?: number;
+};
+export type UploadOptions = {
+  countries: BankCountry[];
+  default_countries: string[];
+  max_banks: number;
+  max_files: number;
+};
 export type WhatsAppForm = {
   kind: "whatsapp_phone";
   sandbox_number: string;
