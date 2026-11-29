@@ -47,6 +47,13 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
+    label: "Tus datos",
+    items: [
+      { href: "/transactions", label: "Movimientos", icon: "transactions" },
+      { href: "/statements", label: "Cartolas", icon: "statements" },
+    ],
+  },
+  {
     label: "Ajustes",
     items: [
       { href: "/webhooks", label: "Webhooks", icon: "webhooks" },

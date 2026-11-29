@@ -5,6 +5,14 @@ import type {
 } from "@/lib/calendarTypes";
 import { API_URL } from "@/lib/config";
 import type {
+  BankProfile,
+  StatementDetail,
+  StatementPdf,
+  StatementView,
+  TransactionFilters,
+  TransactionSearch,
+} from "@/lib/ledgerTypes";
+import type {
   FormAnswer,
   GmailConnectionState,
   GmailConnectStart,
@@ -148,7 +156,33 @@ async function remove(path: string): Promise<void> {
   await authorizedFetch(path, { method: "DELETE" });
 }
 
+function queryString(filters: TransactionFilters): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+// The PDF needs the session token, so it is fetched as a blob, not linked directly.
+async function statementPdf(statementId: string): Promise<StatementPdf> {
+  const response = await authorizedFetch(`/statements/${statementId}/pdf`);
+  const blob = await response.blob();
+  return {
+    url: URL.createObjectURL(blob),
+    isLocked: response.headers.get("X-Pdf-Locked") === "true",
+  };
+}
+
 export const api = {
+  statements: () => request<StatementView[]>("/statements"),
+  banks: () => request<BankProfile[]>("/banks"),
+  statement: (statementId: string) =>
+    request<StatementDetail>(`/statements/${statementId}`),
+  statementPdf,
+  transactions: (filters: TransactionFilters = {}) =>
+    request<TransactionSearch>(`/transactions${queryString(filters)}`),
   login: (email: string, password: string) =>
     send<TokenResponse>("POST", "/auth/login", { email, password }),
   authConfig: () => request<AuthConfig>("/auth/config"),
