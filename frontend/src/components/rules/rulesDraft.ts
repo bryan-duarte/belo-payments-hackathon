@@ -37,11 +37,34 @@ export type RulesDraft = {
   minConfidence: string;
 };
 
+// The API sends amounts with six decimals ("50.000000"); show them as people type them ("50").
+function plainAmount(amount: string): string {
+  return amount.includes(".") ? amount.replace(/\.?0+$/, "") : amount;
+}
+
+function plainLimits(limits: LimitsDraft): LimitsDraft {
+  return Object.fromEntries(
+    Object.entries(limits).map(([currency, currencyLimits]) => [
+      currency,
+      currencyLimits &&
+        (Object.fromEntries(
+          Object.entries(currencyLimits).map(([field, amount]) => [
+            field,
+            typeof amount === "string" ? plainAmount(amount) : amount,
+          ]),
+        ) as CurrencyLimits),
+    ]),
+  );
+}
+
 export function draftFromPolicy(policy: AgentPolicy): RulesDraft {
   return {
     paymentsAllowed: policy.allowed_operations.includes(PAYMENT_OPERATION),
-    limits: policy.limits,
-    counterpartyLimits: policy.counterparty_limits,
+    limits: plainLimits(policy.limits),
+    counterpartyLimits: policy.counterparty_limits.map((limit) => ({
+      ...limit,
+      max_amount: plainAmount(limit.max_amount),
+    })),
     blocked: policy.blocked_counterparties,
     reviewThreshold: policy.risk.review_threshold,
     minConfidence: policy.risk.min_agent_confidence,

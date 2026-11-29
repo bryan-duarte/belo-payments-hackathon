@@ -56,7 +56,7 @@ const LABEL_GROUPS: { title: string | null; labels: [Filter, string][] }[] = [
   {
     title: "Needs you",
     labels: [
-      ["waiting", "Waiting for your approval"],
+      ["waiting", "Needs your approval"],
       ["held", "Held for review"],
       ["password", "Needs a password"],
     ],

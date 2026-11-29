@@ -93,11 +93,13 @@ function LedgerRow({ record }: { record: AuditRecord }) {
           </span>
         </td>
         <td className={`${CELL_CLASS} min-w-64 text-inkstone`}>
-          {record.summary}
+          <p className="line-clamp-2" title={record.summary}>
+            {record.summary}
+          </p>
           {href && (
             <Link
               href={href}
-              className="ml-2 whitespace-nowrap text-slate text-xs underline underline-offset-2 hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet"
+              className="whitespace-nowrap text-slate text-xs underline underline-offset-2 hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet"
             >
               Open in inbox
             </Link>
