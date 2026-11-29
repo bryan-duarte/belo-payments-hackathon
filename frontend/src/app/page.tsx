@@ -243,7 +243,7 @@ export default function LandingPage() {
             loading="eager"
             fetchPriority="high"
             sizes="(min-width: 1024px) max(1280px, 100vw), 100vw"
-            className="pointer-events-none order-2 mt-10 h-auto w-full select-none lg:absolute lg:mt-0 lg:top-0 lg:right-0 lg:w-[max(1280px,100vw)] lg:max-w-none lg:[mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
+            className="pointer-events-none order-2 mt-10 h-auto w-full select-none max-lg:aspect-square max-lg:object-cover max-lg:object-right-top lg:absolute lg:mt-0 lg:top-0 lg:right-0 lg:w-[max(1280px,100vw)] lg:max-w-none lg:[mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
           />
           <div className={`${CONTAINER_CLASS} relative order-1`}>
             <div className="max-w-[640px]">
