@@ -7,6 +7,7 @@ import httpx
 from contracts.events import DomainEventType
 from contracts.webhooks import WEBHOOK_TEST_EVENT_TYPE, WebhookFormat
 from modules.webhooks.errors import InvalidWebhookUrlError
+from modules.webhooks.slack import slack_body
 
 SLACK_HOST = "hooks.slack.com"
 SLACK_PATH_PREFIX = "/services/"
@@ -18,6 +19,7 @@ EVENT_LABELS: dict[str, str] = {
     DomainEventType.RUN_STARTED: "El agente empezó una tarea",
     DomainEventType.RUN_COMPLETED: "El agente terminó una tarea",
     DomainEventType.RUN_FAILED: "Falló una tarea del agente",
+    DomainEventType.RUN_STOPPED: "Detuviste una tarea del agente",
     DomainEventType.OPERATION_PENDING_APPROVAL: "Pago esperando tu aprobación",
     DomainEventType.OPERATION_EXECUTED: "Pago realizado",
     DomainEventType.OPERATION_BLOCKED: "Pago bloqueado por tus reglas",
@@ -34,7 +36,7 @@ EVENT_LABELS: dict[str, str] = {
     DomainEventType.BELO_ORDER_PREPARED: "Orden de pago Belo lista",
     DomainEventType.BELO_ORDER_PAID: "Orden de pago Belo pagada",
     DomainEventType.ONBOARDING_COMPLETED: "Configuración inicial completada",
-    WEBHOOK_TEST_EVENT_TYPE: "Prueba de Belo Agent",
+    WEBHOOK_TEST_EVENT_TYPE: "Prueba de webhook de Kalendium",
 }
 
 
@@ -66,10 +68,14 @@ def detect_format(url: str) -> WebhookFormat:
 
 
 def render_body(
-    webhook_format: WebhookFormat, delivery_id: UUID, event: dict[str, object]
+    webhook_format: WebhookFormat,
+    delivery_id: UUID,
+    event: dict[str, object],
+    console_url: str | None = None,
 ) -> bytes:
     if webhook_format is WebhookFormat.SLACK:
-        body: dict[str, object] = _slack_body(event)
+        label = event_label(str(event["type"]))
+        body: dict[str, object] = slack_body(event, label, console_url)
     else:
         body = _generic_body(delivery_id, event)
     return json.dumps(body, separators=(",", ":"), default=str).encode()
@@ -85,25 +91,6 @@ def _generic_body(delivery_id: UUID, event: dict[str, object]) -> dict[str, obje
         "subject_id": event.get("subject_id"),
         "summary": event["summary"],
         "data": event.get("payload", {}),
-    }
-
-
-def _slack_body(event: dict[str, object]) -> dict[str, object]:
-    event_type = str(event["type"])
-    summary = str(event["summary"])
-    label = event_label(event_type)
-    return {
-        "text": f"{label}: {summary}",
-        "blocks": [
-            {"type": "header", "text": {"type": "plain_text", "text": label}},
-            {"type": "section", "text": {"type": "mrkdwn", "text": summary}},
-            {
-                "type": "context",
-                "elements": [
-                    {"type": "mrkdwn", "text": f"`{event_type}` a las {event['occurred_at']}"}
-                ],
-            },
-        ],
     }
 
 

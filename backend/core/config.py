@@ -121,7 +121,7 @@ class WebhookSettings(BaseSettings):
     poll_interval_s: float = Field(default=2, gt=0)
     batch_size: int = Field(default=20, ge=1)
     allow_insecure_urls: bool = False
-    user_agent: str = "Belo-Agent-Webhooks/1.0"
+    user_agent: str = "Kalendium-Webhooks/1.0"
 
     @model_validator(mode="after")
     def _backoff_covers_every_retry(self) -> Self:
