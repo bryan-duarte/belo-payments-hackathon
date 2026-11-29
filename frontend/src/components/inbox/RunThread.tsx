@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { PendingOperation } from "@/components/approvals/PendingOperation";
+import { AgentWorking } from "@/components/brand/AgentWorking";
 import {
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
@@ -285,7 +286,10 @@ export function RunThread({
       </header>
       <div aria-live="polite" className="flex flex-col gap-4">
         {entries.length === 0 && !streamError && (
-          <p className="text-slate text-sm">Waiting for the agent...</p>
+          <p className="flex items-center gap-2.5 text-slate text-sm">
+            <AgentWorking className="size-4 text-inkstone" />
+            Waiting for the agent...
+          </p>
         )}
         {entries.map((entry) => (
           <ThreadEntry key={entry.key} entry={entry} isLive={isLive} />

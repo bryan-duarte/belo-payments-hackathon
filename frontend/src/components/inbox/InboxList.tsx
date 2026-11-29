@@ -1,3 +1,4 @@
+import { AgentWorking } from "@/components/brand/AgentWorking";
 import { formatMoney, formatRelative } from "@/lib/format";
 import type { InboxItem } from "@/lib/types";
 
@@ -66,18 +67,22 @@ export function KindMark({ item }: { item: InboxItem }) {
       aria-hidden
       className={`flex size-8 shrink-0 items-center justify-center rounded-full ${tone}`}
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="size-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.75}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d={markPath(item)} />
-      </svg>
+      {isLive && !item.needs_you ? (
+        <AgentWorking className="size-4" trackOpacity={0.3} />
+      ) : (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={markPath(item)} />
+        </svg>
+      )}
     </span>
   );
 }

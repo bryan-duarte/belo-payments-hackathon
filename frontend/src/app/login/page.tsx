@@ -145,6 +145,10 @@ export default function LoginPage() {
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-porcelain">
       <RibbonFloor />
+      <div
+        aria-hidden
+        className="days-texture pointer-events-none absolute inset-x-0 top-0 h-[280px] text-inkstone [mask-image:linear-gradient(to_bottom,black,transparent)]"
+      />
       <header className="relative mx-auto flex w-full max-w-[720px] items-center justify-between gap-4 px-4 py-6 sm:px-8 md:py-8">
         <Link
           href="/"

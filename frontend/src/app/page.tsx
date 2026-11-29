@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DayRow } from "@/components/brand/DayRow";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 import { Wordmark } from "@/components/brand/Wordmark";
 import {
   BookmarkIcon,
@@ -142,7 +144,7 @@ function SectionHeader({
 }) {
   return (
     <div className="max-w-[560px]">
-      <p className="eyebrow">{eyebrow}</p>
+      <Eyebrow>{eyebrow}</Eyebrow>
       <h2 className={`${H2_CLASS} mt-3`}>{title}</h2>
       {body && <p className={`${BODY_CLASS} mt-4`}>{body}</p>}
     </div>
@@ -245,9 +247,10 @@ export default function LandingPage() {
           />
           <div className={`${CONTAINER_CLASS} relative order-1`}>
             <div className="max-w-[640px]">
-              <p className="eyebrow">For Belo accounts</p>
+              <Eyebrow>For Belo accounts</Eyebrow>
               <h1 className={`${DISPLAY_CLASS} mt-5`}>
                 Your bills, paid on time from Belo
+                <span className="text-violet">.</span>
               </h1>
               <p className="mt-6 max-w-[500px] text-pretty text-[18px] text-slate leading-[1.55]">
                 Forward a bill on WhatsApp or let it land in Gmail. An agent
@@ -295,7 +298,7 @@ export default function LandingPage() {
           <ul className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ Icon, title, body }) => (
               <li key={title} className="max-w-[360px]">
-                <Icon className="size-6 text-violet" />
+                <Icon className="size-11 text-inkstone" />
                 <h3 className={`${H3_CLASS} mt-5`}>{title}</h3>
                 <p className={`${BODY_CLASS} mt-2`}>{body}</p>
               </li>
@@ -320,8 +323,13 @@ export default function LandingPage() {
           <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, i) => (
               <li key={step.title} className={SOFT_CARD_CLASS}>
-                <p className="font-display font-semibold text-smoke text-sm tabular-nums">
+                <p className="flex items-center gap-3 font-display font-semibold text-smoke text-sm tabular-nums">
                   {String(i + 1).padStart(2, "0")}
+                  <DayRow
+                    count={STEPS.length}
+                    current={i}
+                    className="h-2.5 w-auto text-inkstone"
+                  />
                 </p>
                 <h3 className={`${H3_CLASS} mt-5`}>{step.title}</h3>
                 <p className={`${BODY_CLASS} mt-2`}>{step.body}</p>
@@ -348,7 +356,7 @@ export default function LandingPage() {
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {CONTROLS.map(({ Icon, title, body }) => (
               <li key={title} className={SOFT_CARD_CLASS}>
-                <Icon className="size-6 text-violet" />
+                <Icon className="size-11 text-inkstone" />
                 <h3 className={`${H3_CLASS} mt-5`}>{title}</h3>
                 <p className={`${BODY_CLASS} mt-2`}>{body}</p>
               </li>

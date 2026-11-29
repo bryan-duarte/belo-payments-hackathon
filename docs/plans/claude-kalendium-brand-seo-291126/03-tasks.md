@@ -10,3 +10,13 @@
 - [x] robots.ts and sitemap.ts
 - [x] Docs (frontend/DESIGN.md, .env.example)
 - [x] Build, lint, screenshots, EVIDENCE.md
+
+## Part 2: Dot Matrix language
+
+- [x] DotMatrix primitive, AgentWorking, DayRow, Eyebrow
+- [x] Agent working indicator in onboarding, inbox and threads
+- [x] Eyebrows, hero violet period, step progress, share card
+- [x] Dot pictogram icons on the landing
+- [x] Sign in texture and footer month
+- [x] DESIGN.md "Dot Matrix language"
+- [x] Build, lint, screenshots, EVIDENCE.md

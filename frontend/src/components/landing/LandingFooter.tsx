@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { DotMatrix } from "@/components/brand/DotMatrix";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { CONTAINER_CLASS, LANDING_LINK_CLASS } from "./styles";
+
+// A month of days: three bills paid so far, and today in violet.
+const FOOTER_MONTH = ["..k....", "..k....", "k...a..", ".......", "......."];
 
 const COLUMNS = [
   {
@@ -42,6 +46,12 @@ export function LandingFooter() {
               An agent that plans and pays your bills from your Belo account,
               inside the limits you set.
             </p>
+            <DotMatrix
+              pattern={FOOTER_MONTH}
+              fills={{ a: "var(--color-violet-on-dark)" }}
+              trackOpacity={0.22}
+              className="mt-8 h-14 w-auto text-white"
+            />
           </div>
           {COLUMNS.map((column) => (
             <nav key={column.title} aria-label={column.title}>

@@ -31,4 +31,17 @@ The PNG and ICO files are static assets rendered once from the SVG source with h
 ## Impact
 
 - Frontend only. No backend or migration changes. No new dependencies.
-- Files touched outside branding and SEO: none. Callers of `Wordmark` stay as they are, which keeps the diff clear of PR #29.
+- Part 1 touches only branding and SEO files. Callers of `Wordmark` stay as they are.
+- Part 2 makes small edits in landing, sign in, onboarding and inbox files that PR #29 also changes. Expect easy rebase conflicts if #29 changes the same lines.
+
+## Part 2: Dot Matrix language across the app
+
+Bryan asked (2026-11-29) to apply the Dot Matrix identity to the whole product, not only the logo: icons, titles and the design personality. The logo gallery says the grid "can animate as the agent works".
+
+10. **Primitive.** `components/brand/DotMatrix.tsx` draws any grid of days on the logo geometry. `KalendiumMark`, `AgentWorking`, `DayRow` and `Eyebrow` use it.
+11. **Agent working.** A 3x3 grid where the violet day walks from cell to cell. It replaces the Gmail callback spinner and shows on Scan now, on the accept button while it works, on live inbox rows, on working thread steps and next to "Waiting for the agent". CSS only, still with reduced motion.
+12. **Titles.** Landing eyebrows start with a row of days. The hero title ends with a violet period (also on the share card). The four steps show a row of days as progress.
+13. **Icons.** The ten landing feature and trust icons become 5x5 dot pictograms. Console nav icons stay as line icons for legibility.
+14. **Texture.** A dot grid on the sign in page and a 7x5 month in the dark footer.
+15. **Agent avatar.** The onboarding agent avatar and the landing chat preview use the mark.
+16. **Docs.** Root `DESIGN.md` gets a "Dot Matrix language" section with these rules.

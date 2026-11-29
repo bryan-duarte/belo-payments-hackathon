@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { AgentWorking } from "@/components/brand/AgentWorking";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { CARD_CLASS, ERROR_CLASS } from "@/components/console/styles";
 import { api } from "@/lib/api";
@@ -116,10 +117,7 @@ function ConfirmingNotice() {
       aria-live="polite"
       className="flex items-center gap-3 text-slate text-sm"
     >
-      <span
-        aria-hidden
-        className="size-4 animate-spin rounded-full border-2 border-mist border-t-inkstone"
-      />
+      <AgentWorking className="size-4 text-inkstone" />
       Confirmando la conexión con tu Gmail...
     </p>
   );

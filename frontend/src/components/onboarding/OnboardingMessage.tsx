@@ -1,3 +1,4 @@
+import { KalendiumMark } from "@/components/brand/KalendiumMark";
 import { BankSelectCard } from "@/components/onboarding/forms/BankSelectCard";
 import { Icon, type IconName } from "@/components/onboarding/forms/FormCard";
 import { GmailConnectCard } from "@/components/onboarding/forms/GmailConnectCard";
@@ -48,7 +49,7 @@ function AgentText({ text }: { text: string }) {
         aria-hidden
         className="flex size-7 shrink-0 items-center justify-center rounded-full bg-cloud"
       >
-        <span className="size-2 rounded-full bg-inkstone" />
+        <KalendiumMark className="size-3.5" />
       </span>
       <div className="flex min-w-0 flex-col gap-1 pt-0.5">
         <span className="text-smoke text-xs leading-5">Agente</span>

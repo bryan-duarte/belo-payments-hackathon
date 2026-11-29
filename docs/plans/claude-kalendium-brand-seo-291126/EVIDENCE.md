@@ -52,3 +52,25 @@ The console and onboarding screenshots show a load error on purpose: the build r
 ```
 
 `robots.txt` allows `/`, disallows the console and onboarding routes and points to `/sitemap.xml`, which lists `/` and `/login`.
+
+## Part 2: Dot Matrix language
+
+The landing nav, footer (now with the month grid), sign in (now with the days texture) and share card (now with the violet period) screenshots above show part 2 too.
+
+### Feature icons and eyebrows
+
+![Dot pictogram feature icons and the day row eyebrow](evidence/09-dot-icons.png)
+
+### Steps as days
+
+![Each step shows a row of days, the current one in violet](evidence/10-steps-days.png)
+
+### Trust icons
+
+![Dot pictogram trust icons](evidence/11-trust-icons.png)
+
+### Agent working (three frames)
+
+The violet day walks across the 3x3 grid while the agent works. These are three frames of the same CSS animation, shown large. In the app it is 16px, next to "Scanning...", "Working...", live inbox rows and running thread steps. The inbox needs API data, which this port cannot load (CORS), so the frames come from the built CSS on a blank page.
+
+![Three frames of the agent working grid](evidence/12-agent-working.png)
