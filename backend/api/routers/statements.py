@@ -83,7 +83,6 @@ async def get_statement_pdf(
             "Content-Disposition": f"inline; filename*=UTF-8''{quote(pdf.filename)}",
             "Cache-Control": "no-store",
             "X-Pdf-Locked": "true" if pdf.is_locked else "false",
-            "Access-Control-Expose-Headers": "X-Pdf-Locked",
         },
     )
 

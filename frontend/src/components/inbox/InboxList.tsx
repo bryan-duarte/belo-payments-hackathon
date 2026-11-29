@@ -29,8 +29,7 @@ export function statusLabel(item: InboxItem): string {
 }
 
 // Research runs append the raw query JSON to the instruction; the list shows only the sentence before it.
-const QUERY_SUFFIX =
-  /\.?\s*(?:Research query|Consulta de investigación):[\s\S]*$/;
+const QUERY_SUFFIX = /\.?\s*(?:Research query|Consulta de investigación):[\s\S]*$/;
 
 export function shortTitle(title: string): string {
   return title.replace(QUERY_SUFFIX, "").trim() || title;
