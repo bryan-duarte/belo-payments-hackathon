@@ -11,8 +11,8 @@ class BeloConnectionClient:
     def __init__(self, service: "BeloConnectionService") -> None:
         self._service = service
 
-    async def start_connect(self, owner_id: UUID) -> BeloConnectStart:
-        return await self._service.start_connect(owner_id)
+    async def start_connect(self, owner_id: UUID, operate: bool = False) -> BeloConnectStart:
+        return await self._service.start_connect(owner_id, operate)
 
     async def finish_connect(
         self, state: str, code: str | None, error: str | None, issuer: str | None

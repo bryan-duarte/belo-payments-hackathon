@@ -44,16 +44,17 @@ class BeloConnectionService:
         self._state_ttl = state_ttl
         self._server: BeloAuthServer | None = None
 
-    async def start_connect(self, owner_id: UUID) -> BeloConnectStart:
+    async def start_connect(self, owner_id: UUID, operate: bool = False) -> BeloConnectStart:
         server = await self._auth_server()
         client = await self._ensure_client(server)
         state, pkce = new_state(), new_pkce_pair()
         await self._repository.add_pending(
             state, owner_id, server.issuer, client.client_id, pkce.verifier
         )
-        logger.info("belo_connect_started", owner_id=str(owner_id))
+        requested_scopes = self._requested_scopes(server.scopes, operate)
+        logger.info("belo_connect_started", owner_id=str(owner_id), operate=operate)
         return BeloConnectStart(
-            authorize_url=self._oauth.authorize_url(server, client, state, pkce)
+            authorize_url=self._oauth.authorize_url(server, client, state, pkce, requested_scopes)
         )
 
     async def finish_connect(
@@ -145,6 +146,11 @@ class BeloConnectionService:
                 await self._oauth.revoke(server, client, token)
         except Exception:
             logger.warning("belo_revoke_failed", exc_info=True)
+
+    def _requested_scopes(self, offered_scopes: list[str], operate: bool) -> list[str]:
+        if operate:
+            return offered_scopes
+        return [scope for scope in offered_scopes if scope not in self._operate_scopes]
 
     def _can_operate(self, scopes: list[str]) -> bool | None:
         if not self._operate_scopes or not scopes:

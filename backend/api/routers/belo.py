@@ -21,8 +21,10 @@ async def get_connection(user: CurrentUserDep, clients: ClientsDep) -> BeloConne
 
 
 @belo_router.post("/connect")
-async def start_connect(user: CurrentUserDep, clients: ClientsDep) -> BeloConnectStart:
-    return await clients.belo_connection.start_connect(user.user_id)
+async def start_connect(
+    user: CurrentUserDep, clients: ClientsDep, operate: Annotated[bool, Query()] = False
+) -> BeloConnectStart:
+    return await clients.belo_connection.start_connect(user.user_id, operate)
 
 
 @belo_router.delete("/connection", status_code=status.HTTP_204_NO_CONTENT)
