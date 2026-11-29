@@ -44,7 +44,10 @@ class Classification:
 
 
 async def classify(
-    decisions: DecisionsClient, banks: list[BankProfileView], message: InboundMessage
+    decisions: DecisionsClient,
+    banks: list[BankProfileView],
+    message: InboundMessage,
+    attachment_text: str | None = None,
 ) -> Classification:
     bank_slug = matching_bank(banks, message)
     decision_input = DecisionInput(
@@ -54,6 +57,7 @@ async def classify(
             "subject": message.subject,
             "body_excerpt": message.body_text[:BODY_EXCERPT_CHARS],
             "attachments": [attachment.filename for attachment in message.attachments],
+            "attachment_excerpt": (attachment_text or "")[:BODY_EXCERPT_CHARS],
         }
     )
     try:

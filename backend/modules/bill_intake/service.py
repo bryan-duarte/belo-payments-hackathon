@@ -139,8 +139,13 @@ class BillIntakeService:
         if not verdict.allowed:
             await self._flag(message, CONTENT_BLOCKED_REASON)
             return
+        attachment_text = None
+        if message.source is MessageSource.WHATSAPP:
+            attachment_text = await self._deps.documents.attachment_markdown(message)
+            if not await self._attachment_is_allowed(message, attachment_text):
+                return
         banks = await self._deps.statements.banks(message.owner_id)
-        classification = await classify(self._deps.decisions, banks, message)
+        classification = await classify(self._deps.decisions, banks, message, attachment_text)
         await self._repository.set_kind(message.id, classification.kind, classification.confidence)
         logger.info(
             "inbound_message_classified",
@@ -154,7 +159,7 @@ class BillIntakeService:
             case MessageKind.BANK_STATEMENT:
                 await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_BANK_ERROR)
             case MessageKind.BILL:
-                await self._register_bill(message)
+                await self._register_bill(message, attachment_text)
             case _:
                 await self._repository.mark(message.id, MessageStatus.IGNORED)
 
@@ -176,12 +181,10 @@ class BillIntakeService:
             await self._deps.financial_memory.generate(message.owner_id, GenerationMode.DAILY)
             await self._deps.calendar.plan(message.owner_id)
 
-    async def _register_bill(self, message: InboundMessage) -> None:
-        attachment_text = await self._deps.documents.attachment_markdown(message)
-        if attachment_text:
-            verdict = await self._deps.guardrails.check_content(attachment_text)
-            if not verdict.allowed:
-                await self._flag(message, ATTACHMENT_BLOCKED_REASON)
+    async def _register_bill(self, message: InboundMessage, attachment_text: str | None) -> None:
+        if attachment_text is None:
+            attachment_text = await self._deps.documents.attachment_markdown(message)
+            if not await self._attachment_is_allowed(message, attachment_text):
                 return
         bill = await bill_extraction.extract_bill(
             self._deps.llm, self._deps.prompts, message, attachment_text
@@ -198,6 +201,14 @@ class BillIntakeService:
         item = await self._deps.calendar.upsert_bill(message.owner_id, draft, profile.salary_day)
         await self._repository.mark(message.id, MessageStatus.ROUTED, result_ref=str(item.id))
         await self._deps.events.publish(_bill_detected_event(message, item))
+
+    async def _attachment_is_allowed(self, message: InboundMessage, attachment_text: str) -> bool:
+        if not attachment_text:
+            return True
+        verdict = await self._deps.guardrails.check_content(attachment_text)
+        if not verdict.allowed:
+            await self._flag(message, ATTACHMENT_BLOCKED_REASON)
+        return verdict.allowed
 
     async def _flag(self, message: InboundMessage, reason: str) -> None:
         await self._repository.mark(message.id, MessageStatus.FLAGGED, error=reason)
