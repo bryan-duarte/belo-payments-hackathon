@@ -30,7 +30,7 @@ import { api } from "@/lib/api";
 import type { StatementDetail, StatementView } from "@/lib/ledgerTypes";
 
 const ROW_LINK_CLASS =
-  "grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-4 text-left transition-colors hover:bg-cloud/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet sm:grid-cols-[minmax(0,1fr)_160px_120px_150px] sm:px-3 sm:-mx-3 sm:rounded-xl";
+  "grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-4 text-left transition-colors hover:[&_.row-title]:text-violet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet sm:grid-cols-[minmax(0,1fr)_160px_120px_150px]";
 const STATUS_PILL_CLASS =
   "inline-flex h-6 items-center rounded-full bg-cloud px-2.5 font-medium text-[12px] text-graphite";
 
@@ -61,7 +61,7 @@ function StatementRow({ statement }: { statement: StatementView }) {
     <li className="border-mist border-b last:border-b-0">
       <Link href={`/statements?id=${statement.id}`} className={ROW_LINK_CLASS}>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-medium text-inkstone">
+          <span className="row-title truncate font-medium text-inkstone transition-colors">
             {statementTitle(statement)}
           </span>
           <span className="truncate text-[13px] text-slate">

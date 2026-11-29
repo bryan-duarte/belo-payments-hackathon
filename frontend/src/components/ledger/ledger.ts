@@ -77,13 +77,12 @@ export function bankName(slug: string, names: Record<string, string>): string {
   return names[slug] ?? slug.toUpperCase();
 }
 
-// Where a row came from, in words: "BCI · Tarjeta ·· 4349" or "Cuenta Belo".
+// Where a row came from, in words: "BCI ·· 4349" or "Cuenta Belo".
 export function originDetail(
   row: LedgerTransaction,
   names: Record<string, string>,
 ): string {
   if (row.source === "belo") return "Cuenta Belo";
-  const card = cardText(row.card_last4);
   const bank = bankName(row.bank_slug, names);
-  return card ? `${bank} · ${card}` : bank;
+  return row.card_last4 ? `${bank} ·· ${row.card_last4}` : bank;
 }

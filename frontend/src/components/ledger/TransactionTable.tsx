@@ -27,7 +27,7 @@ function Columns({ showOrigin }: { showOrigin: boolean }) {
     <colgroup>
       <col className="w-[112px]" />
       <col />
-      {showOrigin && <col className="w-[208px]" />}
+      {showOrigin && <col className="w-[200px]" />}
       <col className="w-[136px]" />
     </colgroup>
   );
@@ -85,20 +85,22 @@ function Row({
       </td>
       {showOrigin && (
         <td className={CELL_CLASS}>
-          <div className="flex flex-col items-start gap-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={SOURCE_PILL_CLASS}>
               {SOURCE_LABEL[row.source]}
             </span>
-            <span className="text-[13px] text-slate">
-              {originDetail(row, bankNames)}
-            </span>
-            {row.statement_id && (
+            {row.statement_id ? (
               <Link
                 href={`/statements?id=${row.statement_id}`}
                 className={LINK_CLASS}
+                title="Ver la cartola de este movimiento"
               >
-                Ver cartola
+                {originDetail(row, bankNames)}
               </Link>
+            ) : (
+              <span className="text-[13px] text-slate">
+                {originDetail(row, bankNames)}
+              </span>
             )}
           </div>
         </td>
