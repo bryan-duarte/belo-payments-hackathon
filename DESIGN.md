@@ -470,6 +470,29 @@ Product data colors (for example a green chart line) may appear inside charts on
 - Dialogs and drawers: 16px radius, Porcelain surface, the single soft shadow from the landing system.
 - One primary violet button per dialog or page section. Secondary actions use the ghost or neutral pill.
 
+### Imagery in the console
+
+Images never sit inside dense data views (tables, lists, the calendar grid). They appear only at moments with room to breathe: empty states, the Belo connect hero, the onboarding welcome. See "Product imagery" below.
+
 ### Motion
 
 Keep it quiet: 120-180ms color and opacity transitions for hover, press and state changes only. No entrance animations, parallax or scroll effects. Honor `prefers-reduced-motion`.
+
+## Product imagery
+
+Decision (Bryan, 2026-11-29): the product uses abstract imagery, like top fintechs do. This replaces the "no photography, no illustration, no decorative graphics" line in "Imagery" above for this product. Product mockups stay the main hero device on the landing page.
+
+- **Style:** abstract 3D forms in frosted glass and matte porcelain, soft studio light, white background, Signal Violet as the only accent (as translucent glass or soft light), graphite and pale gray for the rest. No text, logos, people or UI inside the image.
+- **Source:** generated with Cenini. Files live in `frontend/public/images/` as `.webp`.
+- **Where:** landing hero and section bands, sign in, onboarding welcome, Belo connect hero, empty states. Never inside tables, lists or the calendar grid.
+- **How:** decorative images get `alt=""`. Keep generous white space around them; never crop the violet element.
+
+| File | Ratio | Use |
+|------|-------|-----|
+| `hero-flow.webp` | 16:9 | Landing hero (ribbon through discs, empty left third) |
+| `calendar-planes.webp` | 16:9 | Landing "how it works" band |
+| `trust-rings.webp` | 4:3 | Landing trust and security section |
+| `signin-ribbon.webp` | 16:9 | Sign in background band |
+| `onboarding-cards.webp` | 3:4 | Onboarding welcome panel |
+| `wallet-bridge.webp` | 4:3 | Belo connect hero |
+| `empty-pebble.webp` | 1:1 | Empty states |

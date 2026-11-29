@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { type FormEvent, useEffect, useState } from "react";
 import {
   CARD_CLASS,
@@ -7,9 +8,20 @@ import {
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
   PAGE_HEADING_CLASS,
+  PAGE_SUBHEADING_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
-import { ApiError, api } from "@/lib/api";
+import { MemoryFields } from "@/components/memory/MemoryFields";
+import { MEMORY_CELL_CLASS, MemoryRow } from "@/components/memory/MemoryRow";
+import {
+  cleanDraft,
+  draftError,
+  EMPTY_DRAFT,
+  errorMessage,
+  KIND_LABELS,
+  SOURCE_LABELS,
+} from "@/components/memory/memoryDraft";
+import { api } from "@/lib/api";
 import type {
   MemoryCreate,
   MemoryKind,
@@ -17,295 +29,65 @@ import type {
   MemorySource,
 } from "@/lib/types";
 
-const MEMORY_KINDS: { value: MemoryKind; label: string }[] = [
-  { value: "preference", label: "Preference" },
-  { value: "fact", label: "Fact" },
-  { value: "feedback", label: "Feedback" },
-];
-const KIND_LABELS: Record<MemoryKind, string> = {
-  preference: "Preference",
-  fact: "Fact",
-  feedback: "Feedback",
-};
-const SOURCE_LABELS: Record<MemorySource, string> = {
-  run: "Learned from a run",
-  approval: "Learned from an approval",
-  rejection: "Learned from a rejection",
-  manual: "Added by you",
-};
-const TEXT_MIN_CHARS = 3;
-const TEXT_MAX_CHARS = 280;
-const EMPTY_DRAFT: MemoryCreate = {
-  kind: "preference",
-  text: "",
-  counterparty: null,
-};
-const LINK_BUTTON_CLASS =
-  "min-h-10 rounded-lg px-2 text-sm text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-40";
+const ALL = "all";
+const FILTER_SELECT_CLASS =
+  "min-h-10 rounded-full border border-mist bg-porcelain px-4 text-inkstone text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
+const HEAD_CELL_CLASS =
+  "border-mist border-b px-3 py-2.5 text-left align-bottom font-medium text-[13px] text-smoke";
+const COLUMNS = ["Memory", "Kind", "About", "Source", "Changed"];
 
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
-}
-
-function draftError(draft: MemoryCreate): string | null {
-  const length = draft.text.trim().length;
-  if (length < TEXT_MIN_CHARS) return "Write at least a few words.";
-  if (length > TEXT_MAX_CHARS) {
-    return `Keep it under ${TEXT_MAX_CHARS} characters.`;
-  }
-  return null;
-}
-
-function cleanDraft(draft: MemoryCreate): MemoryCreate {
-  const counterparty = draft.counterparty?.trim() || null;
-  return { kind: draft.kind, text: draft.text.trim(), counterparty };
-}
-
-function formatDate(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-  });
-}
-
-function MemoryFields({
-  draft,
-  onChange,
-  idPrefix,
-}: {
-  draft: MemoryCreate;
-  onChange: (draft: MemoryCreate) => void;
-  idPrefix: string;
-}) {
+function PlusIcon() {
   return (
-    <div className="flex flex-col gap-3">
-      <label
-        htmlFor={`${idPrefix}-text`}
-        className="flex flex-col gap-1.5 text-sm"
-      >
-        What should the agent remember?
-        <textarea
-          id={`${idPrefix}-text`}
-          rows={2}
-          maxLength={TEXT_MAX_CHARS}
-          value={draft.text}
-          placeholder="Netflix is fine up to 20 USD without asking."
-          onChange={(event) => onChange({ ...draft, text: event.target.value })}
-          className={INPUT_CLASS}
-        />
-      </label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-sm">
-          Kind
-          <select
-            value={draft.kind}
-            onChange={(event) =>
-              onChange({ ...draft, kind: event.target.value as MemoryKind })
-            }
-            className={INPUT_CLASS}
-          >
-            {MEMORY_KINDS.map((kind) => (
-              <option key={kind.value} value={kind.value}>
-                {kind.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          About (optional)
-          <input
-            value={draft.counterparty ?? ""}
-            placeholder="Netflix"
-            onChange={(event) =>
-              onChange({ ...draft, counterparty: event.target.value })
-            }
-            className={INPUT_CLASS}
-          />
-        </label>
-      </div>
-    </div>
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
   );
 }
 
-function MemoryCard({
-  memory,
-  onSaved,
-  onDeleted,
-}: {
-  memory: MemoryRecord;
-  onSaved: (memory: MemoryRecord) => void;
-  onDeleted: (memoryId: string) => void;
-}) {
-  const [editDraft, setEditDraft] = useState<MemoryCreate | null>(null);
-  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+function byLastChange(left: MemoryRecord, right: MemoryRecord): number {
+  return right.updated_at.localeCompare(left.updated_at);
+}
 
-  async function run(action: () => Promise<void>, fallback: string) {
-    setIsBusy(true);
-    setError(null);
-    try {
-      await action();
-    } catch (actionError) {
-      setError(errorMessage(actionError, fallback));
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
-  function saveEdit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (editDraft === null) return;
-    const invalid = draftError(editDraft);
-    if (invalid) {
-      setError(invalid);
-      return;
-    }
-    run(async () => {
-      onSaved(await api.updateMemory(memory.id, cleanDraft(editDraft)));
-      setEditDraft(null);
-    }, "Could not save this memory.");
-  }
-
-  function toggleActive() {
-    run(async () => {
-      onSaved(await api.updateMemory(memory.id, { active: !memory.active }));
-    }, "Could not change this memory.");
-  }
-
-  function deleteMemory() {
-    run(async () => {
-      await api.deleteMemory(memory.id);
-      onDeleted(memory.id);
-    }, "Could not delete this memory.");
-  }
-
-  if (editDraft !== null) {
-    return (
-      <li className={CARD_CLASS}>
-        <form onSubmit={saveEdit} className="flex flex-col gap-4">
-          <MemoryFields
-            draft={editDraft}
-            onChange={setEditDraft}
-            idPrefix={memory.id}
-          />
-          {error && (
-            <p role="alert" className={ERROR_CLASS}>
-              {error}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setEditDraft(null);
-                setError(null);
-              }}
-              className={GHOST_BUTTON_CLASS}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isBusy}
-              className={PRIMARY_BUTTON_CLASS}
-            >
-              {isBusy ? "Saving..." : "Save"}
-            </button>
-          </div>
-        </form>
-      </li>
-    );
-  }
-
+function MemorySkeleton() {
   return (
-    <li
-      className={`${CARD_CLASS} flex flex-col gap-3 ${memory.active ? "" : "opacity-60"}`}
-    >
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-sunken px-2.5 py-1 font-medium">
-          {KIND_LABELS[memory.kind]}
-        </span>
-        {memory.counterparty && (
-          <span className="rounded-full border border-line px-2.5 py-1">
-            {memory.counterparty}
-          </span>
-        )}
-        {!memory.active && <span className="text-muted">Turned off</span>}
-      </div>
-      <p className="text-ink">{memory.text}</p>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-muted text-xs">
-          {SOURCE_LABELS[memory.source]} · {formatDate(memory.updated_at)}
-        </span>
-        <div className="flex flex-wrap gap-1">
-          {isConfirmingDelete ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setIsConfirmingDelete(false)}
-                className={LINK_BUTTON_CLASS}
-              >
-                Keep it
-              </button>
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={deleteMemory}
-                className={`${LINK_BUTTON_CLASS} font-medium text-ink`}
-              >
-                Yes, delete
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  setEditDraft({
-                    kind: memory.kind,
-                    text: memory.text,
-                    counterparty: memory.counterparty,
-                  })
-                }
-                className={LINK_BUTTON_CLASS}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={toggleActive}
-                className={LINK_BUTTON_CLASS}
-              >
-                {memory.active ? "Turn off" : "Turn on"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsConfirmingDelete(true)}
-                className={LINK_BUTTON_CLASS}
-              >
-                Delete
-              </button>
-            </>
-          )}
+    <div aria-busy="true" className="flex flex-col">
+      <span className="sr-only">Loading what the agent remembers</span>
+      {[0, 1, 2, 3, 4].map((row) => (
+        <div
+          key={row}
+          className="flex items-center gap-4 border-mist border-b px-3 py-4"
+        >
+          <div className="h-5 w-9 animate-pulse rounded-full bg-cloud" />
+          <div className="h-4 flex-1 animate-pulse rounded bg-cloud" />
+          <div className="hidden h-4 w-20 animate-pulse rounded bg-cloud sm:block" />
+          <div className="hidden h-4 w-36 animate-pulse rounded bg-cloud md:block" />
+          <div className="h-4 w-12 animate-pulse rounded bg-cloud" />
         </div>
-      </div>
-      {error && (
-        <p role="alert" className={ERROR_CLASS}>
-          {error}
-        </p>
-      )}
-    </li>
+      ))}
+    </div>
   );
 }
 
 export default function MemoriesPage() {
   const [memories, setMemories] = useState<MemoryRecord[] | null>(null);
   const [draft, setDraft] = useState<MemoryCreate>(EMPTY_DRAFT);
+  const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [kindFilter, setKindFilter] = useState<MemoryKind | typeof ALL>(ALL);
+  const [sourceFilter, setSourceFilter] = useState<MemorySource | typeof ALL>(
+    ALL,
+  );
 
   useEffect(() => {
     api
@@ -327,11 +109,17 @@ export default function MemoriesPage() {
       const created = await api.createMemory(cleanDraft(draft));
       setMemories((current) => [created, ...(current ?? [])]);
       setDraft(EMPTY_DRAFT);
+      setIsAddOpen(false);
     } catch (createError) {
       setAddError(errorMessage(createError, "Could not add this memory."));
     } finally {
       setIsAdding(false);
     }
+  }
+
+  function closeAdd() {
+    setIsAddOpen(false);
+    setAddError(null);
   }
 
   function replaceMemory(updated: MemoryRecord) {
@@ -348,87 +136,223 @@ export default function MemoriesPage() {
     );
   }
 
-  const activeMemories = memories?.filter((memory) => memory.active) ?? [];
-  const inactiveMemories = memories?.filter((memory) => !memory.active) ?? [];
+  function clearFilters() {
+    setSearch("");
+    setKindFilter(ALL);
+    setSourceFilter(ALL);
+  }
+
+  const activeCount = memories?.filter((memory) => memory.active).length ?? 0;
+  const inactiveCount = (memories?.length ?? 0) - activeCount;
+  const query = search.trim().toLowerCase();
+  const visibleMemories = (memories ?? [])
+    .filter(
+      (memory) =>
+        (kindFilter === ALL || memory.kind === kindFilter) &&
+        (sourceFilter === ALL || memory.source === sourceFilter) &&
+        (!query ||
+          memory.text.toLowerCase().includes(query) ||
+          memory.counterparty?.toLowerCase().includes(query)),
+    )
+    .sort(byLastChange);
+  const hasMemories = memories !== null && memories.length > 0;
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <h1 className={PAGE_HEADING_CLASS}>Memory</h1>
-        <p className="text-muted text-sm">
-          What the agent remembers about you. It uses these as preferences and
-          never as rules: your limits always decide whether money moves.
-        </p>
-      </div>
-      <form
-        onSubmit={handleAdd}
-        className={`${CARD_CLASS} flex flex-col gap-4`}
-      >
-        <h2 className="font-medium">Add a memory</h2>
-        <MemoryFields draft={draft} onChange={setDraft} idPrefix="new" />
-        {addError && (
-          <p role="alert" className={ERROR_CLASS}>
-            {addError}
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex max-w-2xl flex-col gap-1">
+          <h1 className={PAGE_HEADING_CLASS}>Memory</h1>
+          <p className={PAGE_SUBHEADING_CLASS}>
+            {hasMemories
+              ? `${activeCount} in use · ${inactiveCount} turned off. `
+              : ""}
+            The agent uses these as preferences, never as rules: your limits
+            always decide whether money moves.
           </p>
-        )}
-        <div className="flex justify-end">
+        </div>
+        {!isAddOpen && (
           <button
-            type="submit"
-            disabled={isAdding}
+            type="button"
+            onClick={() => setIsAddOpen(true)}
             className={PRIMARY_BUTTON_CLASS}
           >
-            {isAdding ? "Adding..." : "Remember this"}
+            <PlusIcon />
+            Remember this
           </button>
-        </div>
-      </form>
+        )}
+      </div>
+
+      {isAddOpen && (
+        <form
+          onSubmit={handleAdd}
+          className={`${CARD_CLASS} flex flex-col gap-3 p-4`}
+        >
+          <h2 className="font-medium text-inkstone">
+            What should the agent remember?
+          </h2>
+          <MemoryFields draft={draft} onChange={setDraft} idPrefix="new" />
+          <div className="flex flex-wrap items-center gap-2">
+            {addError && (
+              <p role="alert" className={ERROR_CLASS}>
+                {addError}
+              </p>
+            )}
+            <div className="ml-auto flex gap-2">
+              <button
+                type="button"
+                onClick={closeAdd}
+                className={GHOST_BUTTON_CLASS}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isAdding}
+                className={PRIMARY_BUTTON_CLASS}
+              >
+                {isAdding ? "Adding..." : "Remember this"}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
       {loadError && (
         <p role="alert" className={ERROR_CLASS}>
           {loadError}
         </p>
       )}
-      {memories === null && !loadError && (
-        <div
-          className="h-40 animate-pulse rounded-lg bg-sunken"
-          aria-busy="true"
-        />
-      )}
+
+      {memories === null && !loadError && <MemorySkeleton />}
+
       {memories !== null && memories.length === 0 && (
-        <p className="text-muted text-sm">
-          Nothing yet. The agent learns from your approvals, rejections and
-          instructions, or you can add a memory above.
-        </p>
-      )}
-      {activeMemories.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-medium">In use ({activeMemories.length})</h2>
-          <ul className="flex flex-col gap-3">
-            {activeMemories.map((memory) => (
-              <MemoryCard
-                key={memory.id}
-                memory={memory}
-                onSaved={replaceMemory}
-                onDeleted={removeMemory}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      {inactiveMemories.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-medium">
-            Turned off ({inactiveMemories.length})
+        <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+          <Image
+            src="/images/empty-pebble.webp"
+            alt=""
+            width={112}
+            height={112}
+          />
+          <h2 className="font-bold text-inkstone text-lg">
+            The agent does not remember anything yet
           </h2>
-          <ul className="flex flex-col gap-3">
-            {inactiveMemories.map((memory) => (
-              <MemoryCard
-                key={memory.id}
-                memory={memory}
-                onSaved={replaceMemory}
-                onDeleted={removeMemory}
+          <p className="max-w-md text-slate text-sm">
+            It learns from your approvals, rejections and instructions. You can
+            also tell it something now.
+          </p>
+          {isAddOpen ? null : (
+            <button
+              type="button"
+              onClick={() => setIsAddOpen(true)}
+              className={GHOST_BUTTON_CLASS}
+            >
+              Add a memory
+            </button>
+          )}
+        </div>
+      )}
+
+      {hasMemories && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="w-full sm:w-72">
+              <span className="sr-only">Search memories</span>
+              <input
+                type="search"
+                value={search}
+                placeholder="Search memories"
+                onChange={(event) => setSearch(event.target.value)}
+                className={INPUT_CLASS}
               />
-            ))}
-          </ul>
-        </section>
+            </label>
+            <label>
+              <span className="sr-only">Kind</span>
+              <select
+                value={kindFilter}
+                onChange={(event) =>
+                  setKindFilter(event.target.value as MemoryKind | typeof ALL)
+                }
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value={ALL}>Kind: All</option>
+                {Object.entries(KIND_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    Kind: {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Source</span>
+              <select
+                value={sourceFilter}
+                onChange={(event) =>
+                  setSourceFilter(
+                    event.target.value as MemorySource | typeof ALL,
+                  )
+                }
+                className={FILTER_SELECT_CLASS}
+              >
+                <option value={ALL}>Source: All</option>
+                {Object.entries(SOURCE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    Source: {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="ml-auto text-[13px] text-slate">
+              Sorted by last change
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-sm">
+              <thead>
+                <tr>
+                  <th scope="col" className={`${HEAD_CELL_CLASS} w-14`}>
+                    In use
+                  </th>
+                  {COLUMNS.map((column) => (
+                    <th key={column} scope="col" className={HEAD_CELL_CLASS}>
+                      {column}
+                    </th>
+                  ))}
+                  <th scope="col" className={HEAD_CELL_CLASS}>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleMemories.map((memory) => (
+                  <MemoryRow
+                    key={memory.id}
+                    memory={memory}
+                    onSaved={replaceMemory}
+                    onDeleted={removeMemory}
+                  />
+                ))}
+                {visibleMemories.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={COLUMNS.length + 2}
+                      className={`${MEMORY_CELL_CLASS} text-slate`}
+                    >
+                      No memory matches these filters.{" "}
+                      <button
+                        type="button"
+                        onClick={clearFilters}
+                        className="rounded font-medium text-inkstone underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-violet"
+                      >
+                        Clear filters
+                      </button>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

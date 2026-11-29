@@ -1,7 +1,7 @@
 import { formatMoney, formatRelative } from "@/lib/format";
 import type { InboxItem } from "@/lib/types";
 
-const KIND_LABELS: Record<InboxItem["kind"], string> = {
+export const KIND_LABELS: Record<InboxItem["kind"], string> = {
   run: "Agent run",
   approval: "Needs your approval",
   suggestion: "Suggestion",
@@ -22,29 +22,50 @@ const STATUS_LABELS: Record<string, string> = {
   info: "For you",
 };
 
-function KindMark({ item }: { item: InboxItem }) {
-  if (item.needs_you) {
-    return (
-      <span
-        aria-hidden
-        className="flex size-4 shrink-0 items-center justify-center rounded-full bg-belo font-bold text-[10px] text-white"
-      >
-        !
-      </span>
-    );
-  }
+export function statusLabel(item: InboxItem): string {
+  return STATUS_LABELS[item.status] ?? item.status;
+}
+
+// Monoline 16px marks, one per kind of thread. Stroke follows the text color.
+const MARK_PATHS = {
+  run: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 9v6l5-3-5-3Z",
+  approval: "M8.5 12.5l2.5 2.5 4.5-5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
+  suggestion:
+    "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z",
+  notice:
+    "M12 9v4m0 3.5v.01M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z",
+  lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z",
+};
+
+function markPath(item: InboxItem): string {
+  if (item.status === "needs_password") return MARK_PATHS.lock;
+  return MARK_PATHS[item.kind];
+}
+
+export function KindMark({ item }: { item: InboxItem }) {
   const isLive = item.status === "running" || item.status === "queued";
+  const tone = item.needs_you
+    ? "border-violet text-violet"
+    : isLive
+      ? "border-inkstone bg-inkstone text-porcelain"
+      : "border-mist bg-porcelain text-graphite";
   return (
     <span
       aria-hidden
-      className="relative flex size-4 shrink-0 items-center justify-center"
+      className={`flex size-7 shrink-0 items-center justify-center rounded-full border ${tone}`}
     >
-      {isLive && (
-        <span className="absolute size-2 animate-ping rounded-full bg-belo opacity-60" />
-      )}
-      <span
-        className={`size-2 rounded-full ${isLive ? "bg-belo" : "bg-current opacity-40"}`}
-      />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="size-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={markPath(item)} />
+      </svg>
     </span>
   );
 }
@@ -59,45 +80,41 @@ export function InboxList({
   onSelect: (item: InboxItem) => void;
 }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-mist border-mist border-b">
       {items.map((item) => {
         const isSelected = item.id === selectedId;
-        const metaTone = isSelected ? "text-white/70" : "text-muted";
         return (
           <li key={`${item.kind}:${item.id}`}>
             <button
               type="button"
               aria-current={isSelected}
               onClick={() => onSelect(item)}
-              className={`flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ink focus-visible:-outline-offset-2 ${isSelected ? "bg-ink text-white" : "text-ink hover:bg-sunken"}`}
+              className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-violet focus-visible:-outline-offset-2 md:px-6 ${isSelected ? "bg-cloud shadow-[inset_3px_0_0_var(--color-violet)]" : "hover:bg-cloud"}`}
             >
-              <span className="flex items-center gap-2">
-                <KindMark item={item} />
-                <span className="truncate font-medium text-sm">
+              <KindMark item={item} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate text-inkstone text-sm">
                   {item.title}
                 </span>
-                <span className={`ml-auto shrink-0 text-xs ${metaTone}`}>
-                  {formatRelative(item.at)}
+                <span className="truncate text-slate text-xs">
+                  <span
+                    className={
+                      item.needs_you ? "font-medium text-inkstone" : ""
+                    }
+                  >
+                    {statusLabel(item)}
+                  </span>
+                  {item.subtitle && ` · ${item.subtitle}`}
                 </span>
               </span>
-              <span
-                className={`flex items-center gap-2 pl-6 text-xs ${metaTone}`}
-              >
-                <span className="shrink-0">
-                  {KIND_LABELS[item.kind]} ·{" "}
-                  {STATUS_LABELS[item.status] ?? item.status}
-                </span>
+              <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs">
+                <span className="text-smoke">{formatRelative(item.at)}</span>
                 {item.amount && (
-                  <span className="ml-auto shrink-0 font-mono tabular-nums">
+                  <span className="text-inkstone tabular-nums">
                     {formatMoney(item.amount)}
                   </span>
                 )}
               </span>
-              {item.subtitle && (
-                <span className={`line-clamp-2 pl-6 text-xs ${metaTone}`}>
-                  {item.subtitle}
-                </span>
-              )}
             </button>
           </li>
         );
@@ -108,11 +125,15 @@ export function InboxList({
 
 export function InboxListSkeleton() {
   return (
-    <ul aria-hidden className="divide-y divide-line">
-      {[0, 1, 2, 3].map((row) => (
-        <li key={row} className="flex flex-col gap-2 px-4 py-3">
-          <div className="h-3.5 w-2/3 animate-pulse rounded bg-sunken" />
-          <div className="h-3 w-1/3 animate-pulse rounded bg-sunken" />
+    <ul aria-hidden className="divide-y divide-mist">
+      {[0, 1, 2, 3, 4].map((row) => (
+        <li key={row} className="flex items-center gap-3 px-4 py-3 md:px-6">
+          <span className="size-7 shrink-0 animate-pulse rounded-full bg-cloud" />
+          <span className="flex flex-1 flex-col gap-2">
+            <span className="h-3.5 w-2/3 animate-pulse rounded bg-cloud" />
+            <span className="h-3 w-1/2 animate-pulse rounded bg-cloud" />
+          </span>
+          <span className="h-3 w-10 animate-pulse rounded bg-cloud" />
         </li>
       ))}
     </ul>

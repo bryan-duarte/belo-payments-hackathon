@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { Wordmark } from "@/components/brand/Wordmark";
 import { CARD_CLASS, ERROR_CLASS } from "@/components/console/styles";
 import { api } from "@/lib/api";
 import { useRequireToken } from "@/lib/authGuard";
@@ -99,7 +100,7 @@ function CallbackContent() {
         </p>
         <Link
           href={ONBOARDING_PATH}
-          className="text-sm font-medium hover:text-belo"
+          className="self-start rounded-full font-medium text-inkstone text-sm underline decoration-ash underline-offset-[3px] hover:decoration-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
         >
           Volver a la configuración
         </Link>
@@ -113,11 +114,11 @@ function ConfirmingNotice() {
   return (
     <p
       aria-live="polite"
-      className="flex items-center gap-3 text-muted text-sm"
+      className="flex items-center gap-3 text-slate text-sm"
     >
       <span
         aria-hidden
-        className="size-4 animate-spin rounded-full border-2 border-line border-t-ink"
+        className="size-4 animate-spin rounded-full border-2 border-mist border-t-inkstone"
       />
       Confirmando la conexión con tu Gmail...
     </p>
@@ -127,16 +128,21 @@ function ConfirmingNotice() {
 export default function GmailCallbackPage() {
   const isSignedIn = useRequireToken();
   return (
-    <main className="flex min-h-screen items-center justify-center px-5">
-      <div className={`${CARD_CLASS} w-full max-w-sm`}>
-        {isSignedIn ? (
-          <Suspense fallback={<ConfirmingNotice />}>
-            <CallbackContent />
-          </Suspense>
-        ) : (
-          <ConfirmingNotice />
-        )}
-      </div>
-    </main>
+    <div className="flex min-h-screen flex-col bg-porcelain">
+      <header className="flex min-h-16 items-center border-mist border-b px-5 md:px-7">
+        <Wordmark className="text-inkstone" />
+      </header>
+      <main className="flex flex-1 items-center justify-center px-5 py-10">
+        <div className={`${CARD_CLASS} w-full max-w-sm`}>
+          {isSignedIn ? (
+            <Suspense fallback={<ConfirmingNotice />}>
+              <CallbackContent />
+            </Suspense>
+          ) : (
+            <ConfirmingNotice />
+          )}
+        </div>
+      </main>
+    </div>
   );
 }

@@ -1,11 +1,12 @@
 import type { OperationStatus, RunStatus } from "@/lib/types";
 
+// Tones follow the status table in the DESIGN.md "Console adaptation" section.
 type Tone = "filled" | "outline" | "sunken";
 
 const TONE_CLASS: Record<Tone, string> = {
-  filled: "bg-ink text-white",
-  outline: "border border-ink text-ink",
-  sunken: "bg-sunken text-ink",
+  filled: "bg-inkstone text-porcelain",
+  outline: "border border-graphite text-graphite",
+  sunken: "bg-cloud text-inkstone",
 };
 
 const STATUS_TAGS: Record<
@@ -29,7 +30,7 @@ export function StatusTag({ status }: { status: OperationStatus | RunStatus }) {
   const tag = STATUS_TAGS[status];
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 font-medium text-xs ${TONE_CLASS[tag.tone]}`}
+      className={`inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 font-medium text-xs ${TONE_CLASS[tag.tone]}`}
     >
       {tag.label}
     </span>

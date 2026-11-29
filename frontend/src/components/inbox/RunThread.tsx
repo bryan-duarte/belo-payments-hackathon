@@ -70,26 +70,26 @@ function AuditPanel({ events }: { events: RunEvent[] }) {
     ["Tokens in / out", `${stats.inputTokens} / ${stats.outputTokens}`],
   ];
   return (
-    <section className="flex flex-col gap-3 border-line border-t pt-4">
-      <h3 className="font-medium text-muted text-xs uppercase tracking-wide">
-        Audit
-      </h3>
+    <section className="flex flex-col gap-3 border-mist border-t pt-4">
+      <h3 className="eyebrow text-smoke">Audit</h3>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cells.map(([label, value]) => (
           <div key={label} className="flex flex-col">
-            <dt className="text-muted text-xs">{label}</dt>
-            <dd className="font-mono text-sm">{value}</dd>
+            <dt className="text-slate text-xs">{label}</dt>
+            <dd className="font-bold text-inkstone text-sm tabular-nums">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
       <details className="text-xs">
-        <summary className="cursor-pointer select-none text-muted">
+        <summary className="cursor-pointer select-none rounded-sm text-slate hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
           Every event ({events.length})
         </summary>
-        <ol className="mt-2 flex max-h-72 flex-col gap-1 overflow-auto rounded bg-sunken p-2 font-mono">
+        <ol className="mt-2 flex max-h-72 flex-col gap-1 overflow-auto rounded-xl bg-cloud p-3 font-mono text-graphite">
           {events.map((event) => (
             <li key={event.seq} className="break-all">
-              <span className="text-muted">
+              <span className="text-smoke">
                 #{event.seq} {formatTimestamp(event.at)}
               </span>{" "}
               {event.type} {JSON.stringify(event.payload).slice(0, 300)}
@@ -147,7 +147,7 @@ function RunControls({
   return (
     <form
       onSubmit={sendSteer}
-      className="sticky bottom-0 flex flex-col gap-2 border-line border-t bg-canvas pt-3 pb-1"
+      className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-mist border-t bg-porcelain px-5 pt-3 pb-1 md:-mx-6 md:px-6"
     >
       <label htmlFor={`steer-${runId}`} className="sr-only">
         Steer the agent
@@ -159,7 +159,7 @@ function RunControls({
           maxLength={MAX_STEER_LENGTH}
           disabled={busy !== null}
           onChange={(event) => setSteer(event.target.value)}
-          placeholder="Steer the agent, e.g. “Use the ARS account instead”"
+          placeholder="Steer the agent, for example: Use the ARS account instead"
           className={INPUT_CLASS}
         />
         <div className="flex shrink-0 gap-2">
@@ -176,12 +176,14 @@ function RunControls({
             disabled={busy !== null}
             className={GHOST_BUTTON_CLASS}
           >
-            <span aria-hidden className="mr-2 size-2.5 bg-current" />
+            <span aria-hidden className="size-2.5 rounded-[2px] bg-current" />
             {busy === "stop" ? "Stopping..." : "Stop"}
           </button>
         </div>
       </div>
-      {notice && !error && <p className="text-muted text-xs">{notice}</p>}
+      {notice && !error && (
+        <output className="text-slate text-xs">{notice}</output>
+      )}
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}
@@ -246,20 +248,28 @@ export function RunThread({
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <span className="font-medium text-muted text-xs uppercase tracking-wide">
-          Agent run
-        </span>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="font-serif text-[28px] leading-tight">
-            {run ? run.instruction : "Loading..."}
-          </h2>
+          {run ? (
+            <h2 className="min-w-0 flex-1 font-bold text-inkstone text-xl leading-snug">
+              {run.instruction}
+            </h2>
+          ) : (
+            <span
+              aria-hidden
+              className="h-6 w-2/3 animate-pulse rounded bg-cloud"
+            />
+          )}
           {run && <StatusTag status={run.status} />}
         </div>
-        {run?.summary && !isLive && <p className="text-sm">{run.summary}</p>}
+        {run?.summary && !isLive && (
+          <p className="text-[15px] text-slate leading-relaxed">
+            {run.summary}
+          </p>
+        )}
       </header>
       <div aria-live="polite" className="flex flex-col gap-3">
         {entries.length === 0 && !streamError && (
-          <p className="text-muted text-sm">Waiting for the agent...</p>
+          <p className="text-slate text-sm">Waiting for the agent...</p>
         )}
         {entries.map((entry) => (
           <ThreadEntry key={entry.key} entry={entry} isLive={isLive} />

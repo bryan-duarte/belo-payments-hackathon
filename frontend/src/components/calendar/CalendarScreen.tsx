@@ -5,8 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Agenda } from "@/components/calendar/Agenda";
 import { ItemPanel } from "@/components/calendar/ItemPanel";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
+import { NeedsYou } from "@/components/calendar/NeedsYou";
 import {
   ERROR_CLASS,
+  GHOST_BUTTON_CLASS,
   PAGE_HEADING_CLASS,
   PILL_TOGGLE_CLASS,
 } from "@/components/console/styles";
@@ -22,32 +24,36 @@ import {
 } from "@/lib/calendarDates";
 import type { CalendarWindow } from "@/lib/calendarTypes";
 
-const LEGEND = [
-  ["◇", "Research"],
-  ["●", "Subscription"],
-  ["!", "Bill or card statement"],
-  ["★", "Offer"],
-];
+const ICON_BUTTON_CLASS =
+  "inline-flex size-10 items-center justify-center rounded-full border border-mist text-inkstone transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
+
+function Chevron({ direction }: { direction: "left" | "right" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={direction === "left" ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"} />
+    </svg>
+  );
+}
 
 function Legend() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 px-5 py-3 text-muted text-xs md:px-8">
-      {LEGEND.map(([mark, label]) => (
-        <li key={label} className="flex items-center gap-1.5">
-          <span aria-hidden className="font-bold text-ink">
-            {mark}
-          </span>
-          {label}
-        </li>
-      ))}
+    <ul className="flex gap-3 text-slate text-xs">
       <li className="flex items-center gap-1.5">
-        <span
-          aria-hidden
-          className="flex size-4 items-center justify-center rounded-full bg-belo font-bold text-[10px] text-white"
-        >
-          !
-        </span>
+        <i aria-hidden className="size-1.5 rounded-full bg-violet" />
         Needs you
+      </li>
+      <li className="flex items-center gap-1.5">
+        <i aria-hidden className="size-1.5 rounded-full bg-graphite" />
+        Planned
       </li>
     </ul>
   );
@@ -125,93 +131,106 @@ export function CalendarScreen() {
     : agendaFrom === todayKey
       ? "From today"
       : "This month";
+  const isLoading = calendarWindow === null && loadError === null;
+  const showDay = (day: string) => {
+    setFocusDay(day);
+    if (selectedItemId) selectItem(null);
+  };
 
   return (
-    <div data-wide className="flex min-h-screen flex-col">
-      <header className="flex flex-col gap-4 border-line border-b px-5 py-6 md:flex-row md:items-end md:justify-between md:px-8">
-        <div className="flex flex-col gap-1">
-          <h1 className={PAGE_HEADING_CLASS}>Calendar</h1>
-          <p className="text-muted text-sm">
-            What the agent pays attention to for you, day by day.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div
+      data-wide
+      className="grid min-h-screen lg:grid-cols-[300px_minmax(0,1fr)]"
+    >
+      <aside
+        aria-label="Month"
+        className="flex flex-col gap-4 border-mist border-b px-5 py-6 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:border-r lg:border-b-0"
+      >
+        <h1 className={PAGE_HEADING_CLASS}>Calendar</h1>
+        <div className="flex items-center justify-between gap-2">
           <p
             aria-live="polite"
-            className="mr-2 font-serif text-2xl first-letter:uppercase"
+            className="font-bold text-inkstone text-sm first-letter:uppercase"
           >
             {monthLabel(year, monthIndex)}
           </p>
-          <button
-            type="button"
-            aria-label="Previous month"
-            onClick={() => moveMonth(-1)}
-            className={PILL_TOGGLE_CLASS}
-          >
-            ‹
-          </button>
-          <button type="button" onClick={goToday} className={PILL_TOGGLE_CLASS}>
-            Today
-          </button>
-          <button
-            type="button"
-            aria-label="Next month"
-            onClick={() => moveMonth(1)}
-            className={PILL_TOGGLE_CLASS}
-          >
-            ›
-          </button>
-        </div>
-      </header>
-      {loadError && (
-        <div className="m-5 flex items-center gap-3">
-          <p role="alert" className={ERROR_CLASS}>
-            {loadError}
-          </p>
-          <button
-            type="button"
-            onClick={() => setRefreshKey((key) => key + 1)}
-            className={PILL_TOGGLE_CLASS}
-          >
-            Retry
-          </button>
-        </div>
-      )}
-      <div className="grid flex-1 lg:grid-cols-[1fr_minmax(18rem,24rem)]">
-        <section aria-label="Month" className="hidden min-w-0 flex-col md:flex">
-          <div className="px-5 pt-5 md:px-8">
-            <MonthGrid
-              weeks={weeks}
-              monthIndex={monthIndex}
-              entries={allEntries}
-              today={todayKey}
-              selectedItemId={selectedItemId}
-              isLoading={calendarWindow === null && loadError === null}
-              onSelect={selectItem}
-              onShowDay={setFocusDay}
-            />
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Previous month"
+              onClick={() => moveMonth(-1)}
+              className={ICON_BUTTON_CLASS}
+            >
+              <Chevron direction="left" />
+            </button>
+            <button
+              type="button"
+              onClick={goToday}
+              className={PILL_TOGGLE_CLASS}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              aria-label="Next month"
+              onClick={() => moveMonth(1)}
+              className={ICON_BUTTON_CLASS}
+            >
+              <Chevron direction="right" />
+            </button>
           </div>
-          <Legend />
-        </section>
-        <aside className="flex min-w-0 flex-col border-line lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto lg:border-l">
-          {selectedItemId ? (
-            <ItemPanel
-              key={selectedItemId}
-              itemId={selectedItemId}
-              onClose={() => selectItem(null)}
-              onChanged={() => setRefreshKey((key) => key + 1)}
-            />
-          ) : (
-            <Agenda
-              title={agendaTitle}
-              entries={agendaEntries}
-              selectedItemId={selectedItemId}
-              isLoading={calendarWindow === null && loadError === null}
-              onSelect={selectItem}
-              onReset={focusDay ? () => setFocusDay(null) : null}
-            />
-          )}
-        </aside>
+        </div>
+        <MonthGrid
+          weeks={weeks}
+          monthIndex={monthIndex}
+          entries={allEntries}
+          today={todayKey}
+          selectedDay={focusDay}
+          isLoading={isLoading}
+          onShowDay={showDay}
+        />
+        <Legend />
+        <hr className="border-mist" />
+        <NeedsYou
+          entries={allEntries}
+          selectedItemId={selectedItemId}
+          isLoading={isLoading}
+          onSelect={selectItem}
+        />
+      </aside>
+      <div className="flex min-w-0 flex-col gap-5 px-5 py-6 md:px-7">
+        {loadError && (
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className={ERROR_CLASS}>
+              {loadError}
+            </p>
+            <button
+              type="button"
+              onClick={() => setRefreshKey((key) => key + 1)}
+              className={GHOST_BUTTON_CLASS}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {selectedItemId ? (
+          <ItemPanel
+            key={selectedItemId}
+            itemId={selectedItemId}
+            onClose={() => selectItem(null)}
+            onChanged={() => setRefreshKey((key) => key + 1)}
+          />
+        ) : (
+          <Agenda
+            eyebrow={focusDay ? "Day" : monthLabel(year, monthIndex)}
+            title={agendaTitle}
+            entries={agendaEntries}
+            selectedItemId={selectedItemId}
+            isLoading={isLoading}
+            onSelect={selectItem}
+            onReset={focusDay ? () => setFocusDay(null) : null}
+          />
+        )}
       </div>
     </div>
   );

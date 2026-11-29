@@ -1,11 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import {
-  ERROR_CLASS,
-  INPUT_CLASS,
-  PRIMARY_BUTTON_CLASS,
-} from "@/components/console/styles";
+import { ERROR_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/console/styles";
 import { ApiError, api, GuardrailBlockedError } from "@/lib/api";
 import type { RunView } from "@/lib/types";
 
@@ -43,8 +39,8 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-2 md:max-w-xl">
-      <div className="flex gap-2">
+    <form onSubmit={submit} className="flex w-full flex-col gap-2 md:max-w-md">
+      <div className="flex items-center gap-2 rounded-[10px] border border-ash bg-porcelain py-1 pr-1 pl-3 transition-colors focus-within:border-inkstone focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-violet">
         <label htmlFor="ask-agent" className="sr-only">
           Ask the agent
         </label>
@@ -54,8 +50,8 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
           maxLength={MAX_INSTRUCTION_LENGTH}
           disabled={isSending}
           onChange={(event) => setInstruction(event.target.value)}
-          placeholder="Ask the agent, e.g. “Pay the 21,500 ARS Edesur bill”"
-          className={INPUT_CLASS}
+          placeholder="Ask the agent, for example: Pay the 21,500 ARS Edesur bill"
+          className="min-h-8 min-w-0 flex-1 bg-transparent text-inkstone text-sm outline-none placeholder:text-smoke disabled:text-slate"
         />
         <button
           type="submit"

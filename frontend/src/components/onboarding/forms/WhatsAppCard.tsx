@@ -2,12 +2,15 @@
 
 import { type SubmitEvent, useState } from "react";
 import {
-  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import {
+  ACTIVE_CARD_CLASS,
+  FormCardHeader,
+} from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { ApiError, api } from "@/lib/api";
 import type { OnboardingView, WhatsAppForm } from "@/lib/onboardingTypes";
@@ -51,13 +54,13 @@ export function WhatsAppCard({ formId, form, onView }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={`${CARD_CLASS} flex flex-col gap-3`}>
-      <h3 className="font-medium">Tu WhatsApp</h3>
-      <p className="text-muted text-sm">
-        Manda tus estados de cuenta en PDF al {form.sandbox_number} y los leo
-        por ti.
-      </p>
-      <label htmlFor={phoneFieldId} className="text-sm">
+    <form onSubmit={onSubmit} className={ACTIVE_CARD_CLASS}>
+      <FormCardHeader
+        icon="phone"
+        title={form.optional ? "Tu WhatsApp (opcional)" : "Tu WhatsApp"}
+        subtitle={`Manda tus estados de cuenta en PDF al ${form.sandbox_number} y los leo por ti.`}
+      />
+      <label htmlFor={phoneFieldId} className="text-[13px] text-graphite">
         Tu número de WhatsApp
       </label>
       <input

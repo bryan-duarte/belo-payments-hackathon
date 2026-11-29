@@ -1,11 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import { Wordmark } from "@/components/brand/Wordmark";
 import {
   CARD_CLASS,
   ERROR_CLASS,
   INPUT_CLASS,
+  PAGE_HEADING_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
 import { ApiError, api, tokenStore } from "@/lib/api";
@@ -13,6 +16,12 @@ import type { TokenResponse } from "@/lib/types";
 
 const HOME_PATH = "/calendar";
 const NICKNAME_PATTERN = "[A-Za-z0-9_]{3,20}";
+const NICKNAME_REGEX = /^[A-Za-z0-9_]{3,20}$/;
+const NICKNAME_MAX_LENGTH = 20;
+const NICKNAME_INPUT_ID = "nickname";
+
+const TEXT_LINK_CLASS =
+  "rounded-full text-sm text-slate transition-colors hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
 
 type Mode = "loading" | "nickname" | "email";
 
@@ -33,26 +42,61 @@ function loginErrorMessage(error: unknown, mode: Mode): string {
   return "Could not reach the server. Try again.";
 }
 
-function JudgesBanner() {
+function initials(nickname: string): string {
+  const parts = nickname.split("_").filter(Boolean);
+  const letters =
+    parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : nickname.slice(0, 2);
+  return letters.toUpperCase();
+}
+
+function CheckIcon() {
   return (
-    <aside className="flex flex-col gap-1.5 rounded-lg border border-belo/40 bg-belo/5 px-4 py-3 text-sm">
-      <p className="font-medium text-belo">For the hackathon judges</p>
-      <p className="text-ink">
-        Pick an @nickname and you get your own account with its own simulated
-        Belo bank. No password, no email.
-      </p>
-      <p className="text-muted text-xs">
-        This shortcut only exists to make judging quick and smooth. It is not
-        how Belo would sign people in: anyone who types the same nickname opens
-        the same account, and no real money ever moves.
-      </p>
-    </aside>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-3.5 shrink-0"
+    >
+      <path d="m5.5 12.5 4 4 9-9.5" />
+    </svg>
+  );
+}
+
+function RibbonBand() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[34vh] min-h-48"
+    >
+      <Image
+        src="/images/signin-ribbon.webp"
+        alt=""
+        fill
+        sizes="100vw"
+        className="object-cover object-bottom"
+      />
+    </div>
+  );
+}
+
+function LoadingHero() {
+  return (
+    <div aria-busy="true" className="flex w-full flex-col items-center gap-7">
+      <span className="h-3 w-44 animate-pulse rounded-full bg-cloud" />
+      <span className="h-20 w-full animate-pulse rounded-2xl bg-cloud md:h-28" />
+      <span className="h-20 w-full animate-pulse rounded-2xl bg-cloud" />
+    </div>
   );
 }
 
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("loading");
+  const [canUseNickname, setCanUseNickname] = useState(false);
   const [nickname, setNickname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,7 +106,10 @@ export default function LoginPage() {
   useEffect(() => {
     api
       .authConfig()
-      .then((config) => setMode(config.open_signup ? "nickname" : "email"))
+      .then((config) => {
+        setCanUseNickname(config.open_signup);
+        setMode(config.open_signup ? "nickname" : "email");
+      })
       .catch(() => setMode("email"));
   }, []);
 
@@ -94,68 +141,133 @@ export default function LoginPage() {
     setMode(next);
   }
 
+  const isNicknameValid = NICKNAME_REGEX.test(nickname);
+
   return (
-    <main className="flex min-h-screen items-center justify-center px-5 py-10">
-      <div className={`${CARD_CLASS} flex w-full max-w-md flex-col gap-5`}>
-        <div className="flex flex-col gap-1">
-          <h1 className="font-serif text-[38px] leading-[1.15]">Belo Agent</h1>
-          <p className="text-muted text-sm">
-            Pay within your budget, or ask first.
-          </p>
-        </div>
-        {mode === "loading" && (
-          <div
-            className="h-40 animate-pulse rounded-lg bg-sunken"
-            aria-busy="true"
-          />
-        )}
+    <main className="relative flex min-h-screen flex-col overflow-hidden bg-porcelain">
+      <RibbonBand />
+      <header className="relative flex items-center justify-between gap-4 px-5 py-6 md:px-14 md:py-10">
+        <Wordmark className="text-inkstone" />
         {mode === "nickname" && (
-          <form onSubmit={handleNickname} className="flex flex-col gap-4">
-            <JudgesBanner />
-            <label className="flex flex-col gap-1.5 text-sm">
-              Your nickname
-              <span className="flex items-center rounded-lg border border-line focus-within:border-ink">
-                <span aria-hidden className="pl-3 text-muted">
-                  @
-                </span>
-                <input
-                  autoComplete="nickname"
-                  required
-                  pattern={NICKNAME_PATTERN}
-                  title="3 to 20 letters, digits or underscores"
-                  value={nickname}
-                  onChange={(event) =>
-                    setNickname(event.target.value.replace(/^@/, ""))
-                  }
-                  placeholder="ada_lovelace"
-                  className={`${INPUT_CLASS} border-0 pl-1`}
-                />
+          <button
+            type="button"
+            onClick={() => switchMode("email")}
+            className={TEXT_LINK_CLASS}
+          >
+            Team member?{" "}
+            <span className="font-medium text-inkstone">
+              Sign in with email
+            </span>
+          </button>
+        )}
+        {mode === "email" && canUseNickname && (
+          <button
+            type="button"
+            onClick={() => switchMode("nickname")}
+            className={TEXT_LINK_CLASS}
+          >
+            Judge?{" "}
+            <span className="font-medium text-inkstone">Use a nickname</span>
+          </button>
+        )}
+      </header>
+
+      <div className="relative mx-auto flex w-full max-w-[720px] flex-1 flex-col items-center justify-center gap-7 px-5 pt-6 pb-[24vh]">
+        {mode === "loading" && <LoadingHero />}
+
+        {mode === "nickname" && (
+          <form
+            onSubmit={handleNickname}
+            className="flex w-full flex-col items-center gap-7"
+          >
+            <p className="eyebrow text-center">For the hackathon judges</p>
+            <label
+              htmlFor={NICKNAME_INPUT_ID}
+              className="flex w-full items-center border-inkstone border-b-2 focus-within:border-violet"
+            >
+              <span className="sr-only">Your nickname</span>
+              <span
+                aria-hidden="true"
+                className="mr-1 font-bold text-[clamp(44px,10vw,72px)] text-ash leading-none tracking-[-0.015em]"
+              >
+                @
               </span>
+              <input
+                id={NICKNAME_INPUT_ID}
+                autoComplete="nickname"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                pattern={NICKNAME_PATTERN}
+                maxLength={NICKNAME_MAX_LENGTH}
+                title="3 to 20 letters, digits or underscores"
+                aria-describedby="nickname-rules"
+                value={nickname}
+                onChange={(event) =>
+                  setNickname(event.target.value.replace(/^@/, ""))
+                }
+                placeholder="your_name"
+                className="h-20 w-full min-w-0 bg-transparent font-bold text-[clamp(44px,10vw,72px)] text-inkstone leading-none tracking-[-0.015em] caret-violet outline-none placeholder:text-ash md:h-28"
+              />
             </label>
+            <div className="flex w-full justify-between gap-4 text-slate text-sm">
+              <span id="nickname-rules" className="flex items-center gap-1.5">
+                {isNicknameValid && <CheckIcon />}
+                {nickname.length} of {NICKNAME_MAX_LENGTH} characters, letters,
+                digits and underscores
+              </span>
+              <span className="hidden shrink-0 sm:inline">Press Enter</span>
+            </div>
             {error && (
-              <p role="alert" className={ERROR_CLASS}>
+              <p role="alert" className={`${ERROR_CLASS} w-full`}>
                 {error}
               </p>
             )}
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={PRIMARY_BUTTON_CLASS}
-            >
-              {isSubmitting ? "Opening your bank..." : "Enter"}
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMode("email")}
-              className="text-muted text-sm hover:text-ink"
-            >
-              Team member? Sign in with email
-            </button>
+            <div className="flex w-full flex-col gap-4 rounded-2xl border border-mist bg-porcelain px-5 py-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cloud font-bold text-inkstone"
+                >
+                  {nickname ? initials(nickname) : "@"}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-bold text-inkstone">
+                    @{nickname || "your_name"}
+                  </p>
+                  <p className="text-slate text-sm">
+                    Your own account with a simulated Belo bank. No password, no
+                    email.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={isSubmitting || !isNicknameValid}
+                className={`${PRIMARY_BUTTON_CLASS} min-h-12 shrink-0 px-7 text-[15px]`}
+              >
+                {isSubmitting ? "Opening your bank..." : "Enter"}
+              </button>
+            </div>
+            <p className="max-w-[620px] text-center text-smoke text-xs">
+              This shortcut only exists to make judging quick. Anyone who types
+              the same nickname opens the same account, and no real money moves.
+            </p>
           </form>
         )}
+
         {mode === "email" && (
-          <form onSubmit={handleEmail} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1.5 text-sm">
+          <form
+            onSubmit={handleEmail}
+            className={`${CARD_CLASS} flex w-full max-w-md flex-col gap-4`}
+          >
+            <div className="flex flex-col gap-1">
+              <h1 className={PAGE_HEADING_CLASS}>Sign in</h1>
+              <p className="text-slate text-sm">
+                Pay within your budget, or ask first.
+              </p>
+            </div>
+            <label className="flex flex-col gap-1.5 text-sm text-inkstone">
               Email
               <input
                 type="email"
@@ -166,7 +278,7 @@ export default function LoginPage() {
                 className={INPUT_CLASS}
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-sm">
+            <label className="flex flex-col gap-1.5 text-sm text-inkstone">
               Password
               <input
                 type="password"

@@ -26,9 +26,3 @@ export const ERROR_CLASS =
 
 export const PILL_TOGGLE_CLASS =
   "inline-flex min-h-10 items-center rounded-full border border-mist px-4 text-sm text-inkstone transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:border-inkstone aria-pressed:bg-inkstone aria-pressed:text-white";
-
-export const CALENDAR_CELL_CLASS =
-  "flex min-h-28 min-w-0 flex-col gap-1 border-mist border-t border-l p-1.5";
-
-export const ENTRY_CHIP_CLASS =
-  "flex w-full min-w-0 items-start gap-1.5 rounded-lg px-1.5 py-1 text-left text-xs transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet aria-pressed:bg-violet-soft";

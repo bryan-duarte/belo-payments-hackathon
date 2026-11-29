@@ -2,12 +2,15 @@
 
 import { type SubmitEvent, useState } from "react";
 import {
-  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import {
+  ACTIVE_CARD_CLASS,
+  FormCardHeader,
+} from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { api } from "@/lib/api";
 import type { OnboardingView, PasswordForm } from "@/lib/onboardingTypes";
@@ -40,21 +43,27 @@ export function PasswordCard({ formId, form, onView }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={`${CARD_CLASS} flex flex-col gap-3`}>
-      <h3 className="font-medium">
-        Clave del estado de cuenta de {form.bank_name}
-      </h3>
-      {form.hint && (
-        <p className="text-muted text-sm">
-          {form.bank_name} dice: “{form.hint}”
-        </p>
+    <form onSubmit={onSubmit} className={ACTIVE_CARD_CLASS}>
+      <FormCardHeader
+        icon="lock"
+        title={`Clave del estado de cuenta de ${form.bank_name}`}
+      />
+      {(form.hint || form.expected_format) && (
+        <div className="flex flex-col gap-1 rounded-xl bg-cloud px-3.5 py-3">
+          {form.hint && (
+            <>
+              <p className="eyebrow">Del correo de {form.bank_name}</p>
+              <p className="text-[15px] text-inkstone">“{form.hint}”</p>
+            </>
+          )}
+          {form.expected_format && (
+            <p className="text-[13px] text-slate">
+              Formato esperado: {form.expected_format}
+            </p>
+          )}
+        </div>
       )}
-      {form.expected_format && (
-        <p className="text-muted text-sm">
-          Formato esperado: {form.expected_format}
-        </p>
-      )}
-      <label htmlFor={inputId} className="sr-only">
+      <label htmlFor={inputId} className="text-[13px] text-graphite">
         Clave del PDF de {form.bank_name}
       </label>
       <input

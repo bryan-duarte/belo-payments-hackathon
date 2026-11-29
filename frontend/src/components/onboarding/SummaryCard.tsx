@@ -95,7 +95,7 @@ export function SummaryCard({ data }: { data: Row }) {
   return (
     <div className={`${CARD_CLASS} flex flex-col gap-3`}>
       {isPlan && (
-        <p className="font-medium">
+        <p className="font-bold text-inkstone">
           {String(data.count)} eventos en tu calendario
         </p>
       )}
@@ -105,7 +105,7 @@ export function SummaryCard({ data }: { data: Row }) {
             <li key={fact} className="flex gap-2">
               <span
                 aria-hidden
-                className="mt-2 size-1.5 shrink-0 rounded-full bg-ink"
+                className="mt-2 size-1.5 shrink-0 rounded-full bg-inkstone"
               />
               {fact}
             </li>

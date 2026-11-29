@@ -2,12 +2,15 @@
 
 import { type SubmitEvent, useState } from "react";
 import {
-  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import {
+  ACTIVE_CARD_CLASS,
+  FormCardHeader,
+} from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { api } from "@/lib/api";
 import type { OnboardingView } from "@/lib/onboardingTypes";
@@ -49,9 +52,13 @@ export function UploadCard({ formId, bankOptions, onView, onCancel }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={`${CARD_CLASS} flex flex-col gap-3`}>
-      <h3 className="font-medium">Sube tus estados de cuenta</h3>
-      <label htmlFor={bankFieldId} className="text-sm">
+    <form onSubmit={onSubmit} className={ACTIVE_CARD_CLASS}>
+      <FormCardHeader
+        icon="file"
+        title="Sube tus estados de cuenta"
+        subtitle={`Hasta ${MAX_FILES} PDF a la vez.`}
+      />
+      <label htmlFor={bankFieldId} className="text-[13px] text-graphite">
         Banco
       </label>
       {bankOptions.length > 0 ? (
@@ -77,7 +84,7 @@ export function UploadCard({ formId, bankOptions, onView, onCancel }: Props) {
           className={INPUT_CLASS}
         />
       )}
-      <label htmlFor={fileFieldId} className="text-sm">
+      <label htmlFor={fileFieldId} className="text-[13px] text-graphite">
         Estados de cuenta en PDF
       </label>
       <input
@@ -87,7 +94,7 @@ export function UploadCard({ formId, bankOptions, onView, onCancel }: Props) {
         multiple
         disabled={isSending}
         onChange={(event) => onFiles(event.target.files)}
-        className="text-sm file:mr-3 file:rounded-full file:border file:border-ink file:bg-canvas file:px-4 file:py-2 file:font-medium file:text-ink file:text-sm"
+        className="text-slate text-sm file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border file:border-mist file:bg-porcelain file:px-4 file:font-medium file:text-inkstone file:text-sm hover:file:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:opacity-40"
       />
       {error && (
         <p role="alert" className={ERROR_CLASS}>

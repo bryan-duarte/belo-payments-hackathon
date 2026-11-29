@@ -8,13 +8,7 @@ import {
 } from "@/components/console/styles";
 import { ApiError, api } from "@/lib/api";
 import { formatRelative } from "@/lib/format";
-import type { InboxItem, Suggestion, SuggestionSeverity } from "@/lib/types";
-
-const SEVERITY_LABELS: Record<SuggestionSeverity, string> = {
-  high: "Act soon",
-  warning: "Worth a look",
-  info: "For you",
-};
+import type { InboxItem, Suggestion } from "@/lib/types";
 
 const ACCEPTED_NOTES: Record<Suggestion["action"]["kind"], string> = {
   freeze_card: "Done. The card is frozen. You can unfreeze it from Cards.",
@@ -22,6 +16,21 @@ const ACCEPTED_NOTES: Record<Suggestion["action"]["kind"], string> = {
     "The agent started a run for this. It follows your rules, so it may still ask for your approval.",
   acknowledge: "Marked as done.",
 };
+
+const IF_ACCEPTED: Record<Suggestion["action"]["kind"], string[]> = {
+  freeze_card: [
+    "The card is frozen right away",
+    "You can unfreeze it from Cards",
+  ],
+  agent_run: [
+    "The agent starts a run to do it",
+    "Your rules still apply. It may ask for your approval",
+  ],
+  acknowledge: ["The suggestion is marked as done"],
+};
+
+const LIST_ROW_CLASS =
+  "border-mist border-b py-2 text-inkstone text-sm leading-relaxed";
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError
@@ -41,12 +50,16 @@ export function SuggestionThread({
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const [busy, setBusy] = useState<"accept" | "dismiss" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     api
       .suggestion(item.id)
       .then(setSuggestion)
-      .catch(() => setSuggestion(null));
+      .catch(() => {
+        setSuggestion(null);
+        setLoadFailed(true);
+      });
   }, [item.id]);
 
   async function decide(choice: "accept" | "dismiss") {
@@ -66,68 +79,66 @@ export function SuggestionThread({
     }
   }
 
-  const severity = suggestion?.severity;
   const isOpen = suggestion?.status === "open";
 
   return (
-    <article className="flex flex-col gap-4">
-      <span className="flex items-center gap-2 font-medium text-muted text-xs uppercase tracking-wide">
-        Suggestion
-        {severity && (
-          <span
-            className={`rounded-full px-2 py-0.5 normal-case tracking-normal ${severity === "high" ? "bg-belo text-white" : "bg-sunken text-ink"}`}
-          >
-            {SEVERITY_LABELS[severity]}
-          </span>
-        )}
-      </span>
-      <h2 className="font-serif text-[28px] leading-tight">{item.title}</h2>
-      <p className="text-sm leading-relaxed">
+    <article className="flex flex-1 flex-col gap-5">
+      <h2 className="font-bold text-inkstone text-xl leading-snug">
+        {item.title}
+      </h2>
+      <p className="text-[15px] text-slate leading-relaxed">
         {suggestion?.insight ?? item.subtitle}
       </p>
-      {suggestion && (
-        <p className="text-muted text-xs">
-          Found {formatRelative(suggestion.created_at)} by the{" "}
-          {suggestion.trigger === "manual"
-            ? "scan you asked for"
-            : "daily scan"}{" "}
-          · based on {suggestion.evidence.length}{" "}
-          {suggestion.evidence.length === 1 ? "transaction" : "transactions"}
+      {loadFailed && (
+        <p role="alert" className={ERROR_CLASS}>
+          Could not load the details of this suggestion.
         </p>
       )}
-      {suggestion && isOpen && (
-        <div className="flex flex-wrap gap-2 pt-2">
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => decide("accept")}
-            className={PRIMARY_BUTTON_CLASS}
-          >
-            {busy === "accept" ? "Working..." : suggestion.action.label}
-          </button>
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => decide("dismiss")}
-            className={GHOST_BUTTON_CLASS}
-          >
-            {busy === "dismiss" ? "Dismissing..." : "Dismiss"}
-          </button>
+      {suggestion === null && !loadFailed && (
+        <div aria-hidden className="flex flex-col gap-2">
+          <div className="h-3 w-1/3 animate-pulse rounded bg-cloud" />
+          <div className="h-9 animate-pulse rounded bg-cloud" />
+          <div className="h-9 animate-pulse rounded bg-cloud" />
         </div>
       )}
+      {suggestion && suggestion.evidence.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h3 className="eyebrow text-smoke">How the agent found it</h3>
+          <ul>
+            {suggestion.evidence.map((line) => (
+              <li key={line} className={LIST_ROW_CLASS}>
+                {line}
+              </li>
+            ))}
+          </ul>
+          <p className="pt-1 text-smoke text-xs">
+            Found {formatRelative(suggestion.created_at)} by the{" "}
+            {suggestion.trigger === "manual"
+              ? "scan you asked for"
+              : "daily scan"}
+          </p>
+        </section>
+      )}
       {suggestion && isOpen && (
-        <p className="text-muted text-xs">
-          Nothing happens until you choose. The agent only suggests.
-        </p>
+        <section className="flex flex-col gap-1">
+          <h3 className="eyebrow text-smoke">If you accept</h3>
+          <ul>
+            {IF_ACCEPTED[suggestion.action.kind].map((line) => (
+              <li key={line} className={LIST_ROW_CLASS}>
+                {line}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {suggestion?.status === "accepted" && (
-        <div className="flex flex-col gap-2 rounded-lg bg-sunken px-4 py-3 text-sm">
+        <div className="flex flex-col gap-2 rounded-xl bg-cloud px-4 py-3 text-inkstone text-sm">
           <p>{ACCEPTED_NOTES[suggestion.action.kind]}</p>
           {suggestion.run_id && (
             <button
               type="button"
               onClick={() => onOpenRun(suggestion.run_id as string)}
-              className="self-start font-medium underline underline-offset-4"
+              className="self-start rounded-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             >
               Open the run
             </button>
@@ -135,7 +146,7 @@ export function SuggestionThread({
         </div>
       )}
       {suggestion?.status === "dismissed" && (
-        <p className="rounded-lg bg-sunken px-4 py-3 text-sm">
+        <p className="rounded-xl bg-cloud px-4 py-3 text-inkstone text-sm">
           Dismissed. The advisor will not raise this again.
         </p>
       )}
@@ -143,6 +154,31 @@ export function SuggestionThread({
         <p role="alert" className={ERROR_CLASS}>
           {error}
         </p>
+      )}
+      {suggestion && isOpen && (
+        <footer className="mt-auto flex flex-col gap-3 pt-2">
+          <p className="text-slate text-xs">
+            Nothing happens until you choose. The agent only suggests.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => decide("accept")}
+              className={PRIMARY_BUTTON_CLASS}
+            >
+              {busy === "accept" ? "Working..." : suggestion.action.label}
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => decide("dismiss")}
+              className={GHOST_BUTTON_CLASS}
+            >
+              {busy === "dismiss" ? "Dismissing..." : "Dismiss"}
+            </button>
+          </div>
+        </footer>
       )}
     </article>
   );
