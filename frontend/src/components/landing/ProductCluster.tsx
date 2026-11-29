@@ -1,4 +1,5 @@
-import { ChatIcon, FileIcon } from "./icons";
+import { KalendiumMark } from "@/components/brand/KalendiumMark";
+import { FileIcon } from "./icons";
 
 // Hero visual: a WhatsApp bill, the payment calendar and the Belo order it produced,
 // layered as product panels. Sample content only; nothing here is fetched.
@@ -58,7 +59,7 @@ function PhonePanel() {
     >
       <div className="flex items-center gap-2 border-mist border-b pb-3 font-bold text-[13px] text-inkstone">
         <span className="grid size-8 place-items-center rounded-full bg-cloud">
-          <ChatIcon className="size-4" />
+          <KalendiumMark className="size-4" />
         </span>
         Bills agent
         <span className="ml-auto font-medium text-smoke">WhatsApp</span>

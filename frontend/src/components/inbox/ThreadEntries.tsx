@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { AgentWorking } from "@/components/brand/AgentWorking";
 import {
   BeloOrderCard,
   type OrderCheck,
@@ -281,9 +282,8 @@ function OrderEntry({
   );
 }
 
-const STEP_DOT: Record<"done" | "working" | "error", string> = {
+const STEP_DOT: Record<"done" | "error", string> = {
   done: "bg-inkstone",
-  working: "border border-graphite animate-pulse",
   error: "border-2 border-inkstone bg-cloud",
 };
 
@@ -334,10 +334,14 @@ export function ThreadEntry({
     case "step":
       return (
         <div className="flex gap-3 text-sm">
-          <span
-            aria-hidden
-            className={`mt-1.5 size-2 shrink-0 rounded-full ${STEP_DOT[entry.state]}`}
-          />
+          {entry.state === "working" ? (
+            <AgentWorking className="mt-1 size-3 text-inkstone" />
+          ) : (
+            <span
+              aria-hidden
+              className={`mt-1.5 size-2 shrink-0 rounded-full ${STEP_DOT[entry.state]}`}
+            />
+          )}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex items-baseline gap-3">
               <span className="min-w-0 flex-1 font-medium text-inkstone">

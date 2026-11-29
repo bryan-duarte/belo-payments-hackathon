@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AgentWorking } from "@/components/brand/AgentWorking";
 import {
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
@@ -167,7 +168,18 @@ export function SuggestionThread({
               onClick={() => decide("accept")}
               className={PRIMARY_BUTTON_CLASS}
             >
-              {busy === "accept" ? "Working..." : suggestion.action.label}
+              {busy === "accept" ? (
+                <>
+                  <AgentWorking
+                    className="size-4"
+                    litColor="currentColor"
+                    trackOpacity={0.35}
+                  />
+                  Working...
+                </>
+              ) : (
+                suggestion.action.label
+              )}
             </button>
             <button
               type="button"

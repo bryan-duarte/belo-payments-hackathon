@@ -1,3 +1,5 @@
+import { DotMatrix } from "@/components/brand/DotMatrix";
+
 // Monoline icons for the landing page: 24px grid, 1.75px stroke, current color.
 
 type IconProps = { className?: string };
@@ -22,73 +24,46 @@ function Icon({
   );
 }
 
-export const ChatIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M4 5h16v11H9l-5 4z" />
-  </Icon>
+// Feature and trust icons: 5x5 dot pictograms on the logo grid. Ink days draw the shape,
+// one violet day marks the point of each idea. Rows top to bottom; see DotMatrix for the cells.
+const dotIcon = (pattern: readonly string[]) => (p: IconProps) => (
+  <DotMatrix pattern={pattern} className={p.className ?? "size-8"} />
 );
 
-export const CalendarIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="3" y="5" width="18" height="16" rx="2" />
-    <path d="M3 10h18M8 3v4M16 3v4" />
-  </Icon>
-);
-
-export const PlayIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M10 8l6 4-6 4z" />
-  </Icon>
-);
-
-export const InboxIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M3 13l3-8h12l3 8v6H3z" />
-    <path d="M3 13h5l1 2h6l1-2h5" />
-  </Icon>
-);
-
-export const BookmarkIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M6 3h12v18l-6-4-6 4z" />
-  </Icon>
-);
-
-export const SearchIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="M20 20l-4-4" />
-  </Icon>
-);
-
-export const SlidersIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-    <circle cx="16" cy="7" r="2" />
-    <circle cx="10" cy="17" r="2" />
-  </Icon>
-);
-
-export const CheckIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </Icon>
-);
-
-export const LinkIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-    <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-  </Icon>
-);
-
-export const CardIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="3" y="6" width="18" height="14" rx="2" />
-    <path d="M16 14h2M3 10h18" />
-  </Icon>
-);
+export const ChatIcon = dotIcon(["kkkkk", "k.a.k", "kkkkk", "kk...", "k...."]);
+export const CalendarIcon = dotIcon([
+  "k...k",
+  "kkkkk",
+  "k...k",
+  "k.a.k",
+  "kkkkk",
+]);
+export const PlayIcon = dotIcon(["k....", "kk...", "kkka.", "kk...", "k...."]);
+export const InboxIcon = dotIcon([".....", "k...k", "k...k", "kkakk", "kkkkk"]);
+export const BookmarkIcon = dotIcon([
+  "kkkkk",
+  "k...k",
+  "k.a.k",
+  "kk.kk",
+  "k...k",
+]);
+export const SearchIcon = dotIcon([
+  "kkk..",
+  "kak..",
+  "kkk..",
+  "...k.",
+  "....k",
+]);
+export const SlidersIcon = dotIcon([
+  "kkk.k",
+  ".....",
+  "k.kkk",
+  ".....",
+  "kkakk",
+]);
+export const CheckIcon = dotIcon([".....", "....a", "...k.", "k.k..", ".k..."]);
+export const LinkIcon = dotIcon(["kk...", "k.k..", ".kak.", "..k.k", "...kk"]);
+export const CardIcon = dotIcon(["kkkkk", "kkkkk", "k...k", "ka..k", "kkkkk"]);
 
 export const FileIcon = (p: IconProps) => (
   <Icon {...p}>

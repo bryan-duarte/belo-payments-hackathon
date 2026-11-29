@@ -4,4 +4,4 @@ The design system for this frontend is the root [`DESIGN.md`](../DESIGN.md): the
 
 The tokens live in `src/app/globals.css` (`@theme`) and the shared console classes in `src/components/console/styles.ts`. When the docs and the CSS disagree, the CSS wins and the doc must be fixed.
 
-The product has no name yet. The logo is the placeholder in `src/components/brand/Wordmark.tsx`.
+The product is Kalendium. The logo is `src/components/brand/Wordmark.tsx` (Dot Matrix mark plus the lowercase name); the mark alone is `KalendiumMark.tsx`. Icons and share images live in `src/app/` (favicon, icon, apple-icon, opengraph-image, twitter-image) and `public/brand/`.

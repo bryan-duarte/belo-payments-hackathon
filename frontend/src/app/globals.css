@@ -5,6 +5,8 @@
   --color-violet: #594ff4;
   --color-violet-hover: #4a40e6;
   --color-violet-soft: #eeedfe;
+  /* The violet day of the logo on dark surfaces (dark tone of the mark). */
+  --color-violet-on-dark: #7a72ff;
   --color-inkstone: #1f1f1f;
   --color-graphite: #333333;
   --color-slate: #5d5d5d;
@@ -81,4 +83,35 @@ body {
     /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every utility class */
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Brand: the violet day walks across a grid of days while the agent works (see DotMatrix).
+   Only with motion allowed; with reduced motion the grid keeps its still pattern. */
+@media (prefers-reduced-motion: no-preference) {
+  .dot-working {
+    animation-name: day-passes;
+    animation-iteration-count: infinite;
+    animation-timing-function: steps(1, end);
+  }
+}
+
+@keyframes day-passes {
+  0% {
+    fill: var(--dot-lit, var(--color-violet));
+    opacity: 1;
+  }
+  11% {
+    fill: currentColor;
+    opacity: var(--dot-track, 0.12);
+  }
+}
+
+/* Brand texture: a quiet grid of days. Set the dot color with the text color. */
+.days-texture {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, currentColor 14%, transparent) 1.6px,
+    transparent 2px
+  );
+  background-size: 18px 18px;
 }
