@@ -4,6 +4,8 @@ from functools import partial
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -48,6 +50,7 @@ from modules.whatsapp_gateway.errors import (
 
 logger = get_logger(__name__)
 
+SUBMITTED_VALUE_ERROR_FIELDS = frozenset({"input", "ctx"})
 WEBHOOK_DISPATCHER_TASK_ID = UUID("00000000-0000-0000-0000-00000000a066")
 CALENDAR_DISPATCHER_TASK_ID = UUID("00000000-0000-0000-0000-00000000ca1e")
 
@@ -136,6 +139,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_exception_handler(RequestValidationError, _reject_invalid_request)
     app.add_exception_handler(GuardrailRejectionError, _reject_unsafe_input)
     app.add_exception_handler(InvalidWebhookUrlError, _reject_invalid_webhook_url)
     for error_type, (status_code, detail) in DOMAIN_ERROR_RESPONSES.items():
@@ -148,6 +152,21 @@ def _reject_domain_error(
     status_code: int, detail: str, request: Request, error: Exception
 ) -> JSONResponse:
     return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
+def _reject_invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
+    errors_without_submitted_values = [
+        {
+            field: detail
+            for field, detail in field_error.items()
+            if field not in SUBMITTED_VALUE_ERROR_FIELDS
+        }
+        for field_error in error.errors()
+    ]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": jsonable_encoder(errors_without_submitted_values)},
+    )
 
 
 def _reject_invalid_webhook_url(request: Request, error: InvalidWebhookUrlError) -> JSONResponse:
