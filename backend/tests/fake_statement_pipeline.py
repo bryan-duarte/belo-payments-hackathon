@@ -116,11 +116,16 @@ class FakeGuardrails:
 class FakeLlm:
     def __init__(self) -> None:
         self.extractions = 0
+        self.hint_reply: ExtractedPasswordHint | None = None
+        self.hint_inputs: list[str] = []
 
     async def extract(
         self, model_kind: str, system: str, user_content: Any, schema: type[BaseModel]
     ) -> BaseModel:
         if schema is ExtractedPasswordHint:
+            self.hint_inputs.append(str(user_content))
+            if self.hint_reply is not None:
+                return self.hint_reply
             return ExtractedPasswordHint(rule=HINT_RULE, expected_format="8 digits")
         self.extractions += 1
         return ExtractedStatement.model_validate(EXTRACTED_STATEMENT)
@@ -150,9 +155,10 @@ class StatementPipeline:
     cipher: TokenCipher
 
 
-def build_pipeline(pools: Pools) -> StatementPipeline:
+def build_pipeline(pools: Pools, llm: FakeLlm | None = None) -> StatementPipeline:
     repository = StatementsRepository(pools.product.sessionmaker)
-    gmail, llm, parser, events = FakeGmail(), FakeLlm(), FakeParser(), EventRecorder()
+    gmail, parser, events = FakeGmail(), FakeParser(), EventRecorder()
+    llm = llm or FakeLlm()
     cipher = TokenCipher(SecretStr(Fernet.generate_key().decode()))
     service = StatementsService(
         StatementsDependencies(

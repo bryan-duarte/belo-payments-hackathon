@@ -45,7 +45,12 @@ def render(step: OnboardingStep, facts: dict[str, object]) -> str:
             return f"Esa clave no abrió el PDF de {facts.get('bank')}. Prueba otra vez."
         case OnboardingStep.PASSWORDS:
             hint = facts.get("hint")
-            hint_text = f" El banco dice: {hint}" if hint else ""
+            if hint:
+                hint_text = f" El banco dice: {hint}"
+            elif facts.get("hints"):
+                hint_text = " Te dejo abajo lo que dicen los correos del banco sobre la clave."
+            else:
+                hint_text = ""
             return f"El estado de cuenta de {facts.get('bank')} tiene clave.{hint_text}"
         case OnboardingStep.ANALYZE:
             return (

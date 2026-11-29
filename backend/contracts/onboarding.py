@@ -6,7 +6,12 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
 from contracts._base import ApiModel, StrictModel
-from contracts.statements import MAX_UPLOAD_BANKS, MAX_UPLOAD_FILES, StatementUpload
+from contracts.statements import (
+    MAX_UPLOAD_BANKS,
+    MAX_UPLOAD_FILES,
+    SenderPasswordHint,
+    StatementUpload,
+)
 
 BANK_NAME_MAX_LENGTH = 64
 PHONE_MAX_LENGTH = 32
@@ -76,6 +81,7 @@ class PasswordForm(StrictModel):
     hint: str | None
     expected_format: str | None
     allow_skip: bool
+    hints: list[SenderPasswordHint] = Field(default_factory=list)
 
 
 class UploadForm(StrictModel):

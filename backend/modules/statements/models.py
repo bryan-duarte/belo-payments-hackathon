@@ -30,6 +30,23 @@ class BankProfileRow(ProductBase):
     )
 
 
+class PasswordHintRow(ProductBase):
+    """What the bank's emails say about the PDF password, one row per sender of a bank."""
+
+    __tablename__ = "statement_password_hints"
+
+    owner_id: Mapped[UUID] = mapped_column(primary_key=True)
+    bank_slug: Mapped[str] = mapped_column(primary_key=True)
+    sender: Mapped[str] = mapped_column(primary_key=True)
+    sender_name: Mapped[str | None]
+    rule: Mapped[str | None]
+    expected_format: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class StatementRow(ProductBase):
     __tablename__ = "statements"
     __table_args__ = (
@@ -48,6 +65,7 @@ class StatementRow(ProductBase):
     source_ref: Mapped[str]
     filename: Mapped[str]
     attachment_id: Mapped[str | None]
+    sender: Mapped[str | None]
     status: Mapped[str]
     error: Mapped[str | None]
     sha256: Mapped[str | None]

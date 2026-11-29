@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type SubmitEvent, useCallback, useEffect, useState } from "react";
 import { BackTrail } from "@/components/console/BackTrail";
+import { PasswordHints } from "@/components/console/PasswordHints";
 import {
   CARD_CLASS,
   ERROR_CLASS,
@@ -37,6 +38,7 @@ import { api } from "@/lib/api";
 import type {
   BankFiles,
   BankProfile,
+  SenderPasswordHint,
   StatementDetail,
   StatementStatus,
   StatementUploadReceipt,
@@ -117,7 +119,7 @@ const WORKING_STATUSES: StatementStatus[] = ["found", "downloaded", "parsed"];
 type LockedBank = {
   slug: string;
   name: string;
-  hint: string | null;
+  hints: SenderPasswordHint[];
   count: number;
 };
 
@@ -135,10 +137,26 @@ function lockedBanks(
     return {
       slug,
       name: bank?.display_name ?? slug,
-      hint: bank?.password_hint ?? null,
+      hints: bankHints(bank),
       count,
     };
   });
+}
+
+function bankHints(bank: BankProfile | undefined): SenderPasswordHint[] {
+  if (!bank) return [];
+  if (bank.password_hints && bank.password_hints.length > 0) {
+    return bank.password_hints;
+  }
+  if (!bank.password_hint) return [];
+  return [
+    {
+      sender: "",
+      sender_name: null,
+      rule: bank.password_hint,
+      expected_format: null,
+    },
+  ];
 }
 
 function LockedBankRow({
@@ -181,7 +199,6 @@ function LockedBankRow({
             {bank.count === 1
               ? "1 cartola espera la clave"
               : `${bank.count} cartolas esperan la clave`}
-            {bank.hint ? `. El banco dice: ${bank.hint}` : ""}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -208,6 +225,7 @@ function LockedBankRow({
           </button>
         </div>
       </form>
+      <PasswordHints bankName={bank.name} hints={bank.hints} compact />
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}

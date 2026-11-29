@@ -107,6 +107,9 @@ async def test_locked_statements_ask_for_the_password_until_it_opens_them(
     password_form = await rig.settled(owner_id)
     assert isinstance(password_form.form, PasswordForm)
     assert password_form.form.bank_slug == "bci" and password_form.form.hint == HINT_RULE
+    assert [(hint.sender, hint.sender_name, hint.rule) for hint in password_form.form.hints] == [
+        ("estados@bci.cl", "BCI", HINT_RULE)
+    ]
     assert password_form.form_id is not None
     await rig.service.answer(
         owner_id,

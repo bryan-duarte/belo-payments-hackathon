@@ -23,6 +23,7 @@ from contracts.statements import (
     BankRef,
     ExternalTransaction,
     PasswordHint,
+    SenderPasswordHint,
     StatementDetail,
     StatementEmail,
     StatementPdf,
@@ -50,7 +51,7 @@ from modules.statements.errors import (
     UploadFileLimitError,
     WrongPdfPasswordError,
 )
-from modules.statements.password_hint import password_hint
+from modules.statements.password_hint import password_hint, sender_identity
 from modules.statements.pdf_markdown import PdfMarkdownParser
 from modules.statements.repository import (
     NewStatement,
@@ -63,6 +64,7 @@ logger = get_logger(__name__)
 
 SEARCH_PAGE_SIZE = 100
 FULL_MESSAGE_CONCURRENCY = 8
+HINT_EMAILS_PER_SENDER = 3
 DUPLICATE_ERROR = "duplicate"
 FLAGGED_ERROR = "la revisión de contenido bloqueó el estado de cuenta"
 WRONG_STORED_PASSWORD_ERROR = "la clave guardada no abrió el PDF"
@@ -120,7 +122,11 @@ class StatementsService:
         return banks.resolve(bank_name).slug
 
     async def banks(self, owner_id: UUID) -> list[BankProfileView]:
-        return [_bank_view(bank) for bank in await self._repository.list_banks(owner_id)]
+        hints = await self._repository.sender_hints(owner_id)
+        return [
+            _bank_view(bank, hints.get(bank.slug, []))
+            for bank in await self._repository.list_banks(owner_id)
+        ]
 
     async def discover(self, owner_id: UUID, bank_slug: str, months: int) -> list[StatementEmail]:
         bank = await self._known_bank(owner_id, bank_slug)
@@ -137,28 +143,66 @@ class StatementsService:
         )
         if not statement_messages:
             return []
-        newest_hint = await password_hint(
-            self._deps.guardrails,
-            self._deps.llm,
-            self._deps.prompts,
-            statement_messages[0].body_text,
-        )
-        if newest_hint is not None:
+        hints = await self._sender_hints(statement_messages)
+        if hints:
+            await self._repository.save_sender_hints(owner_id, bank.slug, list(hints.values()))
+            newest = next(hint for hint in hints.values() if hint.rule or hint.expected_format)
             await self._repository.set_hint(
-                owner_id, bank.slug, newest_hint.rule, newest_hint.expected_format
+                owner_id, bank.slug, newest.rule, newest.expected_format
             )
-        return [
-            StatementEmail(
-                message_id=message.message_id,
-                bank_slug=bank.slug,
-                subject=message.subject,
-                received_at=message.received_at,
-                attachment=attachment,
-                hint=newest_hint if index == 0 else None,
+        hinted_senders: set[str] = set()
+        emails = []
+        for message in statement_messages:
+            attachment = discovery.statement_pdf(message)
+            if attachment is None:
+                continue
+            sender, _ = sender_identity(message.sender)
+            sender_hint = hints.get(sender) if sender not in hinted_senders else None
+            hinted_senders.add(sender)
+            emails.append(
+                StatementEmail(
+                    message_id=message.message_id,
+                    bank_slug=bank.slug,
+                    subject=message.subject,
+                    received_at=message.received_at,
+                    attachment=attachment,
+                    hint=(
+                        PasswordHint(
+                            rule=sender_hint.rule, expected_format=sender_hint.expected_format
+                        )
+                        if sender_hint
+                        else None
+                    ),
+                    sender=sender or None,
+                )
             )
-            for index, message in enumerate(statement_messages)
-            if (attachment := discovery.statement_pdf(message)) is not None
-        ]
+        return emails
+
+    async def _sender_hints(self, messages: list[MailMessage]) -> dict[str, SenderPasswordHint]:
+        """Read each sender's newest emails until one explains the password."""
+        by_sender: dict[str, list[MailMessage]] = {}
+        names: dict[str, str | None] = {}
+        for message in sorted(messages, key=lambda found: found.received_at, reverse=True):
+            sender, name = sender_identity(message.sender)
+            by_sender.setdefault(sender, []).append(message)
+            names.setdefault(sender, name)
+
+        async def first_hint(sender: str) -> SenderPasswordHint | None:
+            for message in by_sender[sender][:HINT_EMAILS_PER_SENDER]:
+                hint = await password_hint(
+                    self._deps.guardrails, self._deps.llm, self._deps.prompts, message.body_text
+                )
+                if hint is not None:
+                    return SenderPasswordHint(
+                        sender=sender,
+                        sender_name=names[sender],
+                        rule=hint.rule,
+                        expected_format=hint.expected_format,
+                    )
+            return None
+
+        found = await asyncio.gather(*(first_hint(sender) for sender in by_sender))
+        return {hint.sender: hint for hint in found if hint is not None}
 
     async def _full_messages(
         self, owner_id: UUID, messages: list[MailMessage]
@@ -191,6 +235,7 @@ class StatementsService:
                     filename=email.attachment.filename,
                     attachment_id=email.attachment.attachment_id,
                     received_at=email.received_at,
+                    sender=email.sender,
                 )
                 for email in unique_emails
             ]
@@ -324,6 +369,28 @@ class StatementsService:
     async def hint_for(self, owner_id: UUID, bank_slug: str) -> PasswordHint:
         bank = await self._bank(owner_id, bank_slug)
         return PasswordHint(rule=bank.password_hint, expected_format=bank.password_format)
+
+    async def password_hints(self, owner_id: UUID, bank_slug: str) -> list[SenderPasswordHint]:
+        """What the bank's emails say about the password of the PDFs that are still locked.
+
+        Only the senders of locked PDFs, when that is known; otherwise every sender's hint.
+        """
+        bank = await self._bank(owner_id, bank_slug)
+        hints = (await self._repository.sender_hints(owner_id, bank_slug)).get(bank_slug, [])
+        if not hints:
+            if bank.password_hint is None and bank.password_format is None:
+                return []
+            return [
+                SenderPasswordHint(
+                    sender="",
+                    sender_name=None,
+                    rule=bank.password_hint,
+                    expected_format=bank.password_format,
+                )
+            ]
+        locked = await self._repository.locked_senders(owner_id, bank_slug)
+        for_locked = [hint for hint in hints if hint.sender in locked]
+        return for_locked or hints
 
     async def list_statements(self, owner_id: UUID) -> list[StatementView]:
         return await self._repository.views(owner_id)
@@ -618,12 +685,13 @@ class StatementsService:
         return banks.by_slug(bank_slug) or banks.resolve(stored_bank.display_name)
 
 
-def _bank_view(bank: StoredBank) -> BankProfileView:
+def _bank_view(bank: StoredBank, hints: list[SenderPasswordHint]) -> BankProfileView:
     return BankProfileView(
         slug=bank.slug,
         display_name=bank.display_name,
         has_password=bank.password_enc is not None,
         password_hint=bank.password_hint,
+        password_hints=hints,
     )
 
 

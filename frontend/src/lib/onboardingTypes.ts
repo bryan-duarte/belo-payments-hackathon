@@ -1,5 +1,7 @@
 // Mirrors backend/contracts/onboarding.py and backend/contracts/gmail.py.
 
+import type { SenderPasswordHint } from "@/lib/ledgerTypes";
+
 export type OnboardingStep =
   | "welcome"
   | "connect_gmail"
@@ -38,6 +40,7 @@ export type PasswordForm = {
   hint: string | null;
   expected_format: string | null;
   allow_skip: boolean;
+  hints?: SenderPasswordHint[];
 };
 export type UploadForm = {
   kind: "upload";

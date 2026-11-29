@@ -17,6 +17,7 @@ from contracts.statements import (
     DescriptionTotal,
     ExternalTransaction,
     LedgerTransaction,
+    SenderPasswordHint,
     SourceCount,
     StatementSource,
     StatementStatus,
@@ -27,7 +28,12 @@ from contracts.statements import (
     TransactionSource,
     TransactionTotal,
 )
-from modules.statements.models import BankProfileRow, LedgerTransactionRow, StatementRow
+from modules.statements.models import (
+    BankProfileRow,
+    LedgerTransactionRow,
+    PasswordHintRow,
+    StatementRow,
+)
 
 TRANSACTION_INSERT_CHUNK = 300
 TOP_DESCRIPTIONS = 10
@@ -66,6 +72,7 @@ class NewStatement:
     filename: str
     attachment_id: str | None
     received_at: datetime | None
+    sender: str | None = None
 
 
 @dataclass(frozen=True)
@@ -143,6 +150,69 @@ class StatementsRepository:
             owner_id, slug, {"password_hint": rule, "password_format": expected_format}
         )
 
+    async def save_sender_hints(
+        self, owner_id: UUID, slug: str, hints: list[SenderPasswordHint]
+    ) -> None:
+        """Replace what each sender said; senders that said nothing this time are kept."""
+        if not hints:
+            return
+        rows = [
+            {
+                "owner_id": owner_id,
+                "bank_slug": slug,
+                "sender": hint.sender,
+                "sender_name": hint.sender_name,
+                "rule": hint.rule,
+                "expected_format": hint.expected_format,
+            }
+            for hint in hints
+        ]
+        statement = insert(PasswordHintRow).values(rows)
+        statement = statement.on_conflict_do_update(
+            index_elements=["owner_id", "bank_slug", "sender"],
+            set_={
+                "sender_name": statement.excluded.sender_name,
+                "rule": statement.excluded.rule,
+                "expected_format": statement.excluded.expected_format,
+                "updated_at": func.now(),
+            },
+        )
+        async with self._sessionmaker() as session:
+            await session.execute(statement)
+            await session.commit()
+
+    async def sender_hints(
+        self, owner_id: UUID, slug: str | None = None
+    ) -> dict[str, list[SenderPasswordHint]]:
+        """Each bank's sender hints, newest first, keyed by bank slug."""
+        statement = select(PasswordHintRow).where(PasswordHintRow.owner_id == owner_id)
+        if slug is not None:
+            statement = statement.where(PasswordHintRow.bank_slug == slug)
+        statement = statement.order_by(PasswordHintRow.updated_at.desc(), PasswordHintRow.sender)
+        hints: dict[str, list[SenderPasswordHint]] = {}
+        async with self._sessionmaker() as session:
+            for row in await session.scalars(statement):
+                hints.setdefault(row.bank_slug, []).append(
+                    SenderPasswordHint(
+                        sender=row.sender,
+                        sender_name=row.sender_name,
+                        rule=row.rule,
+                        expected_format=row.expected_format,
+                    )
+                )
+        return hints
+
+    async def locked_senders(self, owner_id: UUID, slug: str) -> set[str]:
+        """The senders of this bank's statements that still wait for a password."""
+        statement = select(StatementRow.sender).where(
+            StatementRow.owner_id == owner_id,
+            StatementRow.bank_slug == slug,
+            StatementRow.status == StatementStatus.NEEDS_PASSWORD.value,
+            StatementRow.sender.is_not(None),
+        )
+        async with self._sessionmaker() as session:
+            return {sender for sender in await session.scalars(statement) if sender}
+
     async def add_found(self, statements: list[NewStatement]) -> list[UUID]:
         if not statements:
             return []
@@ -155,6 +225,7 @@ class StatementsRepository:
                 "filename": new_statement.filename,
                 "attachment_id": new_statement.attachment_id,
                 "received_at": new_statement.received_at,
+                "sender": new_statement.sender,
                 "status": StatementStatus.FOUND.value,
             }
             for new_statement in statements
@@ -162,7 +233,10 @@ class StatementsRepository:
         statement = insert(StatementRow).values(rows)
         statement = statement.on_conflict_do_update(
             index_elements=["owner_id", "source", "source_ref", "filename"],
-            set_={"attachment_id": statement.excluded.attachment_id},
+            set_={
+                "attachment_id": statement.excluded.attachment_id,
+                "sender": func.coalesce(statement.excluded.sender, StatementRow.sender),
+            },
         ).returning(StatementRow.id)
         async with self._sessionmaker() as session:
             statement_ids = list(await session.scalars(statement))
@@ -182,6 +256,7 @@ class StatementsRepository:
                 filename=new_statement.filename,
                 attachment_id=new_statement.attachment_id,
                 received_at=new_statement.received_at,
+                sender=new_statement.sender,
                 status=StatementStatus.DOWNLOADED.value,
                 sha256=sha256,
                 pdf_enc=pdf_enc,
