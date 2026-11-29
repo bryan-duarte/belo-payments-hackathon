@@ -140,7 +140,8 @@ export function SummaryCard({ data }: { data: Row }) {
       <div className={`${CARD_CLASS} flex flex-col gap-4`}>
         {isPlan && (
           <p className="font-display font-semibold text-base text-inkstone">
-            {String(data.count)} eventos en tu calendario
+            {String(data.count)} {data.count === 1 ? "evento" : "eventos"} en tu
+            calendario
           </p>
         )}
         {facts.length > 0 && (

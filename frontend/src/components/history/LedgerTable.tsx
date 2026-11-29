@@ -33,7 +33,7 @@ function LedgerColumns() {
     <colgroup>
       <col className="w-[60px]" />
       <col className="w-[124px]" />
-      <col className="w-[164px]" />
+      <col className="w-[208px]" />
       <col />
       <col className="w-[120px]" />
       <col className="w-[96px]" />
@@ -116,7 +116,7 @@ function LedgerRow({ record }: { record: AuditRecord }) {
           </time>
         </td>
         <td className={CELL_CLASS}>
-          <span className="inline-flex items-center gap-2 text-graphite">
+          <span className="flex min-w-0 items-center gap-2 text-graphite">
             <span
               aria-hidden
               className={`size-2 shrink-0 rounded-full ${TONE_DOT_CLASS[event.tone]}`}

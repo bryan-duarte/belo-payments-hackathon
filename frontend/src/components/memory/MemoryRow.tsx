@@ -173,11 +173,15 @@ export function MemoryRow({
           </p>
         )}
       </td>
-      <td className={`${MEMORY_CELL_CLASS} text-inkstone ${dim}`}>
+      <td
+        className={`${MEMORY_CELL_CLASS} whitespace-nowrap text-inkstone ${dim}`}
+      >
         {KIND_LABELS[memory.kind]}
       </td>
       <td className={`${MEMORY_CELL_CLASS} ${dim}`}>
-        {memory.counterparty ?? <span className="text-smoke">Cualquiera</span>}
+        {memory.counterparty ?? (
+          <span className="whitespace-nowrap text-smoke">Cualquiera</span>
+        )}
       </td>
       <td className={`${MEMORY_CELL_CLASS} ${dim}`}>
         <SourceLabel source={memory.source} />

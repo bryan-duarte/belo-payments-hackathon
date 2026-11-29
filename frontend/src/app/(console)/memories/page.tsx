@@ -34,7 +34,7 @@ const ALL = "all";
 const FILTER_SELECT_CLASS =
   "h-10 cursor-pointer rounded-[10px] border border-mist bg-porcelain pr-8 pl-3 text-inkstone text-sm transition-colors hover:border-ash focus-visible:border-violet focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-soft";
 const HEAD_CELL_CLASS =
-  "border-mist border-b px-3 py-2 text-left align-bottom font-medium text-[13px] text-smoke first:pl-0 last:pr-0";
+  "whitespace-nowrap border-mist border-b px-3 py-2 text-left align-bottom font-medium text-[13px] text-smoke first:pl-0 last:pr-0";
 const COLUMNS = ["Recuerdo", "Tipo", "Sobre", "Origen", "Modificado"];
 
 function PlusIcon() {

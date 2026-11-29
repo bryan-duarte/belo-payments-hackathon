@@ -163,7 +163,7 @@ export function CalendarScreen() {
               <button
                 type="button"
                 onClick={goToday}
-                className="inline-flex min-h-9 items-center rounded-full px-3 font-medium text-inkstone text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 font-medium text-inkstone text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
               >
                 Hoy
               </button>

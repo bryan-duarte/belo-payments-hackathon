@@ -84,7 +84,7 @@ export function MonthGrid({
             key={label}
             className="py-1.5 font-medium text-[11px] text-smoke"
           >
-            {label.slice(0, 1)}
+            {label.slice(0, 1).toUpperCase()}
           </span>
         ))}
       </div>

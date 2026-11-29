@@ -153,7 +153,7 @@ export default function LoginPage() {
         <Link
           href="/"
           aria-label="Volver al inicio"
-          className="flex items-center rounded-md text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+          className="flex shrink-0 items-center rounded-md text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
         >
           <Wordmark />
         </Link>

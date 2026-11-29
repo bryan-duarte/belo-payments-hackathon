@@ -46,10 +46,11 @@ export function monthLabel(
   monthIndex: number,
   locale = LOCALE,
 ): string {
-  return new Intl.DateTimeFormat(locale, {
-    month: "long",
-    year: "numeric",
-  }).format(new Date(year, monthIndex, 1));
+  // "noviembre 2026": the es-CL default "noviembre de 2026" does not fit the month header.
+  const month = new Intl.DateTimeFormat(locale, { month: "long" }).format(
+    new Date(year, monthIndex, 1),
+  );
+  return `${month} ${year}`;
 }
 
 /** "mié, 2 dic", with the year when the day is not in the current year ("mié, 1 ene 2025"). */
