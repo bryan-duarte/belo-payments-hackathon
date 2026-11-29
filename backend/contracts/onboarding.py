@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
 from contracts._base import ApiModel, StrictModel
+from contracts.statements import MAX_UPLOAD_BANKS, MAX_UPLOAD_FILES, StatementUpload
 
 BANK_NAME_MAX_LENGTH = 64
 PHONE_MAX_LENGTH = 32
@@ -78,8 +79,20 @@ class PasswordForm(StrictModel):
 
 
 class UploadForm(StrictModel):
+    """`countries` lists the catalog banks a row can add besides `bank_options`."""
+
     kind: Literal["upload"] = "upload"
     bank_options: list[str]
+    countries: list[BankCountry] = Field(default_factory=list)
+    max_banks: int = MAX_UPLOAD_BANKS
+    max_files: int = MAX_UPLOAD_FILES
+
+
+class UploadOptions(ApiModel):
+    countries: list[BankCountry]
+    default_countries: list[str]
+    max_banks: int
+    max_files: int
 
 
 class WhatsAppForm(StrictModel):
@@ -171,6 +184,6 @@ class NarratedText(BaseModel):
     text: str
 
 
-class OnboardingUpload(StrictModel):
-    filename: str
-    content: bytes
+class BankUploads(StrictModel):
+    bank: OnboardingBank
+    files: list[StatementUpload]

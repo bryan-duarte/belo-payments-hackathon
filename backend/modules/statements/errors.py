@@ -28,3 +28,11 @@ class StatementTooLargeError(StatementsError):
 
 class StatementNotRetryableError(StatementsError):
     pass
+
+
+class UploadFileLimitError(StatementsError):
+    pass
+
+
+class UploadBankLimitError(StatementsError):
+    pass

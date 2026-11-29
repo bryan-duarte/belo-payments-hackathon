@@ -92,8 +92,10 @@ def skip_echo(bank_name: str) -> str:
     return f"Omitir {bank_name}"
 
 
-def upload_echo(bank_name: str, count: int) -> str:
-    return f"Subí {count} PDF de {bank_name}"
+def upload_echo(file_counts: list[tuple[str, int]]) -> str:
+    parts = [f"{count} PDF de {bank_name}" for bank_name, count in file_counts]
+    listed = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} y {parts[-1]}"
+    return f"Subí {listed}"
 
 
 def phone_echo(phone: str) -> str:

@@ -5,9 +5,11 @@ import type {
 } from "@/lib/calendarTypes";
 import { API_URL } from "@/lib/config";
 import type {
+  BankFiles,
   BankProfile,
   StatementDetail,
   StatementPdf,
+  StatementUploadReceipt,
   StatementView,
   TransactionFilters,
   TransactionSearch,
@@ -17,6 +19,7 @@ import type {
   GmailConnectionState,
   GmailConnectStart,
   OnboardingView,
+  UploadOptions,
 } from "@/lib/onboardingTypes";
 import type {
   AccountBalance,
@@ -156,6 +159,18 @@ async function remove(path: string): Promise<void> {
   await authorizedFetch(path, { method: "DELETE" });
 }
 
+/** One `banks` entry per file, in file order: the API pairs them by position. */
+function uploadBody(rows: BankFiles[]): FormData {
+  const body = new FormData();
+  for (const row of rows) {
+    for (const file of row.files) {
+      body.append("banks", row.bank);
+      body.append("files", file);
+    }
+  }
+  return body;
+}
+
 function queryString(filters: TransactionFilters): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
@@ -264,16 +279,29 @@ export const api = {
   startOnboarding: () => send<OnboardingView>("POST", "/onboarding/start", {}),
   answerForm: (formId: string, answer: FormAnswer) =>
     send<OnboardingView>("POST", `/onboarding/forms/${formId}`, answer),
-  uploadStatements: async (bankName: string, files: File[]) => {
-    const body = new FormData();
-    body.append("bank_slug", bankName);
-    for (const file of files) body.append("files", file);
+  uploadOptions: () => request<UploadOptions>("/onboarding/upload-options"),
+  uploadStatements: async (rows: BankFiles[]) => {
     const response = await authorizedFetch("/onboarding/uploads", {
       method: "POST",
-      body,
+      body: uploadBody(rows),
     });
     return (await response.json()) as OnboardingView;
   },
+  uploadStatementFiles: async (rows: BankFiles[]) => {
+    const response = await authorizedFetch("/statements/uploads", {
+      method: "POST",
+      body: uploadBody(rows),
+    });
+    return (await response.json()) as StatementUploadReceipt;
+  },
+  unlockBank: (bankSlug: string, password: string) =>
+    send<StatementView[]>(
+      "POST",
+      `/banks/${encodeURIComponent(bankSlug)}/password`,
+      {
+        password,
+      },
+    ),
   calendar: (start: string, end: string) =>
     request<CalendarWindow>(`/calendar?start=${start}&end=${end}`),
   calendarItem: (itemId: string) =>

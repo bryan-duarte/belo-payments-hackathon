@@ -16,6 +16,8 @@ from clients.prompts import PromptsClient
 from contracts.events import DomainEvent, DomainEventType
 from contracts.gmail import MailAttachment, MailMessage
 from contracts.statements import (
+    MAX_UPLOAD_BANKS,
+    MAX_UPLOAD_FILES,
     STANDALONE_INGEST_KEY,
     BankProfileView,
     BankRef,
@@ -44,6 +46,8 @@ from modules.statements.errors import (
     StatementParseError,
     StatementTooLargeError,
     UnknownBankError,
+    UploadBankLimitError,
+    UploadFileLimitError,
     WrongPdfPasswordError,
 )
 from modules.statements.password_hint import password_hint
@@ -209,6 +213,13 @@ class StatementsService:
     async def submit_password(
         self, owner_id: UUID, bank_slug: str, password: SecretStr
     ) -> list[StatementView]:
+        unlocked_ids = await self.save_password(owner_id, bank_slug, password)
+        return await self.ingest(owner_id, unlocked_ids)
+
+    async def save_password(
+        self, owner_id: UUID, bank_slug: str, password: SecretStr
+    ) -> list[UUID]:
+        """Check the password on a waiting PDF, store it, and return the PDFs it unlocks."""
         await self._bank(owner_id, bank_slug)
         waiting_ids = await self._repository.ids_in_status(
             owner_id, bank_slug, StatementStatus.NEEDS_PASSWORD
@@ -221,7 +232,17 @@ class StatementsService:
         logger.info("bank_password_saved", owner_id=str(owner_id), bank=bank_slug)
         for statement_id in waiting_ids:
             await self._repository.mark(statement_id, StatementStatus.DOWNLOADED)
-        return await self.ingest(owner_id, waiting_ids)
+        return waiting_ids
+
+    async def check_upload_limits(
+        self, owner_id: UUID, bank_names: list[str], file_count: int
+    ) -> None:
+        if file_count > MAX_UPLOAD_FILES:
+            raise UploadFileLimitError
+        requested_slugs = {self.bank_slug(name) for name in bank_names}
+        uploaded_slugs = await self._repository.upload_bank_slugs(owner_id)
+        if len(uploaded_slugs | requested_slugs) > MAX_UPLOAD_BANKS:
+            raise UploadBankLimitError
 
     async def try_password(
         self, owner_id: UUID, bank_slug: str, password: SecretStr
@@ -246,6 +267,15 @@ class StatementsService:
             return await self._view(owner_id, stored_pdf.statement_id)
         [view] = await self.ingest(owner_id, [stored_pdf.statement_id])
         return view
+
+    async def store_upload(
+        self, owner_id: UUID, bank_slug: str, pdf: bytes, filename: str
+    ) -> StatementView:
+        """Store an uploaded PDF without reading it. A new PDF comes back as `downloaded`."""
+        stored_pdf = await self._store_pdf(
+            owner_id, bank_slug, pdf, filename, StatementSource.UPLOAD, None
+        )
+        return await self._view(owner_id, stored_pdf.statement_id)
 
     async def upload(
         self, owner_id: UUID, bank_slug: str, pdf: bytes, filename: str

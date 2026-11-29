@@ -4,7 +4,7 @@ from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from contracts._base import ApiModel, StrictModel
 from contracts.belo import TransactionDirection
@@ -27,6 +27,9 @@ WORKING_STATUSES = frozenset(
 )
 
 STANDALONE_INGEST_KEY = "standalone"
+MAX_UPLOAD_FILES = 24
+MAX_UPLOAD_BANKS = 5
+BANK_PASSWORD_MAX_LENGTH = 128
 """In a statement.ingested payload: true when no flow reads the statement afterwards."""
 
 
@@ -51,6 +54,16 @@ class BankProfileView(ApiModel):
 class PasswordHint(StrictModel):
     rule: str | None
     expected_format: str | None
+
+
+class StatementUpload(StrictModel):
+    bank_name: str
+    filename: str
+    content: bytes
+
+
+class BankPasswordAnswer(ApiModel):
+    password: SecretStr = Field(min_length=1, max_length=BANK_PASSWORD_MAX_LENGTH)
 
 
 class StatementView(ApiModel):
@@ -233,3 +246,8 @@ class StatementPdf(StrictModel):
     content: bytes
     filename: str
     is_locked: bool
+
+
+class StatementUploadReceipt(ApiModel):
+    statements: list[StatementView]
+    rejected: list[str]

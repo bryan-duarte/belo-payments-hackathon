@@ -14,7 +14,6 @@ from contracts.onboarding import (
     GmailConnectForm,
     OnboardingStatus,
     OnboardingStep,
-    OnboardingUpload,
     PasswordAnswer,
     PasswordForm,
     RetryForm,
@@ -22,6 +21,7 @@ from contracts.onboarding import (
     WhatsAppAnswer,
     WhatsAppForm,
 )
+from contracts.statements import StatementUpload
 from core.db import Pools
 from modules.onboarding import FormNotOpenError, OnboardingStepError
 from modules.onboarding.templates import STOPPED_TEXT
@@ -31,6 +31,7 @@ from tests.statement_pdfs import blank_pdf
 
 PASSWORD = "12345678"
 WRONG_PASSWORD = "00000000"
+FALABELLA = "Banco Falabella"
 
 
 @pytest.fixture
@@ -165,10 +166,9 @@ async def test_without_gmail_the_user_uploads_the_pdfs(rig: OnboardingRig) -> No
 
     await rig.service.upload(
         owner_id,
-        "Banco Falabella",
         [
-            OnboardingUpload(filename="nov.pdf", content=blank_pdf()),
-            OnboardingUpload(filename="notes.txt", content=b"not a pdf"),
+            StatementUpload(bank_name=FALABELLA, filename="nov.pdf", content=blank_pdf()),
+            StatementUpload(bank_name=FALABELLA, filename="notes.txt", content=b"not a pdf"),
         ],
     )
 
@@ -189,7 +189,7 @@ async def test_a_failed_step_offers_a_retry_that_resumes_it(rig: OnboardingRig) 
         GmailConnectAnswer(kind="gmail_connect", connected=False),
     )
     await rig.service.upload(
-        owner_id, "BCI", [OnboardingUpload(filename="nov.pdf", content=blank_pdf())]
+        owner_id, [StatementUpload(bank_name="BCI", filename="nov.pdf", content=blank_pdf())]
     )
 
     retry_form = await rig.settled(owner_id)
@@ -213,7 +213,7 @@ async def test_without_a_whatsapp_number_the_plan_finishes_the_session(pools: Po
         GmailConnectAnswer(kind="gmail_connect", connected=False),
     )
     await rig.service.upload(
-        owner_id, "BCI", [OnboardingUpload(filename="nov.pdf", content=blank_pdf())]
+        owner_id, [StatementUpload(bank_name="BCI", filename="nov.pdf", content=blank_pdf())]
     )
     for _ in range(250):
         view = await rig.service.view(owner_id)

@@ -27,6 +27,14 @@ export type StatementView = {
   error: string | null;
 };
 
+export type StatementUploadReceipt = {
+  statements: StatementView[];
+  rejected: string[];
+};
+
+/** The PDFs of one bank in a multi-bank upload. */
+export type BankFiles = { bank: string; files: File[] };
+
 export type BankProfile = {
   slug: string;
   display_name: string;
