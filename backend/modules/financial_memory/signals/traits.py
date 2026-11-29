@@ -5,6 +5,7 @@ a later flip (a brand switch) updates the same fact. Every threshold needs both 
 share: one loud week must not establish a habit.
 """
 
+import unicodedata
 from collections import Counter, defaultdict
 from statistics import median
 
@@ -20,18 +21,22 @@ from modules.financial_memory.signals.stats import (
     window_span_days,
 )
 from modules.financial_memory.types import (
+    DIM_CARD_BEHAVIOR,
     DIM_CATEGORY_PREFERENCE,
     DIM_CHANNEL_PREFERENCE,
     DIM_MERCHANT_AFFINITY,
+    DIM_SERVICE_USAGE,
     DIM_SOCIAL_FINANCIAL,
     DIM_SPENDING_STYLE,
     DIM_TEMPORAL_RHYTHM,
     SIG_TRAIT_BRAND_SWITCH,
+    SIG_TRAIT_CARD_CHARGE,
     SIG_TRAIT_CATEGORY_PREFERENCE,
     SIG_TRAIT_CHANNEL,
     SIG_TRAIT_DAY_OF_WEEK,
     SIG_TRAIT_MERCHANT_AFFINITY,
     SIG_TRAIT_ROUND_AMOUNT,
+    SIG_TRAIT_SERVICE_USAGE,
     SIG_TRAIT_SOCIAL_TRANSFER,
     SIG_TRAIT_TICKET_SIZE,
     SIG_TRAIT_VOLATILITY,
@@ -70,6 +75,23 @@ SOCIAL_BASE = 0.5
 BRAND_SWITCH_CONFIDENCE = 0.6
 STYLE_CONFIDENCE = 0.6
 ROUND_CONFIDENCE = 0.55
+SERVICE_USAGE_CONFIDENCE = 0.9
+CARD_CHARGE_CONFIDENCE = 0.9
+CARD_CHARGE_KEYWORDS = (
+    ("late_interest", ("interes de mora", "intereses de mora", "interes moratorio")),
+    ("interest", ("interes",)),
+    ("international_fee", ("comision compra internacional",)),
+    ("account_fee", ("comision", "cobro adm", "administracion mensual", "mantencion")),
+    ("tax", ("impuesto",)),
+)
+"""Ordered: the first family whose keyword matches wins, so "mora" beats plain interest."""
+CARD_CHARGE_LABELS = {
+    "late_interest": "intereses de mora",
+    "interest": "intereses",
+    "international_fee": "comisiones por compras internacionales",
+    "account_fee": "comisiones de administración",
+    "tax": "impuestos",
+}
 TICKET_STYLE_LABELS = {"premium": "premium", "budget": "económico"}
 VOLATILITY_LABELS = {"volatile": "variable", "stable": "estable"}
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -100,6 +122,7 @@ def _spend(txns: list[Txn], cancelled: set[str], profiles: dict[str, MerchantPro
         and txn.merchant_key != UNRESOLVED
         and _profile(profiles, txn).is_merchant_spend
         and not _profile(profiles, txn).is_person
+        and card_charge_family(txn.description) is None
     ]
 
 
@@ -115,38 +138,113 @@ def _by_category(spend: list[Txn]) -> dict[tuple[str, str], list[Txn]]:
     return grouped
 
 
-def merchant_affinity(spend: list[Txn]) -> list[Signal]:
-    """`buys_at_x`: repeat purchases with no cadence. Recurrence would reject them."""
-    by_merchant: dict[str, list[Txn]] = defaultdict(list)
+def merchant_usage(spend: list[Txn]) -> list[Signal]:
+    """Every brand the user paid: `uses_x` below the habit floor, `buys_at_x` from it.
+
+    Grouped by brand, not by merchant key: "UBER *TRIP" and "UBER *EATS" are one Uber."""
+    by_brand: dict[str, list[Txn]] = defaultdict(list)
     for txn in spend:
-        by_merchant[txn.merchant_key].append(txn)
-    signals = []
-    for key, members in by_merchant.items():
-        if len(members) < MIN_OBSERVATIONS:
-            continue
-        last = members[-1]
-        signals.append(
-            _trait(
-                SIG_TRAIT_MERCHANT_AFFINITY,
-                predicate_key("buys_at", key),
-                last.brand_display,
-                DIM_MERCHANT_AFFINITY,
-                {
-                    "merchant_key": key,
-                    "merchant_display": last.brand_display,
-                    "observations": len(members),
-                    "amount_median": round(float(median(txn.amount for txn in members)), 2),
-                    "amount_total": round(sum(txn.amount for txn in members), 2),
-                    "category": last.category,
-                    "first_seen": members[0].posted_at.isoformat(),
-                    "last_seen": last.posted_at.isoformat(),
-                    "currency": last.currency,
-                },
-                members,
-                min(CONFIDENCE_CEILING, AFFINITY_BASE + PER_OBSERVATION * len(members)),
-            )
+        by_brand[predicate_key(txn.brand_display) or txn.merchant_key].append(txn)
+    return [_merchant_usage_signal(brand, members) for brand, members in by_brand.items()]
+
+
+def _merchant_usage_signal(brand_key: str, members: list[Txn]) -> Signal:
+    main_currency = Counter(txn.currency for txn in members).most_common(1)[0][0]
+    purchases = [txn for txn in members if txn.currency == main_currency]
+    last = purchases[-1]
+    merchant_key = Counter(txn.merchant_key for txn in purchases).most_common(1)[0][0]
+    is_habit = len(purchases) >= MIN_OBSERVATIONS
+    measurement = {
+        "merchant_key": merchant_key,
+        "merchant_display": last.brand_display,
+        "observations": len(purchases),
+        "amount_median": round(float(median(txn.amount for txn in purchases)), 2),
+        "amount_total": round(sum(txn.amount for txn in purchases), 2),
+        "months_active": _distinct_months(purchases),
+        "category": last.category,
+        "first_seen": purchases[0].posted_at.isoformat(),
+        "last_seen": last.posted_at.isoformat(),
+        "currency": main_currency,
+    }
+    if is_habit:
+        return _trait(
+            SIG_TRAIT_MERCHANT_AFFINITY,
+            predicate_key("buys_at", brand_key),
+            last.brand_display,
+            DIM_MERCHANT_AFFINITY,
+            measurement,
+            purchases,
+            min(CONFIDENCE_CEILING, AFFINITY_BASE + PER_OBSERVATION * len(purchases)),
         )
-    return signals
+    return _trait(
+        SIG_TRAIT_SERVICE_USAGE,
+        predicate_key("uses", brand_key),
+        last.brand_display,
+        DIM_SERVICE_USAGE,
+        measurement,
+        purchases,
+        SERVICE_USAGE_CONFIDENCE,
+    )
+
+
+def card_charges(txns: list[Txn]) -> list[Signal]:
+    """What the card itself charged: interest, late interest, fees and taxes, per family.
+
+    The descriptor decides, not the merchant classifier, which sometimes calls a fee an own
+    transfer."""
+    by_family: dict[tuple[str, str], list[Txn]] = defaultdict(list)
+    for txn in txns:
+        family = card_charge_family(txn.description)
+        if txn.is_debit and family is not None:
+            by_family[(family, txn.currency)].append(txn)
+    window_months = _distinct_months(txns)
+    return [
+        _card_charge_signal(family, currency, members, window_months)
+        for (family, currency), members in by_family.items()
+    ]
+
+
+def card_charge_family(description: str) -> str | None:
+    folded = _fold(description)
+    return next(
+        (family for family, keywords in CARD_CHARGE_KEYWORDS if any(k in folded for k in keywords)),
+        None,
+    )
+
+
+def _card_charge_signal(
+    family: str, currency: str, members: list[Txn], window_months: int
+) -> Signal:
+    charged_months = _distinct_months(members)
+    total = round(sum(txn.amount for txn in members), 2)
+    return _trait(
+        SIG_TRAIT_CARD_CHARGE,
+        predicate_key("card_charges", family, currency),
+        CARD_CHARGE_LABELS[family],
+        DIM_CARD_BEHAVIOR,
+        {
+            "charge_family": family,
+            "observations": len(members),
+            "months_charged": charged_months,
+            "months_in_window": window_months,
+            "amount_total": total,
+            "amount_per_month": round(total / charged_months, 2),
+            "first_seen": members[0].posted_at.isoformat(),
+            "last_seen": members[-1].posted_at.isoformat(),
+            "currency": currency,
+        },
+        members,
+        CARD_CHARGE_CONFIDENCE,
+    )
+
+
+def _distinct_months(txns: list[Txn]) -> int:
+    return len({(txn.posted_at.year, txn.posted_at.month) for txn in txns})
+
+
+def _fold(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
 def category_preference(spend: list[Txn]) -> list[Signal]:
@@ -419,7 +517,8 @@ def detect_traits(
 ) -> list[Signal]:
     spend = _spend(txns, cancelled, profiles)
     return [
-        *merchant_affinity(spend),
+        *merchant_usage(spend),
+        *card_charges(txns),
         *category_preference(spend),
         *brand_switch(spend, facts),
         *day_of_week(spend),

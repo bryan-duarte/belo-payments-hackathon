@@ -114,4 +114,4 @@ def test_a_fact_the_model_did_not_word_reads_in_spanish() -> None:
 
     statement = default_statement(commitment)
 
-    assert statement == "El usuario tiene un cargo mensual de Netflix.com"
+    assert statement == "El usuario tiene un cargo mensual de Netflix"

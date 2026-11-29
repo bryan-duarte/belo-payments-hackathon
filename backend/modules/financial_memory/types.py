@@ -54,6 +54,8 @@ DIM_SPENDING_STYLE = "spending_style"
 DIM_CHANNEL_PREFERENCE = "channel_preference"
 DIM_SOCIAL_FINANCIAL = "social_financial"
 DIM_INCOME_PROFILE = "income_profile"
+DIM_SERVICE_USAGE = "service_usage"
+DIM_CARD_BEHAVIOR = "card_behavior"
 
 SIG_RECURRENCE = "recurrence"
 SIG_COMMITMENT_DRIFT = "commitment_drift"
@@ -72,6 +74,8 @@ SIG_TRAIT_VOLATILITY = "trait_volatility"
 SIG_TRAIT_ROUND_AMOUNT = "trait_round_amount"
 SIG_TRAIT_CHANNEL = "trait_channel"
 SIG_TRAIT_SOCIAL_TRANSFER = "trait_social_transfer"
+SIG_TRAIT_SERVICE_USAGE = "trait_service_usage"
+SIG_TRAIT_CARD_CHARGE = "trait_card_charge"
 TRAIT_SIGNAL_TYPES = frozenset(
     {
         SIG_TRAIT_MERCHANT_AFFINITY,
@@ -83,8 +87,15 @@ TRAIT_SIGNAL_TYPES = frozenset(
         SIG_TRAIT_ROUND_AMOUNT,
         SIG_TRAIT_CHANNEL,
         SIG_TRAIT_SOCIAL_TRANSFER,
+        SIG_TRAIT_SERVICE_USAGE,
+        SIG_TRAIT_CARD_CHARGE,
     }
 )
+MEASURED_TRAIT_TYPES = frozenset(
+    {SIG_TRAIT_MERCHANT_AFFINITY, SIG_TRAIT_SERVICE_USAGE, SIG_TRAIT_CARD_CHARGE}
+)
+"""Traits whose memory is the measurement itself: every count and total belongs in the text."""
+SINGLE_OBSERVATION_TRAIT_TYPES = frozenset({SIG_TRAIT_SERVICE_USAGE, SIG_TRAIT_CARD_CHARGE})
 
 SIG_LIFE_NEW_COMMITMENT = "life_new_commitment"
 SIG_LIFE_HOUSING_COST_CHANGE = "life_housing_cost_change"

@@ -84,6 +84,12 @@ LOCATION_SUFFIXES = (
     "chile",
     "cl",
 )
+MIN_BRAND_PREFIX_CHARS = 3
+CORPORATE_SUFFIXES = frozenset({"inc", "ltd", "llc", "spa", "sa", "ltda", "tc", "corp"})
+FOREIGN_COUNTRY_CODES = frozenset(
+    {"co", "nl", "us", "gb", "ie", "sg", "br", "ar", "pe", "mx", "es", "de", "fr", "ca", "uy"}
+)
+INSTALLMENT_RATE = re.compile(r"\s+tasa int.*$")
 TRAILING_INSTALLMENT = re.compile(r"\s+(?:cuota\s*)?\d{1,2}\s*/\s*\d{1,2}\s*$")
 TRAILING_STORE = re.compile(r"\s+\d{2,6}\s*$")
 TRAILING_REFERENCE = re.compile(
@@ -149,7 +155,40 @@ def merchant_key(raw: str) -> str:
 
 
 def display_name(raw: str) -> str:
-    return string.capwords(" ".join(_clean_tokens(raw, NON_DISPLAY))) or raw.strip()
+    """The brand a person would say: "UBER *TRIP HELP.UBER.COM" is "Uber"."""
+    tokens = _display_tokens(_brand_part(raw))
+    return string.capwords(" ".join(tokens)) or raw.strip()
+
+
+def _brand_part(raw: str) -> str:
+    """A processor prefix ("MP *SONY") names the processor; a brand prefix ("UBER *TRIP")
+    names the brand."""
+    brand, star, product = _strip_prefixes(_ascii_lower(raw)).partition("*")
+    if not star:
+        return brand
+    return brand if len(brand.strip()) >= MIN_BRAND_PREFIX_CHARS else product
+
+
+def _display_tokens(text: str) -> list[str]:
+    raw_tokens = _clean_tokens(INSTALLMENT_RATE.sub("", text), NON_DISPLAY)
+    tokens = [
+        _domain_label(token) if position == 0 else token.strip(".")
+        for position, token in enumerate(raw_tokens)
+        if position == 0 or "." not in token.strip(".")
+    ]
+    words = [
+        token
+        for token in tokens
+        if token and token not in CORPORATE_SUFFIXES and not any(c.isdigit() for c in token)
+    ]
+    while words and words[-1] in FOREIGN_COUNTRY_CODES:
+        words.pop()
+    return list(dict.fromkeys(words))
+
+
+def _domain_label(token: str) -> str:
+    """ "netflix.com" is the brand Netflix."""
+    return token.strip(".").split(".")[0]
 
 
 def brand_displays(rows: list[StatementTransaction]) -> dict[str, str]:

@@ -204,8 +204,13 @@ export type ChainVerification = {
   pending_events: number;
   verified_at: string;
 };
-export type MemoryKind = "preference" | "fact" | "feedback";
-export type MemorySource = "run" | "approval" | "rejection" | "manual";
+export type MemoryKind = "preference" | "fact" | "feedback" | "event";
+export type MemorySource =
+  | "run"
+  | "approval"
+  | "rejection"
+  | "manual"
+  | "statement";
 
 export type MemoryRecord = {
   id: string;

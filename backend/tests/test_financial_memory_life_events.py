@@ -36,6 +36,7 @@ def test_one_pharmacy_alone_is_no_event() -> None:
 
 async def test_salience_is_the_score_over_ten_and_half_on_failure() -> None:
     rows = [row("FALABELLA", 900_000, date(2026, 10, 1))]
-    [signal] = [s for s in detect_signals(build_txns(rows, {}), {}, [], date(2026, 11, 28))]
+    signals = detect_signals(build_txns(rows, {}), {}, [], date(2026, 11, 28))
+    [signal] = [s for s in signals if s.type != "trait_service_usage"]
     assert await SalienceScorer(FakeDecisions(score=8)).importance(signal) == 0.8
     assert await SalienceScorer(FakeDecisions(score=None)).importance(signal) == 0.5

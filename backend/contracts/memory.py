@@ -40,6 +40,7 @@ class MemoryKind(StrEnum):
     PREFERENCE = "preference"
     FACT = "fact"
     FEEDBACK = "feedback"
+    EVENT = "event"
 
 
 class MemorySource(StrEnum):

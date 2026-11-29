@@ -5,12 +5,15 @@ export const KIND_LABELS: Record<MemoryKind, string> = {
   preference: "Preferencia",
   fact: "Dato",
   feedback: "Comentario",
+  event: "Evento",
 };
+export const WRITABLE_KINDS: MemoryKind[] = ["preference", "fact", "feedback"];
 export const SOURCE_LABELS: Record<MemorySource, string> = {
   run: "Aprendido de una ejecución",
   approval: "Aprendido de una aprobación",
   rejection: "Aprendido de un rechazo",
   manual: "Agregado por ti",
+  statement: "Estado de cuenta",
 };
 const TEXT_MIN_CHARS = 3;
 export const TEXT_MAX_CHARS = 280;

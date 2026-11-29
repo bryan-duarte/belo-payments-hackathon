@@ -1,8 +1,12 @@
 import { INPUT_CLASS } from "@/components/console/styles";
 import type { MemoryCreate, MemoryKind } from "@/lib/types";
-import { KIND_LABELS, TEXT_MAX_CHARS } from "./memoryDraft";
+import { KIND_LABELS, TEXT_MAX_CHARS, WRITABLE_KINDS } from "./memoryDraft";
 
-const MEMORY_KINDS = Object.entries(KIND_LABELS) as [MemoryKind, string][];
+function kindOptions(current: MemoryKind): MemoryKind[] {
+  return WRITABLE_KINDS.includes(current)
+    ? WRITABLE_KINDS
+    : [...WRITABLE_KINDS, current];
+}
 
 export function MemoryFields({
   draft,
@@ -37,9 +41,9 @@ export function MemoryFields({
           }
           className={INPUT_CLASS}
         >
-          {MEMORY_KINDS.map(([value, label]) => (
+          {kindOptions(draft.kind).map((value) => (
             <option key={value} value={value}>
-              {label}
+              {KIND_LABELS[value]}
             </option>
           ))}
         </select>
