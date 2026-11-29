@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -145,7 +146,13 @@ export default function LoginPage() {
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-porcelain">
       <RibbonFloor />
       <header className="relative mx-auto flex w-full max-w-[1264px] items-center justify-between gap-4 px-4 py-6 sm:px-8 md:py-8">
-        <Wordmark className="text-inkstone" />
+        <Link
+          href="/"
+          aria-label="Back to the home page"
+          className="flex items-center rounded-md text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+        >
+          <Wordmark />
+        </Link>
         {mode === "nickname" && (
           <button
             type="button"

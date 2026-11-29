@@ -190,20 +190,23 @@ function ShowcaseCard({
 export default function LandingPage() {
   return (
     <>
-      <header className="sticky top-0 z-20 border-mist border-b bg-porcelain">
+      <header className="sticky top-0 z-20 bg-porcelain/85 backdrop-blur-md">
         <div
-          className={`${CONTAINER_CLASS} flex h-16 items-center justify-between gap-4 lg:h-[76px]`}
+          className={`${CONTAINER_CLASS} grid h-16 grid-cols-[1fr_auto] items-center gap-4 md:grid-cols-[1fr_auto_1fr] lg:h-[72px]`}
         >
-          <Link href="/" className={`${LANDING_LINK_CLASS} text-inkstone`}>
+          <Link
+            href="/"
+            className={`${LANDING_LINK_CLASS} flex items-center self-center text-inkstone`}
+          >
             <Wordmark />
           </Link>
           <nav aria-label="Sections" className="hidden md:block">
-            <ul className="flex gap-8">
+            <ul className="flex items-center gap-1">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className={`${LANDING_LINK_CLASS} font-medium text-base text-inkstone transition-colors hover:text-slate`}
+                    className={`${LANDING_LINK_CLASS} inline-flex h-9 items-center rounded-full px-4 font-medium text-[15px] text-slate transition-colors hover:bg-cloud hover:text-inkstone`}
                   >
                     {link.label}
                   </a>
@@ -211,16 +214,16 @@ export default function LandingPage() {
               ))}
             </ul>
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-end gap-2">
             <Link
               href="/login"
-              className={`${LANDING_GHOST_CLASS} min-h-10! px-5! text-[15px]! max-sm:hidden`}
+              className={`${LANDING_LINK_CLASS} inline-flex h-10 items-center rounded-full px-4 font-medium text-[15px] text-inkstone transition-colors hover:bg-cloud max-sm:hidden`}
             >
               Sign in
             </Link>
             <Link
               href="/calendar"
-              className={`${LANDING_PRIMARY_CLASS} min-h-10! whitespace-nowrap px-5! text-[15px]!`}
+              className={`${LANDING_PRIMARY_CLASS} min-h-10! whitespace-nowrap px-5!`}
             >
               Open the console
             </Link>
@@ -254,13 +257,25 @@ export default function LandingPage() {
               <div className="mt-10 flex flex-wrap gap-3">
                 <Link
                   href="/calendar"
-                  className={`${LANDING_PRIMARY_CLASS} min-h-13 px-8`}
+                  className={`${LANDING_PRIMARY_CLASS} min-h-13! px-7! text-base!`}
                 >
                   Open the console
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    className="size-4 transition-transform group-hover:translate-x-0.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 8h10M9 4l4 4-4 4" />
+                  </svg>
                 </Link>
                 <Link
                   href="/login"
-                  className={`${LANDING_GHOST_CLASS} min-h-13 px-8`}
+                  className={`${LANDING_GHOST_CLASS} min-h-13! px-7! text-base!`}
                 >
                   Sign in
                 </Link>

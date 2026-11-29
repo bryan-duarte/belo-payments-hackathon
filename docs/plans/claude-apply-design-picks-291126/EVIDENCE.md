@@ -6,6 +6,8 @@ Checks: `next build` passes (TypeScript included), `biome check src` is clean.
 
 ## Landing
 
+![Landing first screen: new nav bar and hero buttons](evidence/01a-landing-top.png)
+
 ![Landing](evidence/01-landing.png)
 
 ![Landing on mobile](evidence/14-landing-mobile.png)

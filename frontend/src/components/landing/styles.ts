@@ -3,9 +3,10 @@
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
 
-export const LANDING_PRIMARY_CLASS = `inline-flex min-h-11 items-center justify-center rounded-full bg-violet px-7 text-base font-medium text-white transition-colors hover:bg-violet-hover ${FOCUS}`;
+export const LANDING_PRIMARY_CLASS = `group inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-violet px-6 text-[15px] font-medium text-white transition-colors hover:bg-violet-hover ${FOCUS}`;
 
-export const LANDING_GHOST_CLASS = `inline-flex min-h-11 items-center justify-center rounded-full border border-violet bg-porcelain px-6 text-base font-medium text-violet transition-colors hover:bg-violet-soft ${FOCUS}`;
+// Secondary action: a quiet Cloud pill, never a violet outline.
+export const LANDING_GHOST_CLASS = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-cloud px-6 text-[15px] font-medium text-inkstone transition-colors hover:bg-mist ${FOCUS}`;
 
 export const LANDING_LINK_CLASS = `rounded-md ${FOCUS}`;
 

@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { ERROR_CLASS } from "@/components/console/styles";
@@ -22,7 +21,6 @@ import type {
 import { useOnboardingStream } from "@/lib/useOnboardingStream";
 
 const LOAD_ERROR = "No pude cargar tu configuración. Recarga la página.";
-const LATER_PATH = "/calendar";
 
 type Progress = { step: OnboardingStep; status: OnboardingStatus };
 type StepTone = "done" | "current" | "next";
@@ -117,9 +115,7 @@ function StepRail({ position }: { position: StepPosition | null }) {
         <h1 className="font-display font-semibold text-[22px] text-inkstone leading-[1.25]">
           Configura tu perfil financiero
         </h1>
-        <p className="text-slate text-sm leading-[1.5]">
-          Te guío paso a paso. Puedes terminar después.
-        </p>
+        <p className="text-slate text-sm leading-[1.5]">Te guío paso a paso.</p>
       </div>
       <ol className="flex flex-col gap-1">
         {STEP_LABELS.map((label, index) => {
@@ -221,14 +217,9 @@ export function OnboardingScreen() {
 
   return (
     <div className="flex min-h-screen flex-col bg-porcelain">
-      <header className="flex h-16 items-center justify-between gap-4 px-5 md:px-10">
+      {/* Onboarding is the only way into the demo, so the header offers no exit. */}
+      <header className="mx-auto flex h-16 w-full max-w-[1080px] items-center px-5 md:px-10">
         <Wordmark className="shrink-0 text-inkstone" />
-        <Link
-          href={LATER_PATH}
-          className="inline-flex min-h-10 shrink-0 items-center rounded-full px-1 text-[13px] text-slate underline decoration-ash underline-offset-[3px] transition-colors hover:text-inkstone hover:decoration-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
-        >
-          Terminar después
-        </Link>
       </header>
       <div className="mx-auto grid w-full max-w-[1080px] flex-1 items-start gap-16 px-5 pt-6 pb-16 md:px-10 lg:grid-cols-[260px_minmax(0,640px)] lg:justify-between lg:pt-10">
         <StepRail position={position} />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { KindIcon, StatusPill } from "@/components/calendar/EntryChip";
+import { BackButton } from "@/components/console/BackButton";
 import {
   CARD_CLASS,
   ERROR_CLASS,
@@ -226,9 +227,7 @@ export function ItemPanel({
         <p role="alert" className={ERROR_CLASS}>
           {loadError}
         </p>
-        <button type="button" onClick={onClose} className={GHOST_BUTTON_CLASS}>
-          Close
-        </button>
+        <BackButton label="Back to calendar" onClick={onClose} />
       </div>
     );
   }
@@ -257,6 +256,7 @@ export function ItemPanel({
   return (
     <article className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
+        <BackButton label="Back to calendar" onClick={onClose} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
             <KindIcon kind={item.kind} />
@@ -271,13 +271,6 @@ export function ItemPanel({
                 busy={busy}
               />
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className={GHOST_BUTTON_CLASS}
-            >
-              Close
-            </button>
           </div>
         </div>
         <h2 className={`${PAGE_HEADING_CLASS} max-w-[28ch] text-balance`}>
