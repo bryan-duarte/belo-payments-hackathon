@@ -1,16 +1,22 @@
-// Placeholder wordmark. The product has no name or logo yet; swap this one file when it does.
-export const PRODUCT_NAME = "Product";
+import { KalendiumMark, type MarkTone } from "./KalendiumMark";
 
-export function Wordmark({ className = "" }: { className?: string }) {
+export const PRODUCT_NAME = "Kalendium";
+
+// The Dot Matrix mark plus the lowercase name. Use tone="dark" on dark surfaces such as the footer.
+export function Wordmark({
+  tone = "light",
+  className = "",
+}: {
+  tone?: MarkTone;
+  className?: string;
+}) {
   return (
     <span
-      className={`inline-flex items-center gap-2 font-bold text-[17px] ${className}`}
+      className={`inline-flex items-center gap-2 font-display font-medium text-[19px] leading-none tracking-[-0.01em] ${className}`}
     >
-      <span
-        aria-hidden
-        className="inline-block size-[22px] rounded-[7px] border-2 border-current border-dashed opacity-70"
-      />
-      {PRODUCT_NAME}
+      <KalendiumMark tone={tone} className="size-6 shrink-0" />
+      <span aria-hidden>{PRODUCT_NAME.toLowerCase()}</span>
+      <span className="sr-only">{PRODUCT_NAME}</span>
     </span>
   );
 }

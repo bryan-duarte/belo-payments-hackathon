@@ -37,7 +37,7 @@ export function LandingFooter() {
       <div className={`${CONTAINER_CLASS} py-14 lg:py-16`}>
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div className="max-w-[300px]">
-            <Wordmark />
+            <Wordmark tone="dark" />
             <p className="mt-4 text-ash text-sm leading-[1.6]">
               An agent that plans and pays your bills from your Belo account,
               inside the limits you set.

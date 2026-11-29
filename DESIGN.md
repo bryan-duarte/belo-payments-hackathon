@@ -397,7 +397,7 @@ Max-width 1200px centered container, full-bleed sections within that constraint.
 
 The sections above describe the marketing landing page. The signed-in console (calendar, inbox, runs, approvals, rules, history, memory, webhooks, Belo account, setup) is a work tool that people scan and operate many times a day. It keeps the same identity (one violet for action, monochrome neutrals, flat surfaces, one sans family) but flexes the scale for density and repeated use.
 
-Brand note: the product has no name or logo yet. "Shares" and its 'S' mark are the source of this style reference only. Do not use them in the product; use a neutral wordmark until the brand is chosen.
+Brand note: the product is **Kalendium**. "Shares" and its 'S' mark are the source of this style reference only; do not use them in the product. The logo is the "Dot Matrix" mark (a 5x5 grid of days that draws a K, with one Signal Violet day) next to the lowercase wordmark "kalendium" in Poppins 500. Use the light tone on white and Cloud surfaces and the dark tone on the footer. Sources: `frontend/src/components/brand/KalendiumMark.tsx` and `frontend/public/brand/`.
 
 ### Priority: usability first
 
@@ -443,7 +443,7 @@ The landing rule "headings never below 26px" does not apply inside console compo
 - Fixed left side nav, 224-240px wide, on Porcelain with a 1px Mist right border. On small screens it becomes a horizontal scroll strip at the top.
 - Items are 40px tall with 10px radius. The active item uses a Cloud fill with Inkstone text and a violet 2px indicator, or a violet-tinted fill; never a violet fill for more than one item.
 - Group items under small caption labels (for example "Money", "Agents", "Settings").
-- Neutral wordmark at the top; account and sign out at the bottom.
+- Kalendium wordmark at the top; account and sign out at the bottom.
 
 ### Tables and lists
 
