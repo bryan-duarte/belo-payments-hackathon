@@ -7,6 +7,7 @@ from clients.realtime import RealtimeSubscription
 from contracts.gmail import GmailConnectionStatus
 from contracts.onboarding import (
     BankSelectAnswer,
+    BankSelectForm,
     FormAnswer,
     FormSpec,
     GmailConnectAnswer,
@@ -20,12 +21,13 @@ from contracts.onboarding import (
     PasswordForm,
     RetryAnswer,
     RetryForm,
+    UploadForm,
     WhatsAppAnswer,
 )
 from core.logging_config import get_logger
 from modules.onboarding import templates
 from modules.onboarding.dependencies import OnboardingDependencies
-from modules.onboarding.errors import FormNotOpenError, OnboardingStepError
+from modules.onboarding.errors import FormNotOpenError, OnboardingStepError, UnofferedBankError
 from modules.onboarding.steps import StepContext, StepHandlers, onboarding_channel
 
 logger = get_logger(__name__)
@@ -80,6 +82,7 @@ class OnboardingService:
             raise FormNotOpenError("no open form")
         if open_form.form.kind not in UPLOAD_FORM_KINDS:
             raise OnboardingStepError(f"form {open_form.form.kind} takes no upload")
+        self._require_offered_bank(open_form.form, bank_name)
         [profile] = await self._deps.statements.ensure_banks(owner_id, [bank_name])
         if not await self._repository.mark_answered(owner_id, open_form.form_id):
             raise FormNotOpenError(str(open_form.form_id))
@@ -120,6 +123,14 @@ class OnboardingService:
         if stalled_owner_ids:
             logger.warning("onboarding_sessions_swept", count=len(stalled_owner_ids))
         return len(stalled_owner_ids)
+
+    def _require_offered_bank(self, form: FormSpec, bank_name: str) -> None:
+        bank_slug = self._deps.statements.bank_slug(bank_name)
+        offered_slugs = {self._deps.statements.bank_slug(name) for name in _bank_options(form)}
+        accepts_any_bank = isinstance(form, BankSelectForm) and form.allow_other
+        is_offered_bank = accepts_any_bank or bank_slug in offered_slugs
+        if not bank_slug or not is_offered_bank:
+            raise UnofferedBankError(bank_name)
 
     async def _check(self, owner_id: UUID, answer: FormAnswer) -> None:
         """Checks that keep the form open when they fail."""
@@ -199,6 +210,15 @@ class OnboardingService:
         if session is None:
             raise OnboardingStepError("onboarding has not started")
         return StepContext(self._deps, session)
+
+
+def _bank_options(form: FormSpec) -> list[str]:
+    match form:
+        case UploadForm(bank_options=bank_options):
+            return bank_options
+        case BankSelectForm(options=bank_options):
+            return bank_options
+    return []
 
 
 async def _replay_then_follow(

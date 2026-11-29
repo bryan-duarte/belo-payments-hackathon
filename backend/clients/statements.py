@@ -25,6 +25,9 @@ class StatementsClient:
     async def ensure_banks(self, owner_id: UUID, names: list[str]) -> list[BankProfileView]:
         return await self._service.ensure_banks(owner_id, names)
 
+    def bank_slug(self, bank_name: str) -> str:
+        return self._service.bank_slug(bank_name)
+
     async def banks(self, owner_id: UUID) -> list[BankProfileView]:
         return await self._service.banks(owner_id)
 

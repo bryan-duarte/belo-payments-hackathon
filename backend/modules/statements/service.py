@@ -102,6 +102,9 @@ class StatementsService:
         stored_banks = {bank.slug: bank for bank in await self.banks(owner_id)}
         return [stored_banks[slug] for slug in resolved_banks]
 
+    def bank_slug(self, bank_name: str) -> str:
+        return banks.resolve(bank_name).slug
+
     async def banks(self, owner_id: UUID) -> list[BankProfileView]:
         return [_bank_view(bank) for bank in await self._repository.list_banks(owner_id)]
 

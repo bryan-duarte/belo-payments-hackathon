@@ -30,7 +30,7 @@ from modules.mail_gateway.errors import (
     WebhookSignatureError,
 )
 from modules.memory.errors import MemoryNotFoundError
-from modules.onboarding.errors import FormNotOpenError, OnboardingStepError
+from modules.onboarding.errors import FormNotOpenError, OnboardingStepError, UnofferedBankError
 from modules.payments.errors import OperationNotFoundError, OperationStateError
 from modules.policy.errors import PolicyVersionConflictError
 from modules.statements.errors import (
@@ -89,6 +89,10 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     CalendarItemStateError: (status.HTTP_409_CONFLICT, "calendar item cannot do that now"),
     FormNotOpenError: (status.HTTP_409_CONFLICT, "this form is not open"),
     OnboardingStepError: (status.HTTP_409_CONFLICT, "onboarding cannot take that answer now"),
+    UnofferedBankError: (
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        "choose one of the banks this form offers",
+    ),
 }
 
 
