@@ -29,7 +29,7 @@ VELOCITY_WINDOW = timedelta(hours=24)
 VELOCITY_MAX_DEBITS = 3
 OFF_HOURS_START = 0
 OFF_HOURS_END = 6
-LOCAL_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
+LOCAL_TIMEZONE = ZoneInfo("America/Santiago")
 SCORE_QUANTUM = Decimal("0.01")
 RATIO_QUANTUM = Decimal("0.1")
 AVERAGE_QUANTUM = Decimal("0.01")
