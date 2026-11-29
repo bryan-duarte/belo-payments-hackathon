@@ -2,12 +2,18 @@
 
 import { type SubmitEvent, useState } from "react";
 import {
-  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import {
+  ACTIONS_CLASS,
+  ACTIVE_CARD_CLASS,
+  FIELD_CLASS,
+  FormCardHeader,
+  LABEL_CLASS,
+} from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { ApiError, api } from "@/lib/api";
 import type { OnboardingView, WhatsAppForm } from "@/lib/onboardingTypes";
@@ -51,32 +57,34 @@ export function WhatsAppCard({ formId, form, onView }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={`${CARD_CLASS} flex flex-col gap-3`}>
-      <h3 className="font-medium">Tu WhatsApp</h3>
-      <p className="text-muted text-sm">
-        Manda tus estados de cuenta en PDF al {form.sandbox_number} y los leo
-        por ti.
-      </p>
-      <label htmlFor={phoneFieldId} className="text-sm">
-        Tu número de WhatsApp
-      </label>
-      <input
-        id={phoneFieldId}
-        type="tel"
-        autoComplete="tel"
-        placeholder="+56912345678"
-        maxLength={PHONE_MAX_LENGTH}
-        disabled={isSending}
-        value={phone}
-        onChange={(event) => setPhone(event.target.value)}
-        className={INPUT_CLASS}
+    <form onSubmit={onSubmit} className={ACTIVE_CARD_CLASS}>
+      <FormCardHeader
+        icon="phone"
+        title={form.optional ? "Tu WhatsApp (opcional)" : "Tu WhatsApp"}
+        subtitle={`Manda tus estados de cuenta en PDF al ${form.sandbox_number} y los leo por ti.`}
       />
+      <div className={FIELD_CLASS}>
+        <label htmlFor={phoneFieldId} className={LABEL_CLASS}>
+          Tu número de WhatsApp
+        </label>
+        <input
+          id={phoneFieldId}
+          type="tel"
+          autoComplete="tel"
+          placeholder="+56912345678"
+          maxLength={PHONE_MAX_LENGTH}
+          disabled={isSending}
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+          className={`${INPUT_CLASS} max-w-[320px]`}
+        />
+      </div>
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTIONS_CLASS}>
         <button
           type="submit"
           disabled={isSending || !phone.trim()}

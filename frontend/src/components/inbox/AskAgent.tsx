@@ -43,8 +43,11 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-2 md:max-w-xl">
-      <div className="flex gap-2">
+    <form
+      onSubmit={submit}
+      className="flex w-full flex-col gap-2 lg:w-auto lg:min-w-[320px] lg:max-w-md lg:flex-1"
+    >
+      <div className="flex items-center gap-2">
         <label htmlFor="ask-agent" className="sr-only">
           Ask the agent
         </label>
@@ -54,8 +57,8 @@ export function AskAgent({ onStarted }: { onStarted: (run: RunView) => void }) {
           maxLength={MAX_INSTRUCTION_LENGTH}
           disabled={isSending}
           onChange={(event) => setInstruction(event.target.value)}
-          placeholder="Ask the agent, e.g. “Pay the 21,500 ARS Edesur bill”"
-          className={INPUT_CLASS}
+          placeholder="Ask the agent, for example: Pay the 21,500 ARS Edesur bill"
+          className={`${INPUT_CLASS} min-w-0 flex-1 truncate`}
         />
         <button
           type="submit"

@@ -23,12 +23,12 @@ export function OperationCard({
   return (
     <article className={`${CARD_CLASS} flex flex-col gap-4`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <p className="font-medium text-lg">
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="font-display font-semibold text-inkstone text-lg tabular-nums leading-snug">
             {formatMoney(operation.request.amount)} to{" "}
             {operation.request.counterparty}
           </p>
-          <p className="text-muted text-sm">
+          <p className="text-slate text-sm">
             {operation.request.reason || "No reason given"} ·{" "}
             {formatTimestamp(operation.created_at)}
           </p>
@@ -36,7 +36,9 @@ export function OperationCard({
         <StatusTag status={operation.status} />
       </header>
       {latestDecision && (
-        <p className="text-sm">{latestDecision.explanation}</p>
+        <p className="text-inkstone text-sm leading-relaxed">
+          {latestDecision.explanation}
+        </p>
       )}
       {evaluatedDecision && (
         <RuleResults results={evaluatedDecision.rule_results} />

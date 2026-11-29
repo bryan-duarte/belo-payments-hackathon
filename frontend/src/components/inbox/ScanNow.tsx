@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AgentWorking } from "@/components/brand/AgentWorking";
 import { GHOST_BUTTON_CLASS } from "@/components/console/styles";
 import { api } from "@/lib/api";
 import type { ScanResult } from "@/lib/types";
@@ -34,16 +35,32 @@ export function ScanNow({ onScanned }: { onScanned: () => void }) {
   }
 
   return (
-    <div className="flex flex-col items-start gap-1 lg:items-end">
+    <div className="flex flex-col gap-2">
       <button
         type="button"
         onClick={scan}
         disabled={isScanning}
-        className={`${GHOST_BUTTON_CLASS} shrink-0`}
+        className={`${GHOST_BUTTON_CLASS} w-full`}
       >
+        {isScanning ? (
+          <AgentWorking className="size-4" />
+        ) : (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-4 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
+          </svg>
+        )}
         {isScanning ? "Scanning..." : "Scan now"}
       </button>
-      {message && <output className="text-muted text-xs">{message}</output>}
+      {message && <output className="text-slate text-xs">{message}</output>}
     </div>
   );
 }

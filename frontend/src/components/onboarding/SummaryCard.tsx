@@ -92,41 +92,44 @@ export function SummaryCard({ data }: { data: Row }) {
   const actions = links(data);
   if (facts.length === 0 && actions.length === 0 && !isPlan) return null;
 
+  const actionRow = actions.length > 0 && (
+    <div className="flex flex-wrap gap-2">
+      {actions.map((link, index) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className={index === 0 ? PRIMARY_BUTTON_CLASS : GHOST_BUTTON_CLASS}
+        >
+          Ver {link.label.toLowerCase()}
+        </Link>
+      ))}
+    </div>
+  );
+  if (facts.length === 0 && !isPlan) return actionRow;
+
   return (
-    <div className={`${CARD_CLASS} flex flex-col gap-3`}>
-      {isPlan && (
-        <p className="font-medium">
-          {String(data.count)} eventos en tu calendario
-        </p>
-      )}
-      {facts.length > 0 && (
-        <ul className="flex flex-col gap-1.5 text-sm">
-          {facts.map((fact) => (
-            <li key={fact} className="flex gap-2">
-              <span
-                aria-hidden
-                className="mt-2 size-1.5 shrink-0 rounded-full bg-ink"
-              />
-              {fact}
-            </li>
-          ))}
-        </ul>
-      )}
-      {actions.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {actions.map((link, index) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={
-                index === 0 ? PRIMARY_BUTTON_CLASS : GHOST_BUTTON_CLASS
-              }
-            >
-              Ver {link.label.toLowerCase()}
-            </Link>
-          ))}
-        </div>
-      )}
+    <div className="flex flex-col gap-4">
+      <div className={`${CARD_CLASS} flex flex-col gap-4`}>
+        {isPlan && (
+          <p className="font-display font-semibold text-base text-inkstone">
+            {String(data.count)} eventos en tu calendario
+          </p>
+        )}
+        {facts.length > 0 && (
+          <ul className="flex flex-col gap-2 text-inkstone text-sm leading-[1.5]">
+            {facts.map((fact) => (
+              <li key={fact} className="flex gap-2.5">
+                <span
+                  aria-hidden
+                  className="mt-[9px] size-1 shrink-0 rounded-full bg-slate"
+                />
+                {fact}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {actionRow}
     </div>
   );
 }

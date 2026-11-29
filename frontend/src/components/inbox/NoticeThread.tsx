@@ -22,24 +22,22 @@ export function NoticeThread({ item }: { item: InboxItem }) {
   const opensElsewhere =
     item.link !== null && item.link !== `/inbox?item=${item.id}`;
   return (
-    <article className="flex flex-col gap-4">
-      <span className="flex items-center gap-2 font-medium text-muted text-xs uppercase tracking-wide">
-        Notice
-        <span className="rounded-full border border-ink px-2 py-0.5 text-ink normal-case tracking-normal">
-          Needs you
-        </span>
-      </span>
-      <h2 className="font-serif text-[28px] leading-tight">{item.title}</h2>
+    <article className="flex flex-col gap-6">
+      <h2 className="font-semibold text-inkstone text-xl leading-snug">
+        {item.title}
+      </h2>
       {item.subtitle && (
-        <p className="text-sm leading-relaxed">{item.subtitle}</p>
+        <p className="text-[15px] text-slate leading-relaxed">
+          {item.subtitle}
+        </p>
       )}
       {NOTICE_NOTES[item.status] && (
-        <p className="rounded-lg bg-sunken px-4 py-3 text-sm">
+        <p className="rounded-xl bg-cloud px-4 py-3 text-inkstone text-sm">
           {NOTICE_NOTES[item.status]}
         </p>
       )}
       {item.status === "flagged" && (
-        <p className="text-muted text-xs">Received {formatRelative(item.at)}</p>
+        <p className="text-smoke text-xs">Received {formatRelative(item.at)}</p>
       )}
       {opensElsewhere && item.link && (
         <Link href={item.link} className={`${PRIMARY_BUTTON_CLASS} self-start`}>

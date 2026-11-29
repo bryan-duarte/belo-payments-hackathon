@@ -18,7 +18,7 @@ function sourceHost(url: string): string {
 export function FindingsList({ offers }: { offers: Offer[] }) {
   if (offers.length === 0) {
     return (
-      <p className="text-muted text-sm">
+      <p className="text-slate text-sm">
         The agent found no offer with a source it could check.
       </p>
     );
@@ -34,20 +34,19 @@ export function FindingsList({ offers }: { offers: Offer[] }) {
         return (
           <li
             key={`${offer.source_url}-${offer.title}`}
-            className="flex flex-col gap-1 rounded-lg border border-line px-4 py-3"
+            className="flex flex-col gap-1 rounded-xl bg-cloud px-4 py-3"
           >
-            <span className="flex items-start gap-2 font-medium text-sm">
-              <span aria-hidden>★</span>
+            <span className="font-medium text-inkstone text-sm">
               {offer.title}
             </span>
             {details.length > 0 && (
-              <span className="text-muted text-xs">{details.join(" · ")}</span>
+              <span className="text-slate text-xs">{details.join(" · ")}</span>
             )}
             <a
               href={offer.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="self-start text-xs underline transition-colors hover:text-belo focus-visible:outline-2 focus-visible:outline-ink"
+              className="self-start rounded-sm text-slate text-xs underline decoration-ash underline-offset-4 transition-colors hover:text-inkstone hover:decoration-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             >
               Source: {sourceHost(offer.source_url)}
             </a>

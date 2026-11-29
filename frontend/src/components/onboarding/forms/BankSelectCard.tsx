@@ -2,13 +2,19 @@
 
 import { type SubmitEvent, useState } from "react";
 import {
-  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
   PILL_TOGGLE_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import {
+  ACTIONS_CLASS,
+  ACTIVE_CARD_CLASS,
+  FIELD_CLASS,
+  FormCardHeader,
+  LABEL_CLASS,
+} from "@/components/onboarding/forms/FormCard";
 import { UploadCard } from "@/components/onboarding/forms/UploadCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { api } from "@/lib/api";
@@ -70,8 +76,12 @@ export function BankSelectCard({ formId, form, onView }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={`${CARD_CLASS} flex flex-col gap-4`}>
-      <h3 className="font-medium">¿Con qué bancos tienes tarjeta?</h3>
+    <form onSubmit={onSubmit} className={ACTIVE_CARD_CLASS}>
+      <FormCardHeader
+        icon="bank"
+        title="¿Con qué bancos tienes tarjeta?"
+        subtitle={`Elige hasta ${MAX_BANKS}.`}
+      />
       <fieldset className="flex flex-wrap gap-2" disabled={isSending}>
         <legend className="sr-only">Bancos</legend>
         {options.map((bank) => {
@@ -91,8 +101,8 @@ export function BankSelectCard({ formId, form, onView }: Props) {
         })}
       </fieldset>
       {form.allow_other && (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={otherFieldId} className="text-sm">
+        <div className={FIELD_CLASS}>
+          <label htmlFor={otherFieldId} className={LABEL_CLASS}>
             Otro banco
           </label>
           <div className="flex gap-2">
@@ -122,7 +132,7 @@ export function BankSelectCard({ formId, form, onView }: Props) {
         </div>
       )}
       {isFull && (
-        <p className="text-muted text-sm">
+        <p className="text-slate text-sm">
           Puedes elegir hasta {MAX_BANKS} bancos.
         </p>
       )}
@@ -131,7 +141,7 @@ export function BankSelectCard({ formId, form, onView }: Props) {
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTIONS_CLASS}>
         <button
           type="submit"
           disabled={isSending || chosen.length === 0}

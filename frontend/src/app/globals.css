@@ -1,15 +1,36 @@
 @import "tailwindcss";
 
+/* Tokens from the root DESIGN.md. Signal Violet is the only chromatic color. */
 @theme {
+  --color-violet: #594ff4;
+  --color-violet-hover: #4a40e6;
+  --color-violet-soft: #eeedfe;
+  /* The violet day of the logo on dark surfaces (dark tone of the mark). */
+  --color-violet-on-dark: #7a72ff;
+  --color-inkstone: #1f1f1f;
+  --color-graphite: #333333;
+  --color-slate: #5d5d5d;
+  --color-smoke: #888888;
+  --color-ash: #b0b0b0;
+  --color-mist: #e7e7e7;
+  --color-cloud: #f6f6f6;
+  --color-porcelain: #ffffff;
+  --color-obsidian: #000000;
+  /* Product data only (chart lines), never chrome. */
+  --color-chart: #1aab8b;
+
+  /* Older names, kept as aliases of the new values. */
   --color-canvas: #ffffff;
-  --color-sunken: #f7f7f7;
-  --color-line: rgb(1 1 16 / 0.12);
-  --color-ink: #010110;
-  --color-ink-hover: #22222a;
-  --color-muted: #73737c;
-  --color-belo: #5b3df5;
+  --color-sunken: #f6f6f6;
+  --color-line: #e7e7e7;
+  --color-ink: #1f1f1f;
+  --color-ink-hover: #333333;
+  --color-muted: #5d5d5d;
+  --color-belo: #594ff4;
 
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --shadow-float: rgba(0, 0, 0, 0.12) 0px 0px 60px -13px;
 
   --animate-enter: enter 180ms ease-out;
 
@@ -23,18 +44,34 @@
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-source-serif), Georgia, serif;
+  --font-display:
+    var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
-body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
+/* Every heading uses Poppins with tight, natural spacing. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
 
-.font-serif {
-  font-weight: 400;
-  letter-spacing: -0.03em;
+body {
+  background: var(--color-porcelain);
+  color: var(--color-inkstone);
+  font-feature-settings:
+    "ss01" on,
+    "cv11" on;
+}
+
+/* Uppercase group labels and eyebrows. */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  color: var(--color-slate);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -46,4 +83,35 @@ body {
     /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every utility class */
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Brand: the violet day walks across a grid of days while the agent works (see DotMatrix).
+   Only with motion allowed; with reduced motion the grid keeps its still pattern. */
+@media (prefers-reduced-motion: no-preference) {
+  .dot-working {
+    animation-name: day-passes;
+    animation-iteration-count: infinite;
+    animation-timing-function: steps(1, end);
+  }
+}
+
+@keyframes day-passes {
+  0% {
+    fill: var(--dot-lit, var(--color-violet));
+    opacity: 1;
+  }
+  11% {
+    fill: currentColor;
+    opacity: var(--dot-track, 0.12);
+  }
+}
+
+/* Brand texture: a quiet grid of days. Set the dot color with the text color. */
+.days-texture {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, currentColor 14%, transparent) 1.6px,
+    transparent 2px
+  );
+  background-size: 18px 18px;
 }

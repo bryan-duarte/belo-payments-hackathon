@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { AgentWorking } from "@/components/brand/AgentWorking";
 import {
   BeloOrderCard,
   type OrderCheck,
@@ -47,6 +48,7 @@ type Entry =
       key: string;
       label: string;
       detail?: string;
+      duration?: string;
       state: "done" | "working" | "error";
       output?: string;
     }
@@ -136,7 +138,7 @@ export function threadEntries(events: RunEvent[], owner: string): Entry[] {
           kind: "step",
           key,
           label: TOOL_LABELS[tool] ?? tool,
-          detail: result ? `${result.durationMs} ms` : "working",
+          duration: result ? `${result.durationMs} ms` : "Working",
           state:
             result === undefined ? "working" : result.ok ? "done" : "error",
           output: result?.summary,
@@ -236,10 +238,12 @@ export function Bubble({
   children: ReactNode;
 }) {
   const side =
-    align === "end" ? "self-end bg-sunken" : "self-start border border-line";
+    align === "end"
+      ? "self-end rounded-2xl rounded-br-[4px] bg-cloud px-4 py-3"
+      : "self-start";
   return (
     <div
-      className={`flex max-w-[85%] flex-col gap-1 rounded-2xl px-4 py-3 ${side}`}
+      className={`flex max-w-[85%] min-w-0 flex-col gap-1 break-words text-inkstone ${side}`}
     >
       {children}
     </div>
@@ -264,7 +268,9 @@ function OrderEntry({
       .catch(() => setStatus("awaiting_payment"));
   }, [itemId]);
   if (status === null) {
-    return <span aria-hidden className="h-40 rounded-lg bg-sunken" />;
+    return (
+      <span aria-hidden className="h-40 animate-pulse rounded-2xl bg-cloud" />
+    );
   }
   return (
     <BeloOrderCard
@@ -276,10 +282,9 @@ function OrderEntry({
   );
 }
 
-const STEP_DOT: Record<"done" | "working" | "error", string> = {
-  done: "bg-ink",
-  working: "border border-ink animate-pulse",
-  error: "bg-transparent border-2 border-ink",
+const STEP_DOT: Record<"done" | "error", string> = {
+  done: "bg-inkstone",
+  error: "border-2 border-inkstone bg-cloud",
 };
 
 export function ThreadEntry({
@@ -293,31 +298,35 @@ export function ThreadEntry({
     case "you":
       return (
         <Bubble align="end">
-          <span className="flex items-center gap-2 text-muted text-xs">
+          <span className="flex items-center gap-2 text-smoke text-xs">
             {entry.who}
             {entry.tag && (
-              <span className="rounded-full bg-belo px-2 py-0.5 font-medium text-[10px] text-white">
+              <span className="inline-flex h-5 items-center rounded-full bg-porcelain px-2 font-medium text-[11px] text-graphite">
                 {entry.tag}
               </span>
             )}
           </span>
-          <p className="whitespace-pre-wrap text-sm">{entry.text}</p>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">
+            {entry.text}
+          </p>
         </Bubble>
       );
     case "agent":
       return (
         <Bubble align="start">
-          <span className="text-muted text-xs">Belo agent</span>
-          <p className="whitespace-pre-wrap text-sm">{entry.text}</p>
+          <span className="text-smoke text-xs">Agent</span>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed">
+            {entry.text.replace(/\*\*/g, "")}
+          </p>
         </Bubble>
       );
     case "reasoning":
       return (
-        <details className="self-start text-muted text-xs" open={isLive}>
-          <summary className="cursor-pointer select-none">
+        <details className="self-start text-slate text-xs" open={isLive}>
+          <summary className="cursor-pointer select-none rounded-sm hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
             Agent reasoning
           </summary>
-          <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap border-line border-l pl-3 italic">
+          <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-cloud px-4 py-3">
             {entry.text.trim()}
           </p>
         </details>
@@ -325,27 +334,42 @@ export function ThreadEntry({
     case "step":
       return (
         <div className="flex gap-3 text-sm">
-          <span
-            aria-hidden
-            className={`mt-1.5 size-2 shrink-0 rounded-full ${STEP_DOT[entry.state]}`}
-          />
-          <div className="flex min-w-0 flex-col">
-            <span className="font-medium">
-              {entry.label}
-              {entry.state === "error" && (
-                <span className="font-normal text-muted">
-                  {" "}
-                  · returned an error
+          {entry.state === "working" ? (
+            <AgentWorking className="mt-1 size-3 text-inkstone" />
+          ) : (
+            <span
+              aria-hidden
+              className={`mt-1.5 size-2 shrink-0 rounded-full ${STEP_DOT[entry.state]}`}
+            />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-baseline gap-3">
+              <span className="min-w-0 flex-1 font-medium text-inkstone">
+                {entry.label}
+                {entry.state === "error" && (
+                  <span className="font-normal text-slate">
+                    {" "}
+                    · returned an error
+                  </span>
+                )}
+              </span>
+              {entry.duration && (
+                <span className="shrink-0 text-[13px] text-smoke tabular-nums">
+                  {entry.duration}
                 </span>
               )}
-            </span>
-            {entry.detail && <span className="text-muted">{entry.detail}</span>}
+            </div>
+            {entry.detail && (
+              <span className="text-[13px] text-slate leading-relaxed">
+                {entry.detail}
+              </span>
+            )}
             {entry.output && (
-              <details className="text-muted text-xs">
-                <summary className="cursor-pointer select-none">
+              <details className="text-[13px] text-slate">
+                <summary className="cursor-pointer select-none self-start rounded-sm hover:text-inkstone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet">
                   Tool output
                 </summary>
-                <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-sunken p-2 font-mono">
+                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-cloud px-4 py-3 font-mono text-graphite text-xs [overflow-wrap:anywhere]">
                   {entry.output}
                 </pre>
               </details>
@@ -355,11 +379,13 @@ export function ThreadEntry({
       );
     case "findings":
       return (
-        <section className="flex flex-col gap-2">
-          <span className="font-medium text-muted text-xs uppercase tracking-wide">
-            Findings
-          </span>
-          {entry.summary && <p className="text-sm">{entry.summary}</p>}
+        <section className="flex flex-col gap-3 pt-4">
+          <h3 className="eyebrow text-smoke">Findings</h3>
+          {entry.summary && (
+            <p className="text-inkstone text-sm leading-relaxed">
+              {entry.summary}
+            </p>
+          )}
           <FindingsList offers={entry.offers} />
         </section>
       );
@@ -373,7 +399,7 @@ export function ThreadEntry({
       );
     case "system":
       return (
-        <p className="self-center text-center text-muted text-xs">
+        <p className="self-center text-center text-smoke text-xs">
           {entry.text}
         </p>
       );

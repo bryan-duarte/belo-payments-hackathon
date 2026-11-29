@@ -397,7 +397,19 @@ Max-width 1200px centered container, full-bleed sections within that constraint.
 
 The sections above describe the marketing landing page. The signed-in console (calendar, inbox, runs, approvals, rules, history, memory, webhooks, Belo account, setup) is a work tool that people scan and operate many times a day. It keeps the same identity (one violet for action, monochrome neutrals, flat surfaces, one sans family) but flexes the scale for density and repeated use.
 
-Brand note: the product has no name or logo yet. "Shares" and its 'S' mark are the source of this style reference only. Do not use them in the product; use a neutral wordmark until the brand is chosen.
+Brand note: the product is **Kalendium**. "Shares" and its 'S' mark are the source of this style reference only; do not use them in the product. The logo is the "Dot Matrix" mark (a 5x5 grid of days that draws a K, with one Signal Violet day) next to the lowercase wordmark "kalendium" in Poppins 500. Use the light tone on white and Cloud surfaces and the dark tone on the footer. Sources: `frontend/src/components/brand/KalendiumMark.tsx` and `frontend/public/brand/`.
+
+### Dot Matrix language
+
+The brand idea is a grid of days with one violet day, "today". Every brand dot uses the logo geometry (dots of radius 4.4 on a 12-unit pitch) through `frontend/src/components/brand/DotMatrix.tsx`. Ink days draw a shape, empty days are the text color at about 12% (about 22% on dark), and a grid has at most one violet day.
+
+- **Agent working:** `AgentWorking` is a 3x3 grid where the violet day walks from cell to cell. Use it wherever the agent is busy (scans, runs, thread steps, confirmations), not a spinner. With reduced motion it stays still, with the violet day in the center.
+- **Eyebrows:** `Eyebrow` puts a short row of days (two ink, one violet) before the label on the landing. Console group labels keep the plain `.eyebrow`.
+- **Step progress:** `DayRow` shows steps as days: done steps in ink, the current step in violet, later steps empty.
+- **Icons:** landing feature and trust icons are 5x5 dot pictograms (`frontend/src/components/landing/icons.tsx`), at 44px in Inkstone. Console nav icons stay as line icons, because a 5x5 grid is not readable at 18px.
+- **Titles:** the hero title ends with a violet period, the "today" dot.
+- **Texture:** `.days-texture` is a quiet dot grid for brand surfaces such as sign in. The dark footer shows one month as a 7x5 grid. Never put texture behind forms, tables or console data.
+- **The agent's face:** the onboarding agent avatar and the landing chat preview use the Kalendium mark.
 
 ### Priority: usability first
 
@@ -443,7 +455,7 @@ The landing rule "headings never below 26px" does not apply inside console compo
 - Fixed left side nav, 224-240px wide, on Porcelain with a 1px Mist right border. On small screens it becomes a horizontal scroll strip at the top.
 - Items are 40px tall with 10px radius. The active item uses a Cloud fill with Inkstone text and a violet 2px indicator, or a violet-tinted fill; never a violet fill for more than one item.
 - Group items under small caption labels (for example "Money", "Agents", "Settings").
-- Neutral wordmark at the top; account and sign out at the bottom.
+- Kalendium wordmark at the top; account and sign out at the bottom.
 
 ### Tables and lists
 
@@ -470,6 +482,37 @@ Product data colors (for example a green chart line) may appear inside charts on
 - Dialogs and drawers: 16px radius, Porcelain surface, the single soft shadow from the landing system.
 - One primary violet button per dialog or page section. Secondary actions use the ghost or neutral pill.
 
+### Imagery in the console
+
+Images never sit inside dense data views (tables, lists, the calendar grid). They appear only at moments with room to breathe: empty states, the Belo connect hero, the onboarding welcome. See "Product imagery" below.
+
 ### Motion
 
 Keep it quiet: 120-180ms color and opacity transitions for hover, press and state changes only. No entrance animations, parallax or scroll effects. Honor `prefers-reduced-motion`.
+
+## Product imagery
+
+Decision (Bryan, 2026-11-29): the product uses abstract imagery, like top fintechs do. This replaces the "no photography, no illustration, no decorative graphics" line in "Imagery" above for this product. Product mockups stay the main hero device on the landing page.
+
+- **Style:** abstract 3D forms in frosted glass and matte porcelain, soft studio light, white background, Signal Violet as the only accent (as translucent glass or soft light), graphite and pale gray for the rest. No text, logos, people or UI inside the image.
+- **Source:** generated with Cenini. Files live in `frontend/public/images/` as `.webp`.
+- **Where:** landing hero and section bands, sign in, onboarding welcome, Belo connect hero, empty states. Never inside tables, lists or the calendar grid.
+- **How:** images are big, never a small image in a gray box. Inside Cloud showcase cards they use `mix-blend-multiply` so the white ground takes the card tint. Files are served as they are (`images.unoptimized`), so they stay sharp. Decorative images get `alt=""`. Keep generous white space around them; never crop the violet element.
+
+| File | Ratio | Use |
+|------|-------|-----|
+| `hero-flow.webp` | 16:9, 3840x2160 | Landing hero, full-bleed behind the headline; the product cluster overlaps it |
+| `calendar-planes.webp` | 16:9, 3840x2160 | Landing "how it works" showcase card |
+| `trust-rings.webp` | 4:3, 3312x2480 | Landing security showcase card |
+| `signin-ribbon.webp` | 16:9, 3840x2160 | Sign in page floor, shown whole at full width |
+| `onboarding-cards.webp` | 3:4, 2480x3312 | Onboarding guide column |
+| `wallet-bridge.webp` | 4:3, 3312x2480 | Belo connect hero |
+| `empty-pebble.webp` | 1:1, 1024x1024, transparent | Empty states |
+
+## Typography update
+
+Decision (Bryan, 2026-11-29): titles and headers use **Poppins** (600, 700 for the landing display headline) with tracking -0.02em. Body and UI text stay in Inter (500, 700). This replaces Aeonik for headings and drops the 0.075em tracking on headlines; tracking stays only on small uppercase eyebrows, which align with their heading. Token: `--font-display` (`font-display` utility). Every `h1`, `h2` and `h3` gets it by default.
+
+## Header alignment rule
+
+Decision (Bryan, 2026-11-29): on every page outside the console (landing, sign in, onboarding, Gmail callback) the top bar uses the same container as the page content, so the wordmark and the header actions align with the content edges. The console is the only exception: its side nav is fixed to the left edge.

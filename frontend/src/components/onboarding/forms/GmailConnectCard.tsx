@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 import {
-  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import {
+  ACTIONS_CLASS,
+  ACTIVE_CARD_CLASS,
+  FormCardHeader,
+} from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { ApiError, api } from "@/lib/api";
 import type { OnboardingView } from "@/lib/onboardingTypes";
@@ -48,17 +52,18 @@ export function GmailConnectCard({ formId, onView }: Props) {
   const isBusy = isSending || isRedirecting;
 
   return (
-    <div className={`${CARD_CLASS} flex flex-col gap-3`}>
-      <h3 className="font-medium">Conecta tu Gmail</h3>
-      <p className="text-muted text-sm">
-        Solo leo los correos de tus bancos para encontrar tus estados de cuenta.
-      </p>
+    <div className={ACTIVE_CARD_CLASS}>
+      <FormCardHeader
+        icon="mail"
+        title="Conecta tu Gmail"
+        subtitle="Solo leo los correos de tus bancos para encontrar tus estados de cuenta."
+      />
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTIONS_CLASS}>
         <button
           type="button"
           disabled={isBusy}

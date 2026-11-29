@@ -1,9 +1,8 @@
-import { EntryChip } from "@/components/calendar/EntryChip";
-import { CALENDAR_CELL_CLASS } from "@/components/console/styles";
+import { needsYou } from "@/components/calendar/EntryChip";
 import { dayLabel, isoDay, weekdayLabels } from "@/lib/calendarDates";
 import type { CalendarEntry } from "@/lib/calendarTypes";
 
-const VISIBLE_CHIPS = 3;
+const MAX_DOTS = 3;
 
 export function entriesByDay(
   entries: CalendarEntry[],
@@ -17,108 +16,104 @@ export function entriesByDay(
   return byDay;
 }
 
-function DayCell({
-  day,
+function dayDescription(day: string, entries: CalendarEntry[]): string {
+  const urgent = entries.filter(needsYou).length;
+  const parts = [dayLabel(day)];
+  if (entries.length > 0) {
+    parts.push(`${entries.length} ${entries.length === 1 ? "item" : "items"}`);
+  }
+  if (urgent > 0)
+    parts.push(`${urgent} ${urgent === 1 ? "needs" : "need"} you`);
+  return parts.join(", ");
+}
+
+function dotTone(isUrgent: boolean, onDark: boolean): string {
+  if (onDark) return isUrgent ? "bg-violet-soft" : "bg-ash";
+  return isUrgent ? "bg-violet" : "bg-graphite";
+}
+
+function DayDots({
   entries,
-  isOutside,
-  isToday,
-  selectedItemId,
-  onSelect,
-  onShowDay,
+  onDark,
 }: {
-  day: Date;
   entries: CalendarEntry[];
-  isOutside: boolean;
-  isToday: boolean;
-  selectedItemId: string | null;
-  onSelect: (itemId: string) => void;
-  onShowDay: (day: string) => void;
+  onDark: boolean;
 }) {
-  const hidden = entries.length - VISIBLE_CHIPS;
-  const dayTone = isToday
-    ? "bg-ink text-white"
-    : isOutside
-      ? "text-muted"
-      : "text-ink";
+  // Needs-you entries first so the violet dot survives the cap.
+  const sorted = [...entries].sort(
+    (left, right) => Number(needsYou(right)) - Number(needsYou(left)),
+  );
   return (
-    <div
-      aria-current={isToday ? "date" : undefined}
-      className={`${CALENDAR_CELL_CLASS} ${isOutside ? "bg-sunken/60" : ""}`}
-    >
-      <span
-        className={`flex size-6 items-center justify-center self-end rounded-full text-xs ${dayTone}`}
-      >
-        <span className="sr-only">{dayLabel(isoDay(day))} </span>
-        <span aria-hidden>{day.getDate()}</span>
-      </span>
-      {entries.slice(0, VISIBLE_CHIPS).map((entry) => (
-        <EntryChip
+    <span aria-hidden className="flex h-1 gap-0.5">
+      {sorted.slice(0, MAX_DOTS).map((entry) => (
+        <i
           key={`${entry.item_id}-${entry.marker}-${entry.run_id ?? ""}`}
-          entry={entry}
-          isSelected={entry.item_id === selectedItemId}
-          onSelect={onSelect}
+          className={`size-1 rounded-full ${dotTone(needsYou(entry), onDark)}`}
         />
       ))}
-      {hidden > 0 && (
-        <button
-          type="button"
-          onClick={() => onShowDay(isoDay(day))}
-          className="self-start rounded-full px-1.5 text-muted text-xs transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
-        >
-          +{hidden} more
-        </button>
-      )}
-    </div>
+    </span>
   );
 }
 
+/** Compact month used as navigation: one button per day, dots for entries. */
 export function MonthGrid({
   weeks,
   monthIndex,
   entries,
   today,
-  selectedItemId,
+  selectedDay,
   isLoading,
-  onSelect,
   onShowDay,
 }: {
   weeks: Date[][];
   monthIndex: number;
   entries: CalendarEntry[];
   today: string;
-  selectedItemId: string | null;
+  selectedDay: string | null;
   isLoading: boolean;
-  onSelect: (itemId: string) => void;
   onShowDay: (day: string) => void;
 }) {
   const byDay = entriesByDay(entries);
   return (
-    <div aria-busy={isLoading} className="border-line border-r border-b">
-      <div aria-hidden className="grid grid-cols-7">
+    <div aria-busy={isLoading} className="flex flex-col gap-0.5">
+      <div aria-hidden className="grid grid-cols-7 text-center">
         {weekdayLabels().map((label) => (
           <span
             key={label}
-            className="border-line border-t border-l px-2 py-1.5 font-medium text-muted text-xs uppercase tracking-wide"
+            className="py-1.5 font-medium text-[11px] text-smoke"
           >
-            {label}
+            {label.slice(0, 1)}
           </span>
         ))}
       </div>
       {weeks.map((week) => (
-        <div key={isoDay(week[0])} className="grid grid-cols-7">
+        <div key={isoDay(week[0])} className="grid grid-cols-7 gap-0.5">
           {week.map((day) => {
             const key = isoDay(day);
+            const dayEntries = byDay.get(key) ?? [];
+            const isSelected = key === selectedDay;
+            const isToday = key === today;
+            const isTodayFilled = isToday && !isSelected;
+            const tone =
+              day.getMonth() !== monthIndex ? "text-ash" : "text-inkstone";
+            const frame = isSelected
+              ? "bg-violet-soft font-semibold text-inkstone"
+              : isTodayFilled
+                ? "bg-inkstone font-semibold text-white"
+                : `${tone} font-medium hover:bg-cloud`;
             return (
-              <DayCell
+              <button
                 key={key}
-                day={day}
-                entries={byDay.get(key) ?? []}
-                isOutside={day.getMonth() !== monthIndex}
-                isToday={key === today}
-                selectedItemId={selectedItemId}
-                onSelect={onSelect}
-                onShowDay={onShowDay}
-              />
+                type="button"
+                aria-pressed={isSelected}
+                aria-current={isToday ? "date" : undefined}
+                aria-label={dayDescription(key, dayEntries)}
+                onClick={() => onShowDay(key)}
+                className={`flex h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] text-[13px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet ${frame}`}
+              >
+                {day.getDate()}
+                <DayDots entries={dayEntries} onDark={isTodayFilled} />
+              </button>
             );
           })}
         </div>

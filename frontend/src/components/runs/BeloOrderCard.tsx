@@ -19,22 +19,22 @@ const CHECK_LABELS: Record<string, string> = {
 };
 
 const CHECK_TONES: Record<string, string> = {
-  pass: "bg-ink text-white",
-  warn: "border border-ink text-ink",
-  fail: "bg-sunken text-ink",
+  pass: "bg-inkstone text-porcelain",
+  warn: "border border-graphite text-graphite",
+  fail: "bg-cloud text-inkstone",
 };
 
 function CheckRows({ checks }: { checks: OrderCheck[] }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col divide-y divide-mist">
       {checks.map((check) => (
-        <li key={check.id} className="flex items-start gap-3 text-sm">
+        <li key={check.id} className="flex items-start gap-3 py-3 text-sm">
           <span
-            className={`inline-flex w-20 shrink-0 justify-center rounded-full px-2.5 py-0.5 font-medium text-xs ${CHECK_TONES[check.result] ?? CHECK_TONES.warn}`}
+            className={`inline-flex h-6 w-24 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2.5 font-medium text-xs ${CHECK_TONES[check.result] ?? CHECK_TONES.warn}`}
           >
             {CHECK_LABELS[check.result] ?? check.result}
           </span>
-          <span>{check.reason}</span>
+          <span className="text-inkstone leading-6">{check.reason}</span>
         </li>
       ))}
     </ul>
@@ -82,15 +82,13 @@ export function BeloOrderCard({
     <article className={`${CARD_CLASS} flex flex-col gap-4`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <span className="font-medium text-muted text-xs uppercase tracking-wide">
-            Belo order
-          </span>
-          <p className="font-medium text-lg">
+          <span className="eyebrow">Belo order</span>
+          <p className="font-display font-semibold text-inkstone text-lg tabular-nums leading-snug">
             {formatMoney(order.amount)} to {order.payee}
           </p>
         </div>
         <span
-          className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 font-medium text-xs ${paid ? "bg-ink text-white" : "border border-ink text-ink"}`}
+          className={`inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 font-medium text-xs ${paid ? "bg-inkstone text-porcelain" : "border border-graphite text-graphite"}`}
         >
           {paid ? "Paid" : "Ready to pay"}
         </span>
@@ -98,14 +96,17 @@ export function BeloOrderCard({
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {facts.map(([label, value]) => (
           <div key={label} className="flex flex-col">
-            <dt className="text-muted text-xs">{label}</dt>
-            <dd className="text-sm">{value}</dd>
+            <dt className="text-slate text-xs">{label}</dt>
+            <dd className="text-inkstone text-sm tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
       {checks.length > 0 && <CheckRows checks={checks} />}
       {order.notes.map((note) => (
-        <p key={note} className="rounded-lg bg-sunken px-4 py-3 text-sm">
+        <p
+          key={note}
+          className="rounded-xl bg-porcelain px-4 py-3 text-inkstone text-sm"
+        >
           {note}
         </p>
       ))}
@@ -129,7 +130,7 @@ export function BeloOrderCard({
               {busy ? "Saving..." : "Mark as paid"}
             </button>
           </div>
-          <p className="text-muted text-xs">
+          <p className="text-slate text-xs">
             You pay in Belo. &quot;Mark as paid&quot; only tells the agent that
             you paid. This app moves no money.
           </p>

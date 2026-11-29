@@ -158,7 +158,6 @@ export const api = {
     request<OperationRecord>(`/operations/${operationId}`),
   startRun: (instruction: string) =>
     send<RunView>("POST", "/agent/runs", { instruction }),
-  runs: () => request<RunView[]>("/agent/runs"),
   run: (runId: string) => request<RunDetail>(`/agent/runs/${runId}`),
   operations: (status?: OperationStatus) =>
     request<OperationRecord[]>(

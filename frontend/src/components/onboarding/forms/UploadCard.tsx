@@ -2,12 +2,18 @@
 
 import { type SubmitEvent, useState } from "react";
 import {
-  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import {
+  ACTIONS_CLASS,
+  ACTIVE_CARD_CLASS,
+  FIELD_CLASS,
+  FormCardHeader,
+  LABEL_CLASS,
+} from "@/components/onboarding/forms/FormCard";
 import { useFormSend } from "@/components/onboarding/forms/useFormSend";
 import { api } from "@/lib/api";
 import type { OnboardingView } from "@/lib/onboardingTypes";
@@ -49,52 +55,60 @@ export function UploadCard({ formId, bankOptions, onView, onCancel }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={`${CARD_CLASS} flex flex-col gap-3`}>
-      <h3 className="font-medium">Sube tus estados de cuenta</h3>
-      <label htmlFor={bankFieldId} className="text-sm">
-        Banco
-      </label>
-      {bankOptions.length > 0 ? (
-        <select
-          id={bankFieldId}
-          value={bank}
-          disabled={isSending}
-          onChange={(event) => setBank(event.target.value)}
-          className={INPUT_CLASS}
-        >
-          {bankOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          id={bankFieldId}
-          value={bank}
-          disabled={isSending}
-          onChange={(event) => setBank(event.target.value)}
-          className={INPUT_CLASS}
-        />
-      )}
-      <label htmlFor={fileFieldId} className="text-sm">
-        Estados de cuenta en PDF
-      </label>
-      <input
-        id={fileFieldId}
-        type="file"
-        accept="application/pdf,.pdf"
-        multiple
-        disabled={isSending}
-        onChange={(event) => onFiles(event.target.files)}
-        className="text-sm file:mr-3 file:rounded-full file:border file:border-ink file:bg-canvas file:px-4 file:py-2 file:font-medium file:text-ink file:text-sm"
+    <form onSubmit={onSubmit} className={ACTIVE_CARD_CLASS}>
+      <FormCardHeader
+        icon="file"
+        title="Sube tus estados de cuenta"
+        subtitle={`Hasta ${MAX_FILES} PDF a la vez.`}
       />
+      <div className={FIELD_CLASS}>
+        <label htmlFor={bankFieldId} className={LABEL_CLASS}>
+          Banco
+        </label>
+        {bankOptions.length > 0 ? (
+          <select
+            id={bankFieldId}
+            value={bank}
+            disabled={isSending}
+            onChange={(event) => setBank(event.target.value)}
+            className={INPUT_CLASS}
+          >
+            {bankOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={bankFieldId}
+            value={bank}
+            disabled={isSending}
+            onChange={(event) => setBank(event.target.value)}
+            className={INPUT_CLASS}
+          />
+        )}
+      </div>
+      <div className={FIELD_CLASS}>
+        <label htmlFor={fileFieldId} className={LABEL_CLASS}>
+          Estados de cuenta en PDF
+        </label>
+        <input
+          id={fileFieldId}
+          type="file"
+          accept="application/pdf,.pdf"
+          multiple
+          disabled={isSending}
+          onChange={(event) => onFiles(event.target.files)}
+          className="text-slate text-sm file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-cloud file:px-5 file:font-medium file:text-inkstone file:text-sm hover:file:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:opacity-40"
+        />
+      </div>
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={ACTIONS_CLASS}>
         <button
           type="submit"
           disabled={isSending || !bank.trim() || files.length === 0}

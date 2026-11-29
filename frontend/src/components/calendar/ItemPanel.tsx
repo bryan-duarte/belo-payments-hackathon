@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { KindIcon, StatusPill } from "@/components/calendar/EntryChip";
+import { BackButton } from "@/components/console/BackButton";
 import {
+  CARD_CLASS,
   ERROR_CLASS,
   GHOST_BUTTON_CLASS,
   INPUT_CLASS,
+  PAGE_HEADING_CLASS,
   PRIMARY_BUTTON_CLASS,
+  SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
 import { BeloOrderCard } from "@/components/runs/BeloOrderCard";
 import { FindingsList } from "@/components/runs/FindingsList";
@@ -18,7 +23,6 @@ import {
   KIND_LABELS,
   NEEDS_YOU_STATUSES,
   type Offer,
-  STATUS_LABELS,
 } from "@/lib/calendarTypes";
 import { formatMoney, formatTimestamp } from "@/lib/format";
 import type { RunView } from "@/lib/types";
@@ -34,27 +38,8 @@ function actionError(error: unknown): string {
   return "Could not save it. Try again.";
 }
 
-function ItemStatus({ item }: { item: CalendarItem }) {
-  const needsYou = NEEDS_YOU_STATUSES.has(item.status);
-  const tone = needsYou
-    ? "bg-belo text-white"
-    : item.status === "paid" || item.status === "done"
-      ? "bg-ink text-white"
-      : "border border-ink text-ink";
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center self-start rounded-full px-2.5 py-0.5 font-medium text-xs ${tone}`}
-    >
-      {needsYou
-        ? `Needs you · ${STATUS_LABELS[item.status]}`
-        : STATUS_LABELS[item.status]}
-    </span>
-  );
-}
-
-function facts(item: CalendarItem): [string, string][] {
+function tiles(item: CalendarItem): [string, string][] {
   const rows: [string, string][] = [];
-  if (item.payee) rows.push(["Payee", item.payee]);
   if (item.amount) rows.push(["Amount", formatMoney(item.amount)]);
   if (item.due_date) rows.push(["Due", dayLabel(item.due_date)]);
   if (item.planned_date)
@@ -62,38 +47,48 @@ function facts(item: CalendarItem): [string, string][] {
   if (item.next_run_at && item.status === "scheduled") {
     rows.push(["Next run", formatTimestamp(item.next_run_at)]);
   }
-  if (item.frequency_days) rows.push(["Every", `${item.frequency_days} days`]);
   return rows;
+}
+
+function dateLine(item: CalendarItem): string | null {
+  const parts: string[] = [];
+  if (item.planned_date) parts.push(`Pay by ${dayLabel(item.planned_date)}`);
+  if (item.due_date) parts.push(`due ${dayLabel(item.due_date)}`);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 function RunHistory({ runs }: { runs: RunView[] | null }) {
   if (runs === null) {
-    return <span aria-hidden className="h-10 rounded-lg bg-sunken" />;
+    return <span aria-hidden className="h-14 rounded-[10px] bg-cloud" />;
   }
   if (runs.length === 0) {
     return (
-      <p className="text-muted text-sm">The agent has not run this yet.</p>
+      <p className="text-slate text-sm">The agent has not run this yet.</p>
     );
   }
   return (
     <ol className="flex flex-col">
       {runs.map((run) => (
-        <li key={run.id}>
+        <li key={run.id} className="border-mist border-t first:border-t-0">
           <Link
             href={`/inbox?item=${run.id}`}
-            className="flex items-start justify-between gap-3 border-line border-t py-2.5 text-sm transition-colors hover:text-belo focus-visible:outline-2 focus-visible:outline-ink"
+            className="-mx-3 flex min-h-14 items-center justify-between gap-4 rounded-[10px] px-3 py-3 text-sm transition-colors hover:bg-cloud focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet"
           >
-            <span className="flex min-w-0 flex-col">
-              <span>{formatTimestamp(run.created_at)}</span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-medium text-inkstone">
+                {formatTimestamp(run.created_at)}
+              </span>
               {run.summary && (
-                <span className="line-clamp-2 text-muted text-xs">
+                <span className="line-clamp-2 max-w-[68ch] text-[13px] text-slate">
                   {run.summary}
                 </span>
               )}
             </span>
             <span className="flex shrink-0 items-center gap-2">
               <StatusTag status={run.status} />
-              <span aria-hidden>›</span>
+              <span aria-hidden className="text-smoke">
+                ›
+              </span>
             </span>
           </Link>
         </li>
@@ -102,7 +97,35 @@ function RunHistory({ runs }: { runs: RunView[] | null }) {
   );
 }
 
-function ResearchControls({
+function FrequencySelect({
+  item,
+  onChange,
+  busy,
+}: {
+  item: CalendarItem;
+  onChange: (change: CalendarItemUpdate) => void;
+  busy: boolean;
+}) {
+  return (
+    <select
+      aria-label="How often"
+      value={item.frequency_days ?? FREQUENCY_DAYS[0]}
+      disabled={busy}
+      onChange={(event) =>
+        onChange({ frequency_days: Number(event.target.value) })
+      }
+      className={`${INPUT_CLASS} max-w-[220px]`}
+    >
+      {FREQUENCY_DAYS.map((days) => (
+        <option key={days} value={days}>
+          Every {days} days
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function ResearchActions({
   item,
   onChange,
   onRunNow,
@@ -115,43 +138,24 @@ function ResearchControls({
 }) {
   const isPaused = item.status === "paused";
   return (
-    <div className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted text-xs">How often</span>
-        <select
-          value={item.frequency_days ?? FREQUENCY_DAYS[0]}
-          disabled={busy}
-          onChange={(event) =>
-            onChange({ frequency_days: Number(event.target.value) })
-          }
-          className={INPUT_CLASS}
-        >
-          {FREQUENCY_DAYS.map((days) => (
-            <option key={days} value={days}>
-              Every {days} days
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={onRunNow}
-          disabled={busy || !RUNNABLE_STATUSES.has(item.status)}
-          className={PRIMARY_BUTTON_CLASS}
-        >
-          Run now
-        </button>
-        <button
-          type="button"
-          onClick={() => onChange({ paused: !isPaused })}
-          disabled={busy || !(isPaused || item.status === "scheduled")}
-          className={GHOST_BUTTON_CLASS}
-        >
-          {isPaused ? "Resume" : "Pause"}
-        </button>
-      </div>
-    </div>
+    <>
+      <button
+        type="button"
+        onClick={() => onChange({ paused: !isPaused })}
+        disabled={busy || !(isPaused || item.status === "scheduled")}
+        className={GHOST_BUTTON_CLASS}
+      >
+        {isPaused ? "Resume" : "Pause"}
+      </button>
+      <button
+        type="button"
+        onClick={onRunNow}
+        disabled={busy || !RUNNABLE_STATUSES.has(item.status)}
+        className={PRIMARY_BUTTON_CLASS}
+      >
+        Run now
+      </button>
+    </>
   );
 }
 
@@ -219,96 +223,165 @@ export function ItemPanel({
 
   if (loadError) {
     return (
-      <p role="alert" className={`${ERROR_CLASS} m-4`}>
-        {loadError}
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <p role="alert" className={ERROR_CLASS}>
+          {loadError}
+        </p>
+        <BackButton label="Back to calendar" onClick={onClose} />
+      </div>
     );
   }
   if (item === null) {
     return (
-      <div aria-hidden className="flex flex-col gap-3 p-4">
-        <span className="h-3 w-24 rounded-full bg-sunken" />
-        <span className="h-8 w-3/4 rounded-lg bg-sunken" />
-        <span className="h-24 rounded-lg bg-sunken" />
+      <div aria-hidden className="flex flex-col gap-8">
+        <span className="flex flex-col gap-3">
+          <span className="h-8 w-28 rounded-full bg-cloud" />
+          <span className="h-8 w-2/3 rounded-lg bg-cloud" />
+        </span>
+        <span className="h-[84px] rounded-2xl bg-cloud" />
+        <div className="grid gap-3 md:grid-cols-2">
+          <span className="h-44 rounded-2xl bg-cloud" />
+          <span className="h-44 rounded-2xl bg-cloud" />
+        </div>
       </div>
     );
   }
 
   const isPayable = PAYABLE_KINDS.has(item.kind);
+  const isResearch = item.kind === "research";
+  const subline = dateLine(item);
+  const tileRows = tiles(item);
+  const showMarkPaid =
+    isPayable && !item.order && !CLOSED_STATUSES.has(item.status);
   return (
-    <article className="flex flex-col gap-5 p-4">
-      <header className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-muted text-xs uppercase tracking-wide">
-            {KIND_LABELS[item.kind]}
+    <article className="flex flex-col gap-8">
+      <header className="flex flex-col gap-3">
+        <BackButton label="Back to calendar" onClick={onClose} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="flex items-center gap-2.5">
+            <KindIcon kind={item.kind} />
+            <span className="eyebrow">{KIND_LABELS[item.kind]}</span>
           </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full px-2 text-muted text-sm transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
-          >
-            Close
-          </button>
-        </div>
-        <h2 className="font-serif text-[28px] leading-tight">{item.title}</h2>
-        <ItemStatus item={item} />
-      </header>
-      <dl className="grid grid-cols-2 gap-3">
-        {facts(item).map(([label, value]) => (
-          <div key={label} className="flex flex-col">
-            <dt className="text-muted text-xs">{label}</dt>
-            <dd className="text-sm">{value}</dd>
+          <div className="flex flex-wrap items-center gap-2">
+            {isResearch && (
+              <ResearchActions
+                item={item}
+                onChange={change}
+                onRunNow={runNow}
+                busy={busy}
+              />
+            )}
           </div>
-        ))}
-      </dl>
-      {item.kind === "offer" && (
-        <FindingsList offers={[item.details as unknown as Offer]} />
-      )}
-      {item.kind === "research" && (
-        <ResearchControls
-          item={item}
-          onChange={change}
-          onRunNow={runNow}
-          busy={busy}
-        />
-      )}
-      {isPayable && item.order && (
-        <BeloOrderCard
-          key={`${item.id}-${item.status}`}
-          itemId={item.id}
-          order={item.order}
-          isPaid={item.status === "paid"}
-          onPaid={() => {
-            load();
-            onChanged();
-          }}
-        />
-      )}
-      {isPayable && !item.order && !CLOSED_STATUSES.has(item.status) && (
-        <div className="flex flex-col gap-2">
-          <p className="text-muted text-sm">
-            The agent prepares a Belo order on the planned pay day.
-          </p>
-          <button
-            type="button"
-            onClick={markPaid}
-            disabled={busy}
-            className={`${GHOST_BUTTON_CLASS} self-start`}
-          >
-            Mark as paid
-          </button>
         </div>
+        <h2 className={`${PAGE_HEADING_CLASS} max-w-[28ch] text-balance`}>
+          {item.title}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {NEEDS_YOU_STATUSES.has(item.status) && (
+            <span className="sr-only">Needs you:</span>
+          )}
+          <StatusPill status={item.status} />
+          {subline && (
+            <span className="inline-block text-[13px] text-slate first-letter:uppercase">
+              {subline}
+            </span>
+          )}
+        </div>
+      </header>
+      {tileRows.length > 0 && (
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-6 gap-y-5 rounded-2xl bg-cloud px-6 py-5">
+          {tileRows.map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-1.5">
+              <dt className="text-[13px] text-slate">{label}</dt>
+              <dd className="font-display font-semibold text-inkstone text-lg tabular-nums">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
       {actionErrorText && (
         <p role="alert" className={ERROR_CLASS}>
           {actionErrorText}
         </p>
       )}
+      {item.kind === "offer" && (
+        <section className="flex flex-col gap-3">
+          <h3 className={SECTION_HEADING_CLASS}>What the agent found</h3>
+          <FindingsList offers={[item.details as unknown as Offer]} />
+        </section>
+      )}
+      <div className="flex flex-col gap-4">
+        <section className={`${CARD_CLASS} flex flex-col gap-4`}>
+          <h3 className={SECTION_HEADING_CLASS}>Item</h3>
+          <dl className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-4 md:grid-cols-[140px_minmax(0,1fr)] md:gap-x-6 gap-y-3 text-sm">
+            <dt className="text-slate">Kind</dt>
+            <dd className="text-inkstone">{KIND_LABELS[item.kind]}</dd>
+            {item.payee && (
+              <>
+                <dt className="text-slate">Payee</dt>
+                <dd className="text-inkstone">{item.payee}</dd>
+              </>
+            )}
+            {isResearch ? (
+              <>
+                <dt className="self-center text-slate">How often</dt>
+                <dd>
+                  <FrequencySelect item={item} onChange={change} busy={busy} />
+                </dd>
+              </>
+            ) : (
+              item.frequency_days && (
+                <>
+                  <dt className="text-slate">How often</dt>
+                  <dd className="text-inkstone">
+                    Every {item.frequency_days} days
+                  </dd>
+                </>
+              )
+            )}
+            {item.last_run_at && (
+              <>
+                <dt className="text-slate">Last run</dt>
+                <dd className="text-inkstone">
+                  {formatTimestamp(item.last_run_at)}
+                </dd>
+              </>
+            )}
+          </dl>
+        </section>
+        {isPayable && item.order && (
+          <BeloOrderCard
+            key={`${item.id}-${item.status}`}
+            itemId={item.id}
+            order={item.order}
+            isPaid={item.status === "paid"}
+            onPaid={() => {
+              load();
+              onChanged();
+            }}
+          />
+        )}
+        {showMarkPaid && (
+          <section className={`${CARD_CLASS} flex flex-col gap-4`}>
+            <h3 className={SECTION_HEADING_CLASS}>Belo order</h3>
+            <p className="text-slate text-sm">
+              The agent prepares a Belo order on the planned pay day.
+            </p>
+            <button
+              type="button"
+              onClick={markPaid}
+              disabled={busy}
+              className={`${GHOST_BUTTON_CLASS} self-start`}
+            >
+              Mark as paid
+            </button>
+          </section>
+        )}
+      </div>
       {item.kind !== "subscription" && item.kind !== "offer" && (
         <section className="flex flex-col gap-2">
-          <h3 className="font-medium text-muted text-xs uppercase tracking-wide">
-            Runs
-          </h3>
+          <h3 className={SECTION_HEADING_CLASS}>Runs</h3>
           <RunHistory runs={runs} />
         </section>
       )}
