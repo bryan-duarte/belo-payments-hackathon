@@ -5,13 +5,10 @@ import { Eyebrow } from "@/components/brand/Eyebrow";
 import { Wordmark } from "@/components/brand/Wordmark";
 import {
   BookmarkIcon,
-  CalendarIcon,
   CardIcon,
-  ChatIcon,
   CheckIcon,
   ChevronDownIcon,
   InboxIcon,
-  LinkIcon,
   PlayIcon,
   SearchIcon,
   SlidersIcon,
@@ -33,103 +30,94 @@ import {
 // Public landing page. Static marketing content; the console lives under /calendar.
 
 const NAV_LINKS = [
-  { label: "Funciones", href: "#features" },
+  { label: "Ahorro", href: "#savings" },
   { label: "Cómo funciona", href: "#how-it-works" },
-  { label: "Seguridad", href: "#security" },
+  { label: "Control", href: "#security" },
   { label: "Preguntas", href: "#faq" },
 ];
 
-const FEATURES = [
+// Background research: what Kalendium does while you live your life.
+const SAVINGS = [
   {
-    Icon: ChatIcon,
-    title: "Cuentas desde WhatsApp y Gmail",
-    body: "Reenvía una cuenta por WhatsApp o deja que llegue por correo. El agente lee a quién pagar, el monto y el vencimiento.",
+    Icon: SearchIcon,
+    title: "Promociones de tu banco",
+    body: "Sabe qué banco tienes y busca descuentos para tu tarjeta en los comercios donde ya compras.",
   },
   {
-    Icon: CalendarIcon,
-    title: "Un calendario con todos tus pagos",
-    body: "Cuentas, estados de cuenta de tarjetas, cobros de suscripciones e investigaciones, cada uno con un día de pago planificado y un estado.",
+    Icon: CardIcon,
+    title: "Mejores planes",
+    body: "Detecta los servicios que pagas seguido y encuentra opciones más baratas para lo mismo.",
   },
   {
     Icon: PlayIcon,
-    title: "Agentes programados",
-    body: "Las ejecuciones de cuentas preparan una orden de pago en Belo. Las de investigación buscan descuentos en la web para lo que ya compras.",
-  },
-  {
-    Icon: InboxIcon,
-    title: "Una bandeja para cada ejecución",
-    body: "Cada ejecución tiene su hilo. Guía al agente mientras trabaja, detenlo o respóndele cuando necesite la clave de un estado de cuenta.",
-  },
-  {
-    Icon: BookmarkIcon,
-    title: "Memoria financiera",
-    body: "Hábitos, comercios, suscripciones y bancos aprendidos de tus estados de cuenta. Puedes agregar, editar o borrar cualquiera.",
-  },
-  {
-    Icon: SearchIcon,
-    title: "Búsqueda de descuentos",
-    body: "El agente busca ofertas en la web para los comercios que pagas y guarda las que valen la pena.",
+    title: "Momento para transferir",
+    body: "Cruza cuándo recibes ingresos y cuándo sueles enviar con el tipo de cambio, y te recomienda el día.",
   },
 ];
 
+// Onboarding, in the order it happens.
 const STEPS = [
   {
-    title: "Conecta Belo y Gmail",
-    body: "Inicia sesión con Belo, conecta tu correo y elige tus bancos.",
+    title: "Gmail y tus bancos",
+    body: "Conectas tu correo y eliges tus bancos. El agente lee tus cartolas y aprende tus hábitos.",
   },
   {
-    title: "Define tus reglas",
-    body: "Elige qué puede pagar el agente sin preguntarte y el máximo que puede pagar.",
+    title: "Belo por MCP",
+    body: "Conectas tu cuenta Belo para que nuestros agentes preparen tus pagos.",
   },
   {
-    title: "Llegan las cuentas",
-    body: "Por WhatsApp o Gmail. El agente lee cada una y la pone en tu calendario.",
+    title: "WhatsApp con Kapso",
+    body: "Conectas tu número y el agente atiende también las cuentas que llegan por chat.",
   },
   {
-    title: "Paga desde Belo",
-    body: "El agente prepara la orden en Belo. Tú la apruebas si hace falta y la marcas como pagada.",
+    title: "Memoria financiera",
+    body: "Todo lo que aprende queda guardado como memorias que puedes ver y editar.",
   },
 ];
 
 const CONTROLS = [
   {
     Icon: SlidersIcon,
-    title: "Reglas de riesgo",
-    body: "Tú defines qué puede pagar el agente sin preguntarte, el máximo que puede pagar y tus límites mensual y diario.",
+    title: "Tus reglas",
+    body: "Tú configuras montos, límites y comercios. El agente nunca ejecuta un pago directo.",
   },
   {
     Icon: CheckIcon,
-    title: "Aprobaciones",
-    body: "Todo lo que supera tus límites espera en Aprobaciones. Nada se mueve hasta que lo apruebes.",
+    title: "Validación exacta",
+    body: "Cada solicitud se revisa de forma exacta contra tus reglas. Si no calza, no avanza.",
   },
   {
-    Icon: LinkIcon,
-    title: "Historial a prueba de alteraciones",
-    body: "Cada acción tiene un hash enlazado a la anterior, y el historial muestra que la cadena está verificada.",
+    Icon: InboxIcon,
+    title: "Tú apruebas en Belo",
+    body: "Si pasa, se crea la solicitud de pago en Belo y se ejecuta solo cuando la apruebas.",
   },
   {
-    Icon: CardIcon,
-    title: "Permisos OAuth de Belo",
-    body: "Conectas Belo con su propio inicio de sesión y das permiso de lectura y operación. Puedes revisarlo o reconectarlo cuando quieras.",
+    Icon: BookmarkIcon,
+    title: "Aprende de ti",
+    body: "Lo que apruebas, rechazas o comentas queda en su conocimiento interno y mejora lo que propone.",
   },
 ];
 
 const FAQS = [
   {
-    q: "¿El agente mueve dinero por su cuenta?",
-    a: "Cada pago pasa primero por tus reglas. Bajo tu límite de pago sin preguntar puede seguir; sobre ese límite, el pago espera tu aprobación, y nunca se paga a una contraparte bloqueada. Para las cuentas, el agente prepara una orden de pago en Belo y tú la marcas como pagada.",
+    q: "¿De dónde saca las promociones?",
+    a: "Investiga en background según tu banco y los comercios que aparecen en tus cartolas, y guarda las que valen la pena.",
   },
   {
-    q: "¿Cómo se conecta a mi cuenta Belo?",
-    a: "Con el inicio de sesión de Belo. Das acceso una vez y puedes revisarlo o reconectarlo desde la página de tu cuenta Belo en la consola.",
+    q: "¿Cómo sabe cuándo conviene transferir?",
+    a: "Mira cuándo recibes ingresos y cuándo sueles enviar dinero, y lo cruza con el tipo de cambio del día.",
   },
   {
-    q: "¿Qué pasa con las claves de mis estados de cuenta?",
-    a: "Cuando un estado de cuenta viene con clave, el agente te la pide en la bandeja. La guarda para los próximos estados de cuenta de ese banco.",
+    q: "¿El agente paga así como así?",
+    a: "No. Genera una solicitud, la valida de forma exacta contra tus reglas y, si pasa, crea la solicitud de pago en Belo. El pago se ejecuta solo cuando tú lo apruebas.",
+  },
+  {
+    q: "¿Kalendium tiene mi clave de Belo?",
+    a: "No. Conectas Belo con su propio inicio de sesión y nuestros agentes usan el MCP de Belo con los permisos que diste.",
   },
   {
     q: "¿Necesito WhatsApp?",
-    a: "No. Las cuentas también pueden llegar por Gmail. WhatsApp es una forma más de reenviar una cuenta y hablar con el agente.",
+    a: "No. Las cuentas también pueden llegar por Gmail. WhatsApp, conectado con Kapso, es una forma más de recibir cuentas y hablar con el agente.",
   },
 ];
 
@@ -247,22 +235,22 @@ export default function LandingPage() {
           />
           <div className={`${CONTAINER_CLASS} relative order-1`}>
             <div className="max-w-[640px]">
-              <Eyebrow>Para cuentas Belo</Eyebrow>
+              <Eyebrow>Tus pagos, en piloto automático</Eyebrow>
               <h1 className={`${DISPLAY_CLASS} mt-5`}>
-                Tus cuentas, pagadas a tiempo desde Belo
+                Paga a tiempo, en el mejor momento y con descuento
                 <span className="text-violet">.</span>
               </h1>
               <p className="mt-6 max-w-[500px] text-pretty text-[18px] text-slate leading-[1.55]">
-                Reenvía una cuenta por WhatsApp o deja que llegue a Gmail. Un
-                agente planifica el pago, lo revisa contra tus reglas y prepara
-                la orden en Belo.
+                Kalendium sabe qué banco tienes, qué servicios usas y cuándo te
+                pagan. Mientras haces tu vida, busca promociones, te dice cuándo
+                conviene transferir y prepara tus cuentas en Belo.
               </p>
               <div className="mt-10 flex flex-wrap gap-3">
                 <Link
                   href="/calendar"
                   className={`${LANDING_PRIMARY_CLASS} min-h-13! px-7! text-base!`}
                 >
-                  Abrir la consola
+                  Empezar a ahorrar
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 16 16"
@@ -290,14 +278,23 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="features" className={`${CONTAINER_CLASS} scroll-mt-28`}>
-          <SectionHeader
-            eyebrow="Qué hace"
-            title="Llegan las cuentas, se planifican los pagos y tú decides"
+        <section
+          id="savings"
+          className={`${CONTAINER_CLASS} flex scroll-mt-28 flex-col gap-6`}
+        >
+          <ShowcaseCard
+            eyebrow="Ahorro en background"
+            title="Investiga por ti, todos los días"
+            body="Con lo que aprende de tus cartolas, Kalendium busca descuentos, mejores planes y el mejor día para mover tu plata."
+            image={{
+              src: "/images/wallet-bridge.webp",
+              width: 3312,
+              height: 2480,
+            }}
           />
-          <ul className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ Icon, title, body }) => (
-              <li key={title} className="max-w-[360px]">
+          <ul className="grid gap-6 sm:grid-cols-3">
+            {SAVINGS.map(({ Icon, title, body }) => (
+              <li key={title} className={SOFT_CARD_CLASS}>
                 <Icon className="size-11 text-inkstone" />
                 <h3 className={`${H3_CLASS} mt-5`}>{title}</h3>
                 <p className={`${BODY_CLASS} mt-2`}>{body}</p>
@@ -311,13 +308,14 @@ export default function LandingPage() {
           className={`${CONTAINER_CLASS} flex scroll-mt-28 flex-col gap-6`}
         >
           <ShowcaseCard
+            reverse
             eyebrow="Cómo funciona"
-            title="Cuatro pasos de la cuenta al pago"
-            body="Cada cuenta llega a un solo calendario con un día de pago planificado, para que veas qué sale de tu cuenta Belo y cuándo."
+            title="Conecta una vez, Kalendium hace el resto"
+            body="En el onboarding conectas lo que ya usas. Desde ahí, el agente atiende las cuentas que llegan por correo y por WhatsApp."
             image={{
-              src: "/images/calendar-planes.webp",
-              width: 3840,
-              height: 2160,
+              src: "/images/onboarding-cards.webp",
+              width: 2480,
+              height: 3312,
             }}
           />
           <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -338,30 +336,34 @@ export default function LandingPage() {
           </ol>
         </section>
 
-        <section
-          id="security"
-          className={`${CONTAINER_CLASS} flex scroll-mt-28 flex-col gap-6`}
-        >
-          <ShowcaseCard
-            reverse
-            eyebrow="Seguridad y control"
-            title="Tú decides qué puede pagar el agente"
-            body="Tus reglas se aplican antes de cada pago, y todo lo que supera tus límites te espera."
-            image={{
-              src: "/images/trust-rings.webp",
-              width: 3312,
-              height: 2480,
-            }}
+        <section id="security" className={`${CONTAINER_CLASS} scroll-mt-28`}>
+          <SectionHeader
+            eyebrow="Control"
+            title="Nunca paga solo"
+            body="El agente propone, tus reglas deciden si avanza y tú das la última palabra en Belo."
           />
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
             {CONTROLS.map(({ Icon, title, body }) => (
-              <li key={title} className={SOFT_CARD_CLASS}>
+              <li key={title} className="max-w-[360px]">
                 <Icon className="size-11 text-inkstone" />
                 <h3 className={`${H3_CLASS} mt-5`}>{title}</h3>
                 <p className={`${BODY_CLASS} mt-2`}>{body}</p>
               </li>
             ))}
           </ul>
+        </section>
+
+        <section id="calendar" className={`${CONTAINER_CLASS} scroll-mt-28`}>
+          <ShowcaseCard
+            eyebrow="Tu casa"
+            title="Pagos y ahorros en el mismo calendario"
+            body="Cada cuenta, cartola, promoción vigente y recomendación para transferir aparece en su día."
+            image={{
+              src: "/images/calendar-planes.webp",
+              width: 3840,
+              height: 2160,
+            }}
+          />
         </section>
 
         <section
