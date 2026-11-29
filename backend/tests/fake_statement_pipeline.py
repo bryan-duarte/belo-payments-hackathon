@@ -74,10 +74,17 @@ class FakeGmail:
     messages: list[MailMessage] = field(default_factory=list)
     pdfs: dict[str, bytes] = field(default_factory=dict)
     queries: list[str] = field(default_factory=list)
+    results_by_query: dict[str, list[MailMessage]] = field(default_factory=dict)
+    full_messages: dict[str, MailMessage] = field(default_factory=dict)
+    fetched: list[str] = field(default_factory=list)
 
     async def search(self, owner_id: UUID, query: str, max_results: int) -> list[MailMessage]:
         self.queries.append(query)
-        return self.messages
+        return self.results_by_query.get(query, self.messages)
+
+    async def get_message(self, owner_id: UUID, message_id: str) -> MailMessage:
+        self.fetched.append(message_id)
+        return self.full_messages[message_id]
 
     async def download_attachment(
         self, owner_id: UUID, message_id: str, attachment: MailAttachment

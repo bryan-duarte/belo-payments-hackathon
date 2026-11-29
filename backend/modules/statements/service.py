@@ -14,7 +14,7 @@ from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.prompts import PromptsClient
 from contracts.events import DomainEvent, DomainEventType
-from contracts.gmail import MailAttachment
+from contracts.gmail import MailAttachment, MailMessage
 from contracts.statements import (
     STANDALONE_INGEST_KEY,
     BankProfileView,
@@ -58,6 +58,7 @@ from modules.statements.repository import (
 logger = get_logger(__name__)
 
 SEARCH_MAX_RESULTS = 50
+FULL_MESSAGE_CONCURRENCY = 8
 DUPLICATE_ERROR = "duplicate"
 FLAGGED_ERROR = "la revisión de contenido bloqueó el estado de cuenta"
 WRONG_STORED_PASSWORD_ERROR = "la clave guardada no abrió el PDF"
@@ -118,9 +119,13 @@ class StatementsService:
 
     async def discover(self, owner_id: UUID, bank_slug: str, months: int) -> list[StatementEmail]:
         bank = await self._known_bank(owner_id, bank_slug)
-        messages = await self._deps.gmail.search(
-            owner_id, discovery.gmail_query(bank, months), SEARCH_MAX_RESULTS
+        found = await asyncio.gather(
+            *(
+                self._deps.gmail.search(owner_id, query, SEARCH_MAX_RESULTS)
+                for query in discovery.gmail_queries(bank, months)
+            )
         )
+        messages = await self._full_messages(owner_id, discovery.merged(list(found)))
         statement_messages = await discovery.statement_messages(
             self._deps.decisions, bank, messages
         )
@@ -148,6 +153,23 @@ class StatementsService:
             for index, message in enumerate(statement_messages)
             if (attachment := discovery.statement_pdf(message)) is not None
         ]
+
+    async def _full_messages(
+        self, owner_id: UUID, messages: list[MailMessage]
+    ) -> list[MailMessage]:
+        limit = asyncio.Semaphore(FULL_MESSAGE_CONCURRENCY)
+
+        async def complete(message: MailMessage) -> MailMessage:
+            if not discovery.needs_full_message(message):
+                return message
+            async with limit:
+                try:
+                    return await self._deps.gmail.get_message(owner_id, message.message_id)
+                except Exception:
+                    logger.warning("statement_message_fetch_failed", exc_info=True)
+                    return message
+
+        return list(await asyncio.gather(*(complete(message) for message in messages)))
 
     async def register(self, owner_id: UUID, emails: list[StatementEmail]) -> list[StatementView]:
         unique_emails = {
