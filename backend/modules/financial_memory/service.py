@@ -34,17 +34,28 @@ from core.logging_config import get_logger
 from modules.financial_memory import normalize
 from modules.financial_memory.errors import MemoryGenerationError
 from modules.financial_memory.interpret import Interpreter
+from modules.financial_memory.memory_text import (
+    event_memory_text,
+    event_topic,
+    measured_statement,
+)
 from modules.financial_memory.merchant_classifier import MerchantClassifier
 from modules.financial_memory.profile import build_profile
-from modules.financial_memory.reconcile import FactWrite, Reconciliation, reconcile
+from modules.financial_memory.reconcile import (
+    EVT_ACQUISITION,
+    FactWrite,
+    Reconciliation,
+    reconcile,
+)
 from modules.financial_memory.repository import FinancialMemoryRepository
 from modules.financial_memory.salience import SalienceScorer
 from modules.financial_memory.signals import detect_signals
-from modules.financial_memory.types import cadence_label, weekday_label
+from modules.financial_memory.types import MEASURED_TRAIT_TYPES, cadence_label, weekday_label
 
 logger = get_logger(__name__)
 
-WINDOW_DAYS = 183
+WINDOW_DAYS = 365
+EVENT_TYPES_COVERED_BY_FACTS = frozenset({EVT_ACQUISITION})
 RECENT_EVENTS = 20
 
 
@@ -145,6 +156,7 @@ class FinancialMemoryService:
             owner_id, [write.draft for write in plan.facts]
         )
         await self._bridge(owner_id, stored)
+        await self._bridge_events(owner_id)
         report = GenerationReport(
             mode=mode,
             transactions=len(txns),
@@ -178,7 +190,13 @@ class FinancialMemoryService:
 
     async def _write_prose(self, plan: Reconciliation) -> None:
         """Claude names only what changed. A rerun on the same data calls no model."""
-        fact_signals = [w.signal for w in plan.facts if w.needs_prose and w.signal is not None]
+        fact_signals = [
+            write.signal
+            for write in plan.facts
+            if write.needs_prose
+            and write.signal is not None
+            and write.signal.type not in MEASURED_TRAIT_TYPES
+        ]
         event_signals = [w.signal for w in plan.events if w.signal is not None]
         statements, titles, importance = await asyncio.gather(
             self._interpreter.statements(fact_signals),
@@ -186,6 +204,12 @@ class FinancialMemoryService:
             self._salience.importance_by_signal(event_signals),
         )
         for write in plan.facts:
+            if write.signal is not None and write.signal.type in MEASURED_TRAIT_TYPES:
+                text = measured_statement(
+                    write.signal.type, write.draft.subject_display, write.draft.structured
+                )
+                write.draft = write.draft.model_copy(update={"statement": text})
+                continue
             statement = statements.get(write.signal.signal_id) if write.signal else None
             if statement or not write.draft.statement:
                 text = statement or default_statement(write)
@@ -211,6 +235,16 @@ class FinancialMemoryService:
                 )
             elif fact.status is FactStatus.RETIRED:
                 await self._deps.memory.retire_fact_memory(owner_id, fact.id)
+
+    async def _bridge_events(self, owner_id: UUID) -> None:
+        """Every stored event is an "Evento" memory, keyed by the event id. A first purchase
+        is already in its service usage memory, so it is not repeated as an event."""
+        for event in await self._repository.events(owner_id):
+            if event.event_type in EVENT_TYPES_COVERED_BY_FACTS:
+                continue
+            await self._deps.memory.upsert_fact_memory(
+                owner_id, event.id, MemoryKind.EVENT, event_memory_text(event), event_topic(event)
+            )
 
 
 def default_statement(write: FactWrite) -> str:

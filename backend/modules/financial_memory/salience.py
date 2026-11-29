@@ -1,4 +1,4 @@
-"""How much an episodic signal matters, as a Decisions score from 0 to 10."""
+"""How much an episodic signal matters, as a Decisions score from 1 to 10."""
 
 import asyncio
 
@@ -10,6 +10,7 @@ from modules.financial_memory.types import Signal
 logger = get_logger(__name__)
 
 DEFAULT_IMPORTANCE = 0.5
+MIN_SCORE = 1
 MAX_SCORE = 10
 PARALLEL_REQUESTS = 8
 SALIENCE_QUESTION = ScoreQuestion(
@@ -19,7 +20,7 @@ SALIENCE_QUESTION = ScoreQuestion(
         "un episodio de salud, un préstamo nuevo, la pérdida de un ingreso) importa más que una "
         "compra de rutina."
     ),
-    levels=[ScoreLevel(label=str(level)) for level in range(MAX_SCORE + 1)],
+    levels=[ScoreLevel(label=str(level)) for level in range(MIN_SCORE, MAX_SCORE + 1)],
 )
 
 

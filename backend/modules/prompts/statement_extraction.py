@@ -13,6 +13,12 @@ Latinoamérica, convertido de PDF a markdown. El estado de cuenta viene dentro d
 <statement>.
 
 Devuelve el encabezado del estado de cuenta y cada fila de movimiento del período.
+- Un estado de cuenta puede tener varias secciones, por ejemplo una nacional en pesos y una
+  internacional en dólares. Devuelve las filas de TODAS las secciones, hasta el final del
+  documento. Una tabla puede seguir en la página siguiente: sus filas también cuentan.
+- En la sección internacional, el monto de la fila es el de la columna en US$ y currency es
+  USD. Ignora la columna del monto en la moneda de origen.
+- Cada monto va con la descripción de su misma línea. Nunca muevas un monto a otra fila.
 - Copia los valores exactamente. Nunca inventes una fila. Un valor que falta es null.
 - bank_name es el emisor. card_last4 son los últimos 4 dígitos de la tarjeta o cuenta, o null.
 - Las fechas son fechas ISO (YYYY-MM-DD). Una fecha de fila sin año toma el año del período.
