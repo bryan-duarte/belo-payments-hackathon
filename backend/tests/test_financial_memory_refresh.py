@@ -5,6 +5,7 @@ import pytest
 
 from clients.decisions import DecisionsClient
 from clients.financial_memory import FinancialMemoryClient
+from clients.guardrails import GuardrailsClient
 from clients.llm import LlmGatewayClient
 from clients.memory import MemoryClient
 from clients.prompts import PromptsClient
@@ -13,12 +14,14 @@ from contracts.events import DomainEventType
 from contracts.financial_memory import GenerationMode
 from contracts.statements import StatementSource
 from core.background import ExecutionRegistry
+from core.config import GuardrailsSettings
 from core.db import Pools
 from modules.financial_memory import (
     FinancialMemoryDependencies,
     FinancialMemoryRepository,
     FinancialMemoryService,
 )
+from modules.guardrails import GuardrailsService, PassThroughBackend
 from modules.memory import MemoryRepository, MemoryService, OffJudge
 from modules.prompts import PROMPTS, PromptsService
 from tests.fake_statement_pipeline import StatementPipeline, build_pipeline
@@ -43,6 +46,9 @@ def financial_memory(pools: Pools, pipeline: StatementPipeline) -> FinancialMemo
         MemoryService(
             MemoryRepository(pools.agent.sessionmaker),
             OffJudge(),
+            GuardrailsClient(
+                GuardrailsService(GuardrailsSettings(backend="pass_through"), PassThroughBackend())
+            ),
             LlmGatewayClient(pipeline.llm),  # type: ignore[arg-type]
             prompts,
             registry,
