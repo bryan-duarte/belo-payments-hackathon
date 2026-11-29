@@ -213,7 +213,9 @@ async def test_slack_url_gets_slack_blocks(make_service: Callable[..., WebhooksS
     await service.dispatch_due()
     body = json.loads(receiver.requests[0].content)
     assert body["text"] == "Pago esperando tu aprobación: Pagaste 40,00 USD a Netflix."
-    assert body["blocks"][0]["text"]["text"] == "Pago esperando tu aprobación"
+    assert body["blocks"][0]["text"]["text"] == ":raising_hand: Pago esperando tu aprobación"
+    assert body["blocks"][2]["fields"] == [{"type": "mrkdwn", "text": "*Destinatario*\nNetflix"}]
+    assert body["blocks"][-1]["elements"][0]["text"].startswith("Kalendium · <!date^")
 
 
 async def test_send_test_delivers_a_test_event(

@@ -31,6 +31,7 @@ SIGNATURE_HEADER = "X-Belo-Signature"
 EVENT_TYPE_HEADER = "X-Belo-Event"
 EVENT_ID_HEADER = "X-Belo-Event-Id"
 DELIVERY_ID_HEADER = "X-Belo-Delivery"
+TEST_EVENT_SUMMARY = "Esta es una prueba de Kalendium. Tu webhook está conectado y listo."
 
 
 class WebhooksService:
@@ -46,9 +47,11 @@ class WebhooksService:
         repository: WebhooksRepository,
         settings: WebhookSettings,
         transport: httpx.AsyncBaseTransport | None = None,
+        console_url: str | None = None,
     ) -> None:
         self._repository = repository
         self._settings = settings
+        self._console_url = console_url
         self._transport = transport
         self._wake = asyncio.Event()
 
@@ -118,7 +121,7 @@ class WebhooksService:
             "type": WEBHOOK_TEST_EVENT_TYPE,
             "owner_id": str(owner_id),
             "subject_id": None,
-            "summary": "Esta es una prueba de Belo Agent. Tu webhook está conectado.",
+            "summary": TEST_EVENT_SUMMARY,
             "payload": {},
             "occurred_at": datetime.now(UTC).isoformat(),
         }
@@ -176,7 +179,9 @@ class WebhooksService:
         return len(claimed)
 
     async def _send(self, client: httpx.AsyncClient, delivery: ClaimedDelivery) -> None:
-        body = formatting.render_body(delivery.format, delivery.id, delivery.event)
+        body = formatting.render_body(
+            delivery.format, delivery.id, delivery.event, self._console_url
+        )
         headers = {
             "Content-Type": "application/json",
             "User-Agent": self._settings.user_agent,
