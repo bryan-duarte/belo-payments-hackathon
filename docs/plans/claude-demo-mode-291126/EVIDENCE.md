@@ -14,11 +14,18 @@ Onboarding took 1.3 minutes from the demo button to "¡Todo listo!": 18 statemen
 ![Login with the demo block, desktop](evidence/01-login-demo-desktop.png)
 ![Login with the demo block, phone](evidence/02-login-demo-phone.png)
 
+## No password in demo mode (2026-11-30 fix)
+
+Demo statement PDFs are never locked, so onboarding reads them all without a password form (BCI 6/6, Falabella 12/12; onboarding 0.8 min, 472 tests passed).
+
+![Onboarding reads every statement with no password form](evidence/30-onboarding-no-password.png)
+![Analysis summary, no password step](evidence/31-analysis-summary-no-password.png)
+![Modo demo panel without a password row](evidence/32-demo-panel-no-password.png)
+
 ## Onboarding with simulated connections
 
 ![Gmail card marked Simulado](evidence/03-onboarding-gmail-simulado.png)
 ![Simulated Gmail permission page](evidence/04-gmail-simulated-permission.png)
-![BCI password form with the hint from the demo email (11111111)](evidence/05-bci-password-hint.png)
 ![Analysis summary](evidence/06-analysis-summary.png)
 ![Plan summary](evidence/07-plan-summary.png)
 ![WhatsApp step: one-click simulated connect](evidence/08-whatsapp-step-demo.png)

@@ -34,7 +34,7 @@ from modules.demo_mode.mailbox import (
     bill_payload,
     demo_today,
 )
-from modules.demo_mode.persona import BCI_PDF_PASSWORD, DEMO_EMAIL
+from modules.demo_mode.persona import DEMO_EMAIL
 
 logger = get_logger(__name__)
 
@@ -63,7 +63,6 @@ class DemoModeService:
         return DemoInfo(
             holder_name="Camila Rojas",
             email=DEMO_EMAIL,
-            pdf_password=BCI_PDF_PASSWORD,
             bills=[
                 DemoBill(
                     key=bill.key, company=bill.company, service=bill.service, amount=bill.amount

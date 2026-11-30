@@ -15,7 +15,7 @@ from core.logging_config import get_logger
 from modules.demo_mode import pdfs
 from modules.demo_mode.bills import demo_bills
 from modules.demo_mode.errors import DemoModeError
-from modules.demo_mode.persona import BCI_PDF_PASSWORD, DEMO_EMAIL, Statement, build_statements
+from modules.demo_mode.persona import DEMO_EMAIL, Statement, build_statements
 
 logger = get_logger(__name__)
 
@@ -197,9 +197,7 @@ def _body(statement: Statement) -> str:
     if statement.product == "bci_card":
         return (
             "Estimada Camila, adjuntamos el estado de cuenta de tu tarjeta Visa terminada en "
-            f"{statement.card_last4}. Por tu seguridad el archivo PDF está protegido: la clave "
-            "son los 8 primeros dígitos de tu RUT, sin puntos ni dígito verificador. "
-            f"En esta cuenta de demostración la clave es {BCI_PDF_PASSWORD}."
+            f"{statement.card_last4}. Lo encontrarás adjunto en PDF."
         )
     if statement.product == "cmr_card":
         return (

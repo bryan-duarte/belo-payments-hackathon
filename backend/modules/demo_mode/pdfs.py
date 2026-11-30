@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from pypdf import PdfReader, PdfWriter
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -13,7 +12,6 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from modules.demo_mode.persona import (
-    BCI_PDF_PASSWORD,
     HOLDER_ADDRESS,
     HOLDER_NAME,
     HOLDER_RUT,
@@ -51,22 +49,10 @@ def statement_filename(statement: Statement) -> str:
 
 
 def statement_pdf(statement: Statement) -> bytes:
-    """The PDF a bank would attach. BCI's is locked with the demo password, like the real one."""
+    """The PDF a bank would attach. Demo PDFs are never locked: a judge has no password to give."""
     if statement.product == "falabella_account":
-        content = _account_pdf(statement)
-    else:
-        content = _card_pdf(statement)
-    if statement.product == "bci_card":
-        return encrypt(content, BCI_PDF_PASSWORD)
-    return content
-
-
-def encrypt(content: bytes, password: str) -> bytes:
-    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(content)))
-    writer.encrypt(user_password=password, owner_password=None, algorithm="AES-128")
-    out = io.BytesIO()
-    writer.write(out)
-    return out.getvalue()
+        return _account_pdf(statement)
+    return _card_pdf(statement)
 
 
 def _styles(color: str) -> tuple[ParagraphStyle, ParagraphStyle, ParagraphStyle, ParagraphStyle]:

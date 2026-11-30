@@ -220,10 +220,6 @@ export function DemoPanel() {
 
           {info && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-mist border-t pt-4 text-[13px]">
-              <dt className="text-slate">Clave PDF de BCI</dt>
-              <dd className="font-medium text-inkstone tabular-nums">
-                {info.pdf_password}
-              </dd>
               <dt className="text-slate">Correo simulado</dt>
               <dd className="truncate text-inkstone">{info.email}</dd>
             </dl>

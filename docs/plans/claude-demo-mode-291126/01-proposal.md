@@ -12,8 +12,8 @@ memories, ledger, calendar, agent actions and inbox outcomes never appear.
    isolated account (`users.is_demo = true`, email `juez-xxxx@demo.kalendium.app`), seeds its
    simulated Belo bank and opens onboarding. `BELO_DEMO__MODE_ENABLED` (default true) hides it.
 2. **Persona.** `backend/modules/demo_mode/persona.py` builds an invented customer, Camila Rojas,
-   with the last six closed periods of three products, relative to today: BCI Visa (locked PDF,
-   password shown in the email), CMR Falabella card and a Banco Falabella checking-account cartola.
+   with the last six closed periods of three products, relative to today: BCI Visa,
+   CMR Falabella card and a Banco Falabella checking-account cartola.
    18 PDFs rendered with reportlab, with subscriptions, utilities, installments, salary, rent,
    a Spotify price hike, a USD subscription, a duplicate Netflix charge and a suspicious charge.
 3. **Gmail (simulated).** `DemoAwareMailProvider` wraps the Composio provider. Demo users get

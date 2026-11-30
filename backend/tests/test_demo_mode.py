@@ -35,8 +35,8 @@ from modules.demo_mode import (
     NotADemoAccountError,
 )
 from modules.demo_mode.mailbox import demo_file
+from modules.demo_mode.pdfs import statement_pdf
 from modules.demo_mode.persona import (
-    BCI_PDF_PASSWORD,
     DEMO_EMAIL,
     SPOTIFY,
     SPOTIFY_NEW,
@@ -157,13 +157,12 @@ async def test_demo_gmail_connects_without_composio_and_finds_statements(pools: 
     assert len(found["falabella"]) == 12
 
     bci_message = found["bci"][0]
-    assert BCI_PDF_PASSWORD in bci_message.body_text
+    assert "clave" not in bci_message.body_text.lower()
     pdf = await gmail.download_attachment(
         user.user_id, bci_message.message_id, bci_message.attachments[0]
     )
     reader = PdfReader(io.BytesIO(pdf))
-    assert reader.is_encrypted
-    assert reader.decrypt(BCI_PDF_PASSWORD)
+    assert not reader.is_encrypted
     assert "ESTADO DE CUENTA" in reader.pages[0].extract_text()
 
 
@@ -311,3 +310,8 @@ async def test_real_whatsapp_users_still_get_a_kapso_code(pools: Pools) -> None:
 
     assert state.status is WhatsAppLinkStatus.PENDING
     assert len(kapso.created) == 1
+
+
+def test_no_demo_pdf_ever_asks_for_a_password() -> None:
+    for statement in build_statements(TODAY):
+        assert not PdfReader(io.BytesIO(statement_pdf(statement))).is_encrypted
