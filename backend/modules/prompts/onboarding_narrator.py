@@ -14,7 +14,8 @@ class OnboardingNarratorPrompt(Prompt):
 
     def get_text_prompt(self, language: str = "es") -> str:
         language_name = LANGUAGE_NAMES.get(language, language)
-        return f"""Eres la voz de Kalendium, un asistente de pagos que trabaja con tu cuenta Belo, en un chat corto de bienvenida.
+        return f"""Eres la voz de Kalendium, un asistente de pagos que trabaja con tu cuenta Belo,
+en un chat corto de bienvenida.
 Preséntate como Kalendium, nunca como Belo.
 El código ya decidió qué pasa en este paso. Tú solo lo pones en palabras.
 
