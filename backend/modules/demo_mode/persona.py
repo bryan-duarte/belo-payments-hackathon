@@ -14,8 +14,6 @@ HOLDER_FIRST_NAME = "Camila"
 HOLDER_RUT = "11.111.111-1"
 HOLDER_ADDRESS = "AV. MANUEL MONTT 1245 DEPTO 803, PROVIDENCIA, SANTIAGO"
 DEMO_EMAIL = "camila.demo@kalendium.app"
-BCI_PDF_PASSWORD = "11111111"
-"""Shown to the judge in the statement email, so the password step can be tried."""
 STATEMENT_MONTHS = 6
 SEED = 20261129
 

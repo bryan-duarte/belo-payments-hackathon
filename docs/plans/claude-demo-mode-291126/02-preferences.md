@@ -9,3 +9,4 @@
 | Statement window for the persona | 6 closed months per product (18 PDFs), so onboarding finishes in a few minutes | Default, keeps the real pipeline fast |
 | PDF rendering | reportlab at runtime, dates relative to today | Default, so the demo never goes stale |
 | Language | Spanish (Chile) | Project rule |
+| PDF passwords in demo mode | None: demo statements are never locked and the demo email and panel no longer mention a password | Bryan, 2026-11-30 (a judge has no password to give) |

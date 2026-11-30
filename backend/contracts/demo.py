@@ -33,7 +33,6 @@ class DemoInfo(ApiModel):
 
     holder_name: str
     email: str
-    pdf_password: str
     bills: list[DemoBill]
     whatsapp_ready: bool
 

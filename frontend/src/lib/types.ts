@@ -260,7 +260,6 @@ export type DemoBill = {
 export type DemoInfo = {
   holder_name: string;
   email: string;
-  pdf_password: string;
   bills: DemoBill[];
   whatsapp_ready: boolean;
 };
