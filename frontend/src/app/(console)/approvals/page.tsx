@@ -9,8 +9,11 @@ import {
   GHOST_BUTTON_CLASS,
   PAGE_HEADING_CLASS,
   PAGE_SUBHEADING_CLASS,
+  SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
+import { BeloOrderCard } from "@/components/runs/BeloOrderCard";
 import { api } from "@/lib/api";
+import type { CalendarItem } from "@/lib/calendarTypes";
 import { formatAmount, formatMoney } from "@/lib/format";
 import type { AccountBalance, OperationRecord } from "@/lib/types";
 
@@ -52,6 +55,47 @@ function DecisionSkeleton() {
   );
 }
 
+/** Orders the agent prepared: the person pays them in Belo, then marks them paid here. */
+function ReadyOrders({
+  items,
+  onPaid,
+}: {
+  items: CalendarItem[];
+  onPaid: () => void;
+}) {
+  return (
+    <section
+      aria-labelledby="ready-orders-heading"
+      className="flex max-w-[720px] flex-col gap-4"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="ready-orders-heading" className={SECTION_HEADING_CLASS}>
+          Listos para pagar en Belo
+        </h2>
+        <p className="text-slate text-sm">
+          {items.length === 1
+            ? "1 orden lista. La pagas tú en Belo."
+            : `${items.length} órdenes listas. Las pagas tú en Belo.`}
+        </p>
+      </div>
+      <ul className="flex flex-col gap-4">
+        {items.map((item) =>
+          item.order ? (
+            <li key={item.id}>
+              <BeloOrderCard
+                itemId={item.id}
+                order={item.order}
+                isPaid={false}
+                onPaid={onPaid}
+              />
+            </li>
+          ) : null,
+        )}
+      </ul>
+    </section>
+  );
+}
+
 function EmptyState() {
   return (
     <section className="flex flex-col items-center gap-3 px-6 py-12 text-center">
@@ -65,9 +109,9 @@ function EmptyState() {
       />
       <h2 className="font-semibold text-inkstone text-xl">Nada te espera</h2>
       <p className="max-w-sm text-slate text-sm leading-relaxed">
-        Los pagos que superan tu límite de pago sin preguntar o tu presupuesto
-        mensual llegan aquí para que los apruebes o rechaces. Puedes cambiar
-        esos límites en tus reglas.
+        Aquí llegan los pagos que superan tus límites, para que los apruebes o
+        rechaces, y las órdenes que el agente deja listas para pagar en Belo.
+        Puedes cambiar esos límites en tus reglas.
       </p>
       <Link href="/rules" className={`${GHOST_BUTTON_CLASS} mt-2`}>
         Revisar tus reglas
@@ -78,16 +122,22 @@ function EmptyState() {
 
 export default function ApprovalsPage() {
   const [pending, setPending] = useState<OperationRecord[] | null>(null);
+  const [readyOrders, setReadyOrders] = useState<CalendarItem[] | null>(null);
   const [balances, setBalances] = useState<AccountBalance[] | null>(null);
   const [lastOutcome, setLastOutcome] = useState<OperationRecord | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
 
   const refresh = useCallback(() => {
-    Promise.all([api.operations("pending_approval"), api.accounts()])
-      .then(([pendingOperations, accountBalances]) => {
+    Promise.all([
+      api.operations("pending_approval"),
+      api.accounts(),
+      api.readyOrders(),
+    ])
+      .then(([pendingOperations, accountBalances, orders]) => {
         setPending(pendingOperations);
         setBalances(accountBalances);
+        setReadyOrders(orders);
         setLoadError(null);
       })
       .catch(() =>
@@ -98,6 +148,8 @@ export default function ApprovalsPage() {
   useEffect(() => refresh(), [refresh]);
 
   const total = pending?.length ?? 0;
+  const waiting = total + (readyOrders?.length ?? 0);
+  const isLoading = pending === null || readyOrders === null;
   const position = Math.min(index, Math.max(total - 1, 0));
   const current = pending?.[position] ?? null;
   const next = pending?.[position + 1] ?? null;
@@ -134,9 +186,9 @@ export default function ApprovalsPage() {
       <header className="flex flex-col gap-1">
         <h1 className={PAGE_HEADING_CLASS}>Aprobaciones</h1>
         <p className={PAGE_SUBHEADING_CLASS}>
-          {pending === null
+          {isLoading
             ? "Cargando..."
-            : `${total} ${total === 1 ? "pago te espera" : "pagos te esperan"}`}
+            : `${waiting} ${waiting === 1 ? "pago te espera" : "pagos te esperan"}`}
           {balanceCaption ? ` · ${balanceCaption}` : ""}
         </p>
       </header>
@@ -150,8 +202,8 @@ export default function ApprovalsPage() {
           {loadError}
         </p>
       )}
-      {pending === null && !loadError && <DecisionSkeleton />}
-      {pending?.length === 0 && <EmptyState />}
+      {isLoading && !loadError && <DecisionSkeleton />}
+      {!isLoading && waiting === 0 && <EmptyState />}
       {current && (
         <section
           aria-label="Decisión"
@@ -216,6 +268,9 @@ export default function ApprovalsPage() {
             </nav>
           )}
         </section>
+      )}
+      {readyOrders && readyOrders.length > 0 && (
+        <ReadyOrders items={readyOrders} onPaid={refresh} />
       )}
     </div>
   );

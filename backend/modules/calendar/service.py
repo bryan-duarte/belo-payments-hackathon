@@ -84,6 +84,18 @@ class CalendarService:
     async def item(self, owner_id: UUID, item_id: UUID) -> CalendarItem:
         return await self._repository.get(owner_id, item_id)
 
+    async def ready_orders(self, owner_id: UUID) -> list[CalendarItem]:
+        """Payables whose Belo order is ready: the person pays them in Belo, soonest due first."""
+        items = await self._repository.items(owner_id)
+        ready = [
+            item
+            for item in items
+            if item.kind in PAYABLE_KINDS
+            and item.status is CalendarItemStatus.AWAITING_PAYMENT
+            and item.order is not None
+        ]
+        return sorted(ready, key=lambda item: (item.due_date or date.max, item.title))
+
     async def runs(self, owner_id: UUID, item_id: UUID) -> list[RunView]:
         """Every run of one item, newest first."""
         await self._repository.get(owner_id, item_id)

@@ -75,3 +75,15 @@ Numbers from the API at the end of each run:
 
 ![Before](evidence/before-09-demo-panel-result.png)
 ![After](evidence/after-09-demo-panel-result.png)
+
+## Bug 2, option A (Bryan, 2026-12-01): Aprobaciones lists the orders ready to pay
+
+Same demo account as the "after" run above. Before = main 027feb1; after = this change.
+Calendar strip "3 cosas te necesitan"; Aprobaciones "3 pagos te esperan" with 3 order cards
+(Abrir Belo, Marcar como pagada). Bandeja "Requiere tu aprobación" stays at real approvals only.
+
+![Before: Aprobaciones says 0 while the calendar says 3](evidence/before-14-aprobaciones.png)
+![After: Aprobaciones lists the 3 orders ready to pay in Belo](evidence/after-14-aprobaciones.png)
+![After: Aprobaciones on a phone](evidence/after-14b-aprobaciones-phone.png)
+![Before: calendar strip, 3 things need you](evidence/before-15-calendar-strip.png)
+![After: calendar strip, unchanged at 3, now matching Aprobaciones](evidence/after-15-calendar-strip.png)

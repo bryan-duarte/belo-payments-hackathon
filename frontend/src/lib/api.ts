@@ -336,6 +336,7 @@ export const api = {
     request<CalendarWindow>(`/calendar?start=${start}&end=${end}`),
   calendarItem: (itemId: string) =>
     request<CalendarItem>(`/calendar/items/${itemId}`),
+  readyOrders: () => request<CalendarItem[]>("/calendar/ready-orders"),
   calendarItemRuns: (itemId: string) =>
     request<RunView[]>(`/calendar/items/${itemId}/runs`),
   updateCalendarItem: (itemId: string, change: CalendarItemUpdate) =>

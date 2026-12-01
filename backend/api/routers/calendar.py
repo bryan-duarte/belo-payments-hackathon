@@ -28,6 +28,12 @@ async def plan_calendar(user: CurrentUserDep, clients: ClientsDep) -> list[Calen
     return await clients.calendar.plan(user.user_id)
 
 
+@calendar_router.get("/ready-orders")
+async def list_ready_orders(user: CurrentUserDep, clients: ClientsDep) -> list[CalendarItem]:
+    """Bills and card statements whose Belo order waits for the person to pay it."""
+    return await clients.calendar.ready_orders(user.user_id)
+
+
 @calendar_router.get("/items/{item_id}")
 async def get_calendar_item(
     item_id: UUID, user: CurrentUserDep, clients: ClientsDep

@@ -1,7 +1,7 @@
 # Tasks
 
 - [x] T1 Projection: one entry per payable after its pay run (`modules/calendar/projection.py`), test `tests/test_calendar_projection.py`
-- [ ] T2 Approvals: a suggestion never counts as "needs you" (done, in the advisor); the rest after Bryan picks A or B
+- [x] T2 Approvals: a suggestion never counts as "needs you" (advisor); option A: `GET /calendar/ready-orders` and a "Listos para pagar en Belo" section in Aprobaciones whose header counts both; test `test_ready_orders_lists_only_payables_waiting_to_be_paid_in_belo`
 - [x] T3 Cuenta Belo: Simulado badge, demo steps and copy, no troubleshooting for demo users, eager illustration
 - [x] T4 Persona Belo history (`scripts/demo_history.py` `PERSONA_HISTORY`, `seed_persona_bank_for`), wired for demo-mode accounts only
 - [x] T5 Advisor: statement-aware "new merchant" window, `price_increase` and `foreign_currency_charge` detectors, 200-day history; test `tests/test_demo_persona_signals.py`
