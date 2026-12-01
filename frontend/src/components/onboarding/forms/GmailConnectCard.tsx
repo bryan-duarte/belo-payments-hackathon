@@ -88,14 +88,17 @@ export function GmailConnectCard({ formId, onView }: Props) {
               ? "Conectar Gmail simulado"
               : "Conectar Gmail"}
         </button>
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={() => void answer(false)}
-          className={GHOST_BUTTON_CLASS}
-        >
-          Ahora no
-        </button>
+        {/* The demo always reads the fictitious mailbox, so there is nothing to skip. */}
+        {!isDemo && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => void answer(false)}
+            className={GHOST_BUTTON_CLASS}
+          >
+            Ahora no
+          </button>
+        )}
       </div>
     </div>
   );

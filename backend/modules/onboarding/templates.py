@@ -66,7 +66,7 @@ def render(step: OnboardingStep, facts: dict[str, object]) -> str:
         case OnboardingStep.PLAN:
             return f"Armé tu calendario con {facts.get('count', 0)} eventos."
         case OnboardingStep.WHATSAPP | OnboardingStep.DONE:
-            return "¡Todo listo! Ya puedes ver tu calendario y lo que aprendí de tus finanzas."
+            return "¡Todo listo! Abre tu calendario para ver tus pagos."
 
 
 def found_progress(bank_name: str, count: int) -> str:

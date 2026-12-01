@@ -129,7 +129,7 @@ export function SummaryCard({ data }: { data: Row }) {
           href={link.href}
           className={index === 0 ? PRIMARY_BUTTON_CLASS : GHOST_BUTTON_CLASS}
         >
-          Ver {link.label.toLowerCase()}
+          Abrir {link.label}
         </Link>
       ))}
     </div>
