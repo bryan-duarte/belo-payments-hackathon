@@ -92,7 +92,7 @@ def test_netflix_mcdonalds_and_a_bci_statement() -> None:
     assert kinds.count(CalendarItemKind.CARD_STATEMENT) == 1
     [card] = [d for d in drafts if d.kind is CalendarItemKind.CARD_STATEMENT]
     assert card.planned_date == date(2026, 11, 25)
-    assert card.next_run_at is not None and card.next_run_at.hour == 9
+    assert card.next_run_at is None
 
 
 def test_the_planned_items_read_in_spanish() -> None:

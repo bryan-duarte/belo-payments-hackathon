@@ -227,7 +227,7 @@ class DemoModeService:
         bill: Bill,
         item: CalendarItem | None,
     ) -> DemoScenarioResult:
-        """The agent pays the bill now from the Belo account, and the real rules decide."""
+        """The agent requests the transfer now; the real rules check it and the user approves."""
         arrived = f"Llegó por {SOURCE_NAMES[source]} la boleta de {bill.company}."
         if item is None:
             return DemoScenarioResult(
@@ -236,7 +236,7 @@ class DemoModeService:
         if item.status is not CalendarItemStatus.SCHEDULED or item.last_run_id is not None:
             return DemoScenarioResult(
                 kind=kind,
-                message=f"{arrived} Ya estaba en tu calendario, así que no se paga dos veces.",
+                message=f"{arrived} Ya estaba en tu calendario, así que no se pide dos veces.",
                 link=CALENDAR_LINK,
             )
         run = await self._start_payment_run(owner_id, source, item)
@@ -248,7 +248,7 @@ class DemoModeService:
             )
         return DemoScenarioResult(
             kind=kind,
-            message=f"{arrived} El agente la está pagando según tus reglas.",
+            message=f"{arrived} El agente crea la solicitud de transferencia; tú la apruebas.",
             link=f"{INBOX_LINK}?item={run.id}",
         )
 
@@ -263,7 +263,8 @@ class DemoModeService:
         due = f", vence el {item.due_date:%d-%m-%Y}" if item.due_date else ""
         instruction = (
             f"Llegó por {SOURCE_NAMES[source]} la boleta de {item.payee} por "
-            f"{format_money(item.amount)}{due}. Págala ahora, una sola vez: "
+            f"{format_money(item.amount)}{due}. Crea ahora la solicitud de transferencia, "
+            "una sola vez: "
             f'desde la cuenta {account_id}, a "{item.payee}", por {item.amount.amount:.2f} '
             f'{item.amount.currency.value}, con el motivo "{item.title}". Los datos vienen de '
             "la boleta que leyó Kalendium."

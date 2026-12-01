@@ -100,12 +100,12 @@ async def test_payment_reaches_the_audit_chain_with_its_decision(
     operation_records = [record for record in records if record.subject_id == operation.id]
     assert len(operation_records) == 1
     record = operation_records[0]
-    assert record.event_type == DomainEventType.OPERATION_EXECUTED.value
+    assert record.event_type == DomainEventType.OPERATION_PENDING_APPROVAL.value
     evidence_operation = record.evidence["operation"]
     assert isinstance(evidence_operation, dict)
     decisions = evidence_operation["decisions"]
     assert isinstance(decisions, list)
-    assert decisions[-1]["verdict"] == "execute"
+    assert decisions[-1]["verdict"] == "review"
     assert decisions[-1]["explanation"]
     verification = await clients.audit.verify()
     assert verification.is_intact

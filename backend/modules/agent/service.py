@@ -16,6 +16,7 @@ from contracts.agent import (
     RunView,
 )
 from contracts.calendar import PAYABLE_KINDS, CalendarItem, CalendarItemKind
+from contracts.events import DomainEvent, DomainEventType
 from contracts.guardrails import GuardrailCheckRequest
 from contracts.realtime import RealtimeEvent
 from core.background import ExecutionRegistry
@@ -136,6 +137,15 @@ class AgentService:
             events=await self._repository.list_events(run_id),
             operation=operation,
         )
+
+    async def settle_item_after_transfer(self, event: DomainEvent) -> None:
+        """The user approved a transfer that a run requested: the run's bill is now paid."""
+        run_id = event.payload.get("run_id")
+        if event.type is not DomainEventType.OPERATION_EXECUTED or not isinstance(run_id, str):
+            return
+        run = await self._repository.get_run(event.owner_id, UUID(run_id))
+        if run.calendar_item_id is not None:
+            await self._deps.calendar.mark_paid(event.owner_id, run.calendar_item_id)
 
     async def list_runs(self, owner_id: UUID) -> list[RunView]:
         return await self._repository.list_runs(owner_id, RUN_LIST_LIMIT)

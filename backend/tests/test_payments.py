@@ -59,13 +59,21 @@ async def _usd_available(gateway: BeloGatewayClient, owner_id: UUID) -> Decimal:
     return (await gateway.get_account(owner_id, USD_ACCOUNT)).available
 
 
-async def test_execute_debits_the_account(
+async def test_the_agent_never_moves_money_without_the_user(
     payments: PaymentsService, gateway: BeloGatewayClient, owner_id: UUID
 ) -> None:
-    operation = await payments.request_payment(_request(owner_id, "40"))
-    assert operation.status is OperationStatus.EXECUTED
-    assert operation.decisions[-1].explanation == (
-        "Pagaste 40,00 USD a Netflix: dentro de tu límite de aprobación automática de 50,00 USD."
+    ready = await payments.request_payment(_request(owner_id, "40"))
+    assert ready.status is OperationStatus.PENDING_APPROVAL
+    assert ready.decisions[-1].explanation.startswith(
+        "Solicitud lista para tu aprobación: 40,00 USD a Netflix cumple tus"
+    )
+    assert await _usd_available(gateway, owner_id) == Decimal("300")
+
+    approved = await payments.approve(owner_id, ready.id, note=None)
+
+    assert approved.status is OperationStatus.EXECUTED
+    assert approved.decisions[-1].explanation == (
+        "Belo transfirió 40,00 USD a Netflix después de tu aprobación."
     )
     assert await _usd_available(gateway, owner_id) == Decimal("260")
 
@@ -118,24 +126,29 @@ async def test_reject_records_a_human_block(payments: PaymentsService, owner_id:
     pending = await payments.request_payment(_request(owner_id, "80"))
     rejected = await payments.reject(owner_id, pending.id, note="Not now")
     assert rejected.status is OperationStatus.REJECTED
-    assert rejected.decisions[-1].explanation == "Rechazaste pagar 80,00 USD a Netflix. Not now"
+    assert (
+        rejected.decisions[-1].explanation == "Rechazaste transferir 80,00 USD a Netflix. Not now"
+    )
     with pytest.raises(OperationStateError):
         await payments.approve(owner_id, pending.id, note=None)
 
 
-async def test_concurrent_payments_cannot_overrun_the_monthly_budget(
+async def test_a_request_over_the_monthly_budget_asks_for_a_review(
     payments: PaymentsService, owner_id: UUID
 ) -> None:
-    await payments.request_payment(_request(owner_id, "50"))
-    await payments.request_payment(_request(owner_id, "50"))
-    outcomes = await asyncio.gather(
-        payments.request_payment(_request(owner_id, "40")),
-        payments.request_payment(_request(owner_id, "40")),
-    )
-    assert sorted(outcome.status for outcome in outcomes) == [
-        OperationStatus.EXECUTED,
-        OperationStatus.PENDING_APPROVAL,
+    for _ in range(2):
+        spent = await payments.request_payment(_request(owner_id, "50"))
+        await payments.approve(owner_id, spent.id, note=None)
+
+    over_budget = await payments.request_payment(_request(owner_id, "60"))
+
+    assert over_budget.status is OperationStatus.PENDING_APPROVAL
+    reviewing = [
+        result.rule_id
+        for result in over_budget.decisions[-1].rule_results
+        if result.effect is RuleEffect.REVIEW
     ]
+    assert "P07" in reviewing
 
 
 async def test_reconcile_settles_paid_and_releases_claimed_operations(
@@ -194,7 +207,7 @@ async def test_human_decisions_feed_memory(
     await payments.reject(owner_id, rejected.id, note=None)
     assert [decision.human_action for decision in memory.decisions] == ["approved", "rejected"]
     assert memory.decisions[0].note == "Netflix is always fine"
-    assert "Por qué necesitó revisión: Esperando tu aprobación" in memory.decisions[0].context
+    assert "Por qué necesitó revisión: Revisa antes de aprobar" in memory.decisions[0].context
 
 
 async def test_low_agent_confidence_waits_and_is_stored(
@@ -223,6 +236,7 @@ async def test_risk_signals_from_history_reach_the_explanation(
         DEFAULT_POLICY.model_copy(update={"risk": RiskSettings(review_threshold=Decimal("0.3"))}),
     )
     known = await payments.request_payment(_request(owner_id, "10"))
+    known = await payments.approve(owner_id, known.id, note=None)
     new_merchant = _request(owner_id, "10").model_copy(update={"counterparty": "Corner Bakery"})
     pending = await payments.request_payment(new_merchant)
     assert known.status is OperationStatus.EXECUTED

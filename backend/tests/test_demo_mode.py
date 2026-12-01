@@ -424,14 +424,14 @@ def test_demo_bills_cover_each_result_of_the_default_rules() -> None:
     results = {key: expected_result(bills[key].amount) for key in WELCOME_BILLS}
 
     assert results == {
-        "ingles": DemoBillResult.AUTO_PAID,
-        "psicologa": DemoBillResult.AUTO_PAID,
-        "contadora": DemoBillResult.NEEDS_APPROVAL,
-        "diseno": DemoBillResult.NEEDS_APPROVAL,
+        "ingles": DemoBillResult.WITHIN_RULES,
+        "psicologa": DemoBillResult.WITHIN_RULES,
+        "contadora": DemoBillResult.OVER_LIMIT,
+        "diseno": DemoBillResult.OVER_LIMIT,
         "abogados": DemoBillResult.BLOCKED,
     }
-    assert expected_result(Decimal(50_000)) is DemoBillResult.AUTO_PAID
-    assert expected_result(Decimal(800_000)) is DemoBillResult.NEEDS_APPROVAL
+    assert expected_result(Decimal(50_000)) is DemoBillResult.WITHIN_RULES
+    assert expected_result(Decimal(800_000)) is DemoBillResult.OVER_LIMIT
 
 
 async def test_a_demo_bill_is_paid_now_through_the_rules_from_the_belo_account(
@@ -452,7 +452,7 @@ async def test_a_demo_bill_is_paid_now_through_the_rules_from_the_belo_account(
     assert purpose is RunPurpose.CHAT
     assert run_item_id == item.id
     assert title == "Pagar Herrera Contadores SpA"
-    assert "Págala ahora" in instruction
+    assert "Crea ahora la solicitud de transferencia" in instruction
     assert "belo-clp-1" in instruction
     assert "120000.00 CLP" in instruction
     assert result.link is not None and result.link.startswith("/inbox?item=")
@@ -471,7 +471,7 @@ async def test_a_bill_already_on_the_calendar_is_not_paid_again(pools: Pools) ->
     )
 
     assert agent.started == []
-    assert "no se paga dos veces" in result.message
+    assert "no se pide dos veces" in result.message
 
 
 async def test_a_demo_account_gets_the_welcome_bills_when_onboarding_ends(pools: Pools) -> None:

@@ -124,14 +124,14 @@ async def _run(
     return finished.status, operation.status if operation else None, event_types
 
 
-async def test_small_payment_run_executes(
+async def test_small_payment_run_waits_for_the_user(
     pools: Pools, checkpointers: Checkpointers, owner_id: UUID
 ) -> None:
-    model = payment_script("40.00", "I paid 40 USD to Netflix.")
+    model = payment_script("40.00", "I asked for your approval.")
     deps = _dependencies(pools, checkpointers, model)
     run_status, operation_status, event_types = await _run(deps, owner_id, "Pay 40 USD to Netflix")
     assert run_status is RunStatus.COMPLETED
-    assert operation_status is OperationStatus.EXECUTED
+    assert operation_status is OperationStatus.PENDING_APPROVAL
     assert event_types[0] is RunEventType.RUN_STARTED
     assert event_types[-1] is RunEventType.RUN_FINISHED
     assert {RunEventType.TODOS, RunEventType.OPERATION, RunEventType.AGENT_SUMMARY} <= set(
@@ -159,7 +159,7 @@ async def test_second_payment_request_is_refused(
     payment_args = ("usd-main", "Netflix", "10", Currency.USD, "test", 0.95)
     first = json.loads(await tools.request_payment(*payment_args))
     second = json.loads(await tools.request_payment(*payment_args))
-    assert first["status"] == "executed"
+    assert first["status"] == "pending_approval"
     assert second == {"error": "payment_already_requested", "final": True}
 
 

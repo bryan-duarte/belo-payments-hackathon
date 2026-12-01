@@ -90,8 +90,8 @@ def auto_approve_limit(ctx: DecisionInput) -> RuleResult:
         auto_approve_limit,
         passed=ctx.request.amount.amount <= limit,
         failing_effect=RuleEffect.REVIEW,
-        pass_reason=f"Dentro de tu límite de aprobación automática de {limit_text}.",
-        fail_reason=f"Supera tu límite de aprobación automática de {limit_text}.",
+        pass_reason=f"Dentro de tu límite sin revisión de {limit_text}.",
+        fail_reason=f"Supera tu límite sin revisión de {limit_text}.",
     )
 
 

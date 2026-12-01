@@ -61,7 +61,7 @@ export function GmailConnectCard({ formId, onView }: Props) {
           icon="mail"
           title="Conecta el Gmail de demostración"
           badge={<SimulatedBadge />}
-          subtitle="Usaré el correo ficticio de Camila Rojas, con seis meses de estados de cuenta de BCI, CMR y Banco Falabella. Tu Gmail real no se toca."
+          subtitle="Usaré el correo ficticio de Camila Rojas, con seis meses de estados de cuenta. Tu Gmail real no se toca."
         />
       ) : (
         <FormCardHeader

@@ -219,3 +219,23 @@ async def test_without_a_whatsapp_number_the_plan_finishes_the_session(pools: Po
             break
         await asyncio.sleep(0.02)
     assert view.status is OnboardingStatus.COMPLETED
+
+
+async def test_a_demo_account_gets_the_persona_banks_whatever_it_picks(pools: Pools) -> None:
+    rig = build_rig(pools, is_demo=True)
+    owner_id = uuid4()
+    await rig.service.start(owner_id)
+    await rig.service.answer(
+        owner_id,
+        await _open_form_id(rig, owner_id),
+        GmailConnectAnswer(kind="gmail_connect", connected=True),
+    )
+
+    await rig.service.answer(
+        owner_id,
+        await _open_form_id(rig, owner_id),
+        BankSelectAnswer(kind="bank_select", banks=["Santander"]),
+    )
+
+    banks = await rig.pipeline.service.banks(owner_id)
+    assert {bank.slug for bank in banks} == {"falabella", "bci"}

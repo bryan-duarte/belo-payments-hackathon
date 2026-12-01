@@ -29,6 +29,7 @@ from modules.payments.explain import (
     UNFINISHED_OPERATION_REASON,
     explain,
     explain_execution_failure,
+    explain_ready,
     explain_recovered_execution,
     explain_rejection,
 )
@@ -217,9 +218,34 @@ class PaymentsService:
             waived_effects=waived,
         )
         evaluation = await self._policy.evaluate(decision_input)
-        if evaluation.verdict is Verdict.EXECUTE:
+        if evaluation.verdict is Verdict.EXECUTE and actor is DecisionActor.HUMAN:
             return await self._execute(operation, evaluation, policy, actor, note)
+        if evaluation.verdict is Verdict.EXECUTE:
+            # The agent never moves money: a request that passes every rule waits for the user.
+            return await self._ready_for_approval(operation, evaluation, policy, actor)
         return await self._hold_or_block(operation, evaluation, policy, actor, note)
+
+    async def _ready_for_approval(
+        self,
+        operation: OperationRecord,
+        evaluation: RuleEvaluation,
+        policy: AgentPolicy,
+        actor: DecisionActor,
+    ) -> OperationRecord:
+        draft = DecisionDraft(
+            actor=actor,
+            verdict=Verdict.REVIEW,
+            rule_results=evaluation.results,
+            explanation=explain_ready(evaluation.results, operation.request),
+            policy_id=policy.id,
+            policy_version=policy.version,
+            note=None,
+        )
+        settled = await self._repository.settle(
+            operation, operation.status, OperationStatus.PENDING_APPROVAL, draft
+        )
+        await self._announce(settled)
+        return settled
 
     async def _hold_or_block(
         self,

@@ -5,13 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { NavIcon, type NavIconName } from "@/components/console/NavIcon";
-import { RunAgentDialog } from "@/components/console/RunAgentDialog";
 import { SimulatedBadge } from "@/components/demo/SimulatedBadge";
 import { api, signOut, tokenStore } from "@/lib/api";
 import { formatAmount } from "@/lib/format";
 import type { AccountBalance, BeloConnection, CurrentUser } from "@/lib/types";
 
 const LOGIN_PATH = "/login";
+export const BALANCES_CHANGED_EVENT = "kalendium:balances-changed";
 const ONBOARDING_PATH = "/onboarding";
 
 type BadgeKey = "inbox" | "approvals";
@@ -314,7 +314,20 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     };
   }, [isSignedIn]);
 
-  // Refresh the badge counts when the user moves between sections.
+  useEffect(() => {
+    if (!isSignedIn) return;
+    function reloadBalances() {
+      api
+        .accounts()
+        .then(setBalances)
+        .catch(() => undefined);
+    }
+    window.addEventListener(BALANCES_CHANGED_EVENT, reloadBalances);
+    return () =>
+      window.removeEventListener(BALANCES_CHANGED_EVENT, reloadBalances);
+  }, [isSignedIn]);
+
+  // Refresh the badge counts and the Belo balance when the user moves between sections.
   // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the refresh trigger
   useEffect(() => {
     if (!isSignedIn) return;
@@ -322,8 +335,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     Promise.all([
       api.inbox().catch(() => null),
       api.operations("pending_approval").catch(() => null),
-    ]).then(([inbox, pending]) => {
+      api.accounts().catch(() => null),
+    ]).then(([inbox, pending, accounts]) => {
       if (isCancelled) return;
+      if (accounts) setBalances(accounts);
       setBadges({
         inbox: inbox?.counts.needs_you ?? 0,
         approvals: pending?.length ?? 0,
@@ -357,7 +372,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             Cerrar sesión
           </button>
         </div>
-        <RunAgentDialog />
         <Suspense fallback={<NavLinks pathname={null} badges={badges} />}>
           <CurrentNavLinks badges={badges} />
         </Suspense>

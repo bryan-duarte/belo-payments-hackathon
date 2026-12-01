@@ -15,6 +15,7 @@ from clients.agent import AgentClient
 from clients.guardrails import GuardrailsClient
 from contracts.agent import RunEventType, RunPurpose, RunStatus
 from contracts.calendar import BillDraft, CalendarItemDraft, CalendarItemKind, CalendarItemStatus
+from contracts.events import DomainEventType
 from contracts.gmail import McpEndpoint
 from contracts.money import Currency, Money
 from core.background import ExecutionRegistry
@@ -30,6 +31,7 @@ from modules.agent.tools import BeloAgentTools
 from modules.agent.toolsets import toolset_for
 from modules.calendar import CalendarRepository
 from modules.guardrails import GuardrailsService, PassThroughBackend
+from modules.payments.service import operation_event
 from tests.scripted_model import ScriptedChatModel, payment_script, tool_turn
 from tests.test_agent_flow import _dependencies
 from tests.test_calendar_service import _service as calendar_service
@@ -448,10 +450,10 @@ async def test_the_transaction_tool_reads_at_most_ninety_days(
     assert [transaction["counterparty"] for transaction in listed] == ["JUMBO"]
 
 
-async def test_a_run_that_pays_the_item_of_its_bill_marks_it_paid(
+async def test_a_bill_is_paid_only_after_the_user_approves_its_transfer(
     pools: Pools, checkpointers: Checkpointers, owner_id: UUID
 ) -> None:
-    deps = _dependencies(pools, checkpointers, payment_script("40.00", "Pagué la boleta."))
+    deps = _dependencies(pools, checkpointers, payment_script("40.00", "Pedí la transferencia."))
     due = date.today() + timedelta(days=10)
     bill = await deps.calendar.upsert_bill(owner_id, _bill("Netflix", "40", due, "bill#pay"), None)
     instruction = "Paga la boleta de Netflix"
@@ -460,6 +462,18 @@ async def test_a_run_that_pays_the_item_of_its_bill_marks_it_paid(
     )
 
     await run_execution(run.id, owner_id, instruction, deps, RunPurpose.CHAT, bill.id)
+    requested = await deps.calendar.item(owner_id, bill.id)
+    finished = await deps.repository.get_run(owner_id, run.id)
+    assert finished.operation_id is not None
+    approved = await deps.payments.approve(owner_id, finished.operation_id, note=None)
+    guardrails = GuardrailsClient(
+        GuardrailsService(GuardrailsSettings(backend="pass_through"), PassThroughBackend())
+    )
+    agent = AgentService(deps, guardrails, ExecutionRegistry())
+    await agent.settle_item_after_transfer(
+        operation_event(DomainEventType.OPERATION_EXECUTED, approved)
+    )
 
-    stored = await deps.calendar.item(owner_id, bill.id)
-    assert (stored.status, stored.last_run_id) == (CalendarItemStatus.PAID, run.id)
+    paid = await deps.calendar.item(owner_id, bill.id)
+    assert requested.status is CalendarItemStatus.SCHEDULED
+    assert (paid.status, paid.last_run_id) == (CalendarItemStatus.PAID, run.id)

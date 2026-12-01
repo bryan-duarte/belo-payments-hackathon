@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { NavIcon, type NavIconName } from "@/components/console/NavIcon";
 import {
@@ -132,11 +131,14 @@ function CapabilityRow({
 }
 
 /**
- * "Ejecutar agente": the first action of the sidebar. A dialog with the instruction and,
- * below it, what the agent can use. A started run opens in the Bandeja.
+ * "Ejecutar agente" in the Bandeja header. A dialog with the instruction and, below it,
+ * what the agent can use. A started run opens in the Bandeja.
  */
-export function RunAgentDialog() {
-  const router = useRouter();
+export function RunAgentDialog({
+  onStarted,
+}: {
+  onStarted: (runId: string) => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const inputId = useId();
@@ -175,7 +177,7 @@ export function RunAgentDialog() {
       const run = await api.startRun(trimmed);
       setInstruction("");
       close();
-      router.push(`/inbox?item=${run.id}`);
+      onStarted(run.id);
     } catch (startError) {
       setError(startErrorMessage(startError));
     } finally {
@@ -193,7 +195,7 @@ export function RunAgentDialog() {
       <button
         type="button"
         onClick={open}
-        className={`${PRIMARY_BUTTON_CLASS} w-full shrink-0 md:w-auto`}
+        className={`${PRIMARY_BUTTON_CLASS} w-full shrink-0 sm:w-auto`}
       >
         <svg
           aria-hidden="true"

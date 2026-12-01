@@ -5,6 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PendingOperation } from "@/components/approvals/PendingOperation";
 import { BackButton } from "@/components/console/BackButton";
+import { BALANCES_CHANGED_EVENT } from "@/components/console/ConsoleShell";
+import { RunAgentDialog } from "@/components/console/RunAgentDialog";
 import { ERROR_CLASS, PAGE_HEADING_CLASS } from "@/components/console/styles";
 import { SimulateAction } from "@/components/demo/SimulateAction";
 import {
@@ -67,11 +69,11 @@ const FILTER_TESTS: Record<Filter, (item: InboxItem) => boolean> = {
 const LABEL_GROUPS: { title: string | null; labels: [Filter, string][] }[] = [
   { title: null, labels: [["all", "Todos los hilos"]] },
   {
-    title: "Pagos con Belo",
+    title: "Transferencias con Belo",
     labels: [
-      ["to_pay", "Por pagar"],
-      ["paid", "Pagados"],
-      ["blocked", "Bloqueados"],
+      ["to_pay", "Por aprobar"],
+      ["paid", "Transferidas"],
+      ["blocked", "Bloqueadas"],
     ],
   },
   {
@@ -101,10 +103,10 @@ const LABEL_GROUPS: { title: string | null; labels: [Filter, string][] }[] = [
  * then the agent's work, and offers last. Each thread sits in the first section that takes it.
  */
 const SECTIONS: { title: string; test: (item: InboxItem) => boolean }[] = [
-  { title: "Por pagar", test: FILTER_TESTS.to_pay },
+  { title: "Por aprobar", test: FILTER_TESTS.to_pay },
   { title: "Te necesita", test: (item) => item.needs_you },
   {
-    title: "Pagos hechos y bloqueados",
+    title: "Transferidas y bloqueadas",
     test: (item) => item.payment === "paid" || item.payment === "blocked",
   },
   { title: "Sugerencias", test: FILTER_TESTS.suggestions },
@@ -343,9 +345,9 @@ function EmptyList({ filter }: { filter: Filter }) {
           : "No hay nada con esta etiqueta"}
       </p>
       <p className="max-w-sm text-slate text-sm leading-relaxed">
-        Aquí llegan los pagos de tus boletas con Belo, lo que requiere tu
-        aprobación, el trabajo del agente y las sugerencias. Usa Ejecutar agente
-        para pedirle algo.
+        Aquí llegan las solicitudes de transferencia de tus boletas, lo que
+        requiere tu aprobación, el trabajo del agente y las sugerencias. Usa
+        Ejecutar agente para pedirle algo.
       </p>
     </div>
   );
@@ -373,6 +375,8 @@ export function InboxScreen() {
       .then(([inbox, accountBalances]) => {
         setView(inbox);
         setBalances(accountBalances);
+        // The sidebar shows the same Belo balance; tell it to read it again.
+        window.dispatchEvent(new Event(BALANCES_CHANGED_EVENT));
         setLoadError(null);
       })
       .catch(() =>
@@ -457,7 +461,16 @@ export function InboxScreen() {
           <InboxMetrics counts={view?.counts ?? null} balances={balances} />
           <StreamBadge state={streamState} />
         </div>
-        {user?.is_demo && <SimulateAction onDone={handleSimulated} />}
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          {user?.is_demo && <SimulateAction onDone={handleSimulated} />}
+          <RunAgentDialog
+            onStarted={(runId) => {
+              refresh();
+              setFilter("all");
+              select(runId);
+            }}
+          />
+        </div>
       </header>
       {simulation && (
         <output className="mx-6 mt-4 flex items-start justify-between gap-3 rounded-[10px] bg-violet-soft px-3 py-2 text-inkstone text-sm">

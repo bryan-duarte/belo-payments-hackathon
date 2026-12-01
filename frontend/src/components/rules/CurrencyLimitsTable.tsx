@@ -23,14 +23,14 @@ const LIMIT_FIELDS: {
 }[] = [
   {
     key: "auto_approve_max",
-    label: "Pagar sin preguntar hasta",
+    label: "Sin revisión extra hasta",
     meaning:
-      "Los pagos menores salen solos. Sobre este monto, el agente te pregunta.",
+      "Hasta este monto, la solicitud queda lista para que la apruebes. Sobre este monto, se marca para revisar.",
   },
   {
     key: "per_operation_max",
-    label: "Nunca pagar más de",
-    meaning: "Los pagos mayores se bloquean, aunque los apruebes.",
+    label: "Nunca transferir más de",
+    meaning: "Las solicitudes mayores se bloquean, aunque las apruebes.",
   },
   {
     key: "monthly_budget",

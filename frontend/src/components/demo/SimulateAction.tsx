@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { PRIMARY_BUTTON_CLASS } from "@/components/console/styles";
+import { GHOST_BUTTON_CLASS } from "@/components/console/styles";
 import { SimulatedBadge } from "@/components/demo/SimulatedBadge";
 import { ApiError, api } from "@/lib/api";
 import { formatAmount } from "@/lib/format";
@@ -20,14 +20,14 @@ const SOURCE_LABELS: Record<BillSource, string> = {
 };
 
 const RESULT_LABELS: Record<DemoBillResult, string> = {
-  auto_paid: "Se paga sola",
-  needs_approval: "Pide tu aprobación",
+  within_rules: "Genera solicitud en Belo",
+  over_limit: "Supera tu límite",
   blocked: "Se bloquea",
 };
 
 const RESULT_TONES: Record<DemoBillResult, string> = {
-  auto_paid: "bg-pay-soft text-pay",
-  needs_approval: "bg-violet-soft text-violet",
+  within_rules: "bg-pay-soft text-pay",
+  over_limit: "bg-violet-soft text-violet",
   blocked: "bg-review-soft text-review",
 };
 
@@ -143,16 +143,27 @@ export function SimulateAction({
         aria-controls={menuId}
         aria-haspopup="true"
         onClick={() => (isOpen ? close() : setIsOpen(true))}
-        className={`${PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}
+        className={`${GHOST_BUTTON_CLASS} w-full sm:w-auto`}
       >
-        <span aria-hidden className="size-2 rounded-full bg-white/80" />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-4 shrink-0"
+        >
+          <path d="M9.5 3.5 11 8l4.5 1.5L11 11l-1.5 4.5L8 11 3.5 9.5 8 8l1.5-4.5ZM17 14l.8 2.2L20 17l-2.2.8L17 20l-.8-2.2L14 17l2.2-.8L17 14Z" />
+        </svg>
         Simular acción
       </button>
       {isOpen && (
         <section
           id={menuId}
           aria-label="Simular acción"
-          className="absolute right-0 z-50 mt-2 flex max-h-[calc(100vh-8rem)] w-[min(400px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl bg-porcelain p-3 shadow-float ring-1 ring-mist"
+          className="absolute left-0 z-50 mt-2 flex max-h-[calc(100vh-8rem)] w-[min(400px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl bg-porcelain p-3 shadow-float ring-1 ring-mist"
         >
           <header className="flex items-center justify-between gap-3 px-3 pt-1">
             {source ? (
@@ -205,8 +216,9 @@ export function SimulateAction({
           ) : (
             <div className="flex flex-col gap-2">
               <p className="px-3 text-[13px] text-slate leading-[1.5]">
-                Elige quién te cobra. El agente lee la boleta y la paga desde tu
-                cuenta Belo según tus reglas.
+                Elige quién te cobra. El agente lee la boleta y crea la
+                solicitud de transferencia en Belo. Nada se transfiere hasta que
+                la apruebes.
               </p>
               {info ? (
                 <ul className="flex flex-col">

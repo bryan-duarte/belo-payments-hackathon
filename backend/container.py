@@ -320,6 +320,11 @@ async def build_clients(
     )
     events.subscribe("webhooks", webhooks.handle_event)
     events.subscribe(
+        "calendar_paid_after_transfer",
+        agent.settle_item_after_transfer,
+        frozenset({DomainEventType.OPERATION_EXECUTED}),
+    )
+    events.subscribe(
         "financial_memory",
         financial_memory.refresh_after_ingest,
         frozenset({DomainEventType.STATEMENT_INGESTED}),
@@ -350,6 +355,7 @@ async def build_clients(
                 registry=registry,
                 statement_months=settings.onboarding.statement_months,
                 sandbox_number=settings.kapso.sandbox_display_number,
+                is_demo_user=auth.is_demo,
             )
         )
     )
