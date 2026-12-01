@@ -165,7 +165,8 @@ def _card_statement(
         amount=statement.total_due,
         due_date=due,
         planned_date=planned,
-        next_run_at=run_time(planned, settings.timezone),
+        # Belo cannot pay a credit card, so the item is a reminder with no agent run.
+        next_run_at=None,
         source=PLANNER_SOURCE,
         source_ref=str(statement.id),
         fingerprint=_card_statement_fingerprint(statement, due),

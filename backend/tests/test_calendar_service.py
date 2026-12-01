@@ -179,16 +179,16 @@ async def test_a_due_research_item_without_a_query_fails_instead_of_running(
     assert (await service.item(owner_id, item.id)).status is CalendarItemStatus.FAILED
 
 
-async def test_a_card_statement_run_waits_for_its_result(pools: Pools) -> None:
+async def test_a_card_statement_is_a_reminder_that_belo_never_pays(pools: Pools) -> None:
     service, _ = _service(pools)
     owner_id = uuid4()
     [card] = [i for i in await service.plan(owner_id) if i.kind is CalendarItemKind.CARD_STATEMENT]
-    launcher = FakeLauncher()
-    service.bind_launcher(launcher)
-    run_id = await service.run_now(owner_id, card.id)
-    assert (await service.item(owner_id, card.id)).status is CalendarItemStatus.RUNNING
-    await service.finish_run(owner_id, card.id, run_id, failed=True)
-    assert (await service.item(owner_id, card.id)).status is CalendarItemStatus.FAILED
+    service.bind_launcher(FakeLauncher())
+    assert card.next_run_at is None
+    with pytest.raises(CalendarItemStateError):
+        await service.run_now(owner_id, card.id)
+    paid = await service.mark_paid(owner_id, card.id)
+    assert paid.status is CalendarItemStatus.PAID
 
 
 async def test_a_subscription_never_runs_or_gets_paid(pools: Pools) -> None:

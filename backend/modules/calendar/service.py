@@ -131,7 +131,7 @@ class CalendarService:
 
     async def run_now(self, owner_id: UUID, item_id: UUID) -> UUID:
         item = await self._repository.get(owner_id, item_id)
-        if item.kind not in (CalendarItemKind.RESEARCH, *PAYABLE_KINDS):
+        if item.kind not in (CalendarItemKind.RESEARCH, CalendarItemKind.BILL):
             raise CalendarItemStateError("this item does not run an agent")
         if item.status not in (CalendarItemStatus.SCHEDULED, CalendarItemStatus.FAILED):
             raise CalendarItemStateError(f"the item is {item.status.value}")
