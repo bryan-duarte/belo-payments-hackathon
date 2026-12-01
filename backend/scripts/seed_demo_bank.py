@@ -11,7 +11,12 @@ from core.config import Settings
 from core.db import build_pools
 from core.logging_config import configure_logging, get_logger
 from modules.belo_gateway.models import SimAccountRow, SimCardRow, SimTransferRow
-from scripts.demo_history import history_for
+from scripts.demo_history import (
+    DEMO_HISTORY,
+    PERSONA_HISTORY,
+    PlannedTransaction,
+    history_for,
+)
 from scripts.seed_demo_user import ensure_demo_user
 
 logger = get_logger(__name__)
@@ -28,7 +33,11 @@ def demo_account_id(currency: Currency) -> str:
     return f"{currency.value.lower()}-main"
 
 
-async def seed_bank_for(owner_id: UUID, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
+async def seed_bank_for(
+    owner_id: UUID,
+    sessionmaker: async_sessionmaker[AsyncSession],
+    plan: tuple[PlannedTransaction, ...] = DEMO_HISTORY,
+) -> None:
     account_rows = [
         {
             "owner_id": owner_id,
@@ -43,10 +52,19 @@ async def seed_bank_for(owner_id: UUID, sessionmaker: async_sessionmaker[AsyncSe
         await session.execute(
             insert(SimCardRow).values(owner_id=owner_id, **DEMO_CARD).on_conflict_do_nothing()
         )
-        await _seed_history(session, owner_id)
+        await _seed_history(session, owner_id, plan)
 
 
-async def _seed_history(session: AsyncSession, owner_id: UUID) -> None:
+async def seed_persona_bank_for(
+    owner_id: UUID, sessionmaker: async_sessionmaker[AsyncSession]
+) -> None:
+    """The Belo account of a demo-mode account, consistent with the persona's statements."""
+    await seed_bank_for(owner_id, sessionmaker, PERSONA_HISTORY)
+
+
+async def _seed_history(
+    session: AsyncSession, owner_id: UUID, plan: tuple[PlannedTransaction, ...]
+) -> None:
     accounts = (
         await session.scalars(select(SimAccountRow).where(SimAccountRow.owner_id == owner_id))
     ).all()
@@ -69,7 +87,7 @@ async def _seed_history(session: AsyncSession, owner_id: UUID) -> None:
             "reference": seeded.reference,
             "created_at": seeded.executed_at,
         }
-        for seeded in history_for(owner_id, closing)
+        for seeded in history_for(owner_id, closing, plan=plan)
     ]
     if rows:
         await session.execute(insert(SimTransferRow).values(rows).on_conflict_do_nothing())

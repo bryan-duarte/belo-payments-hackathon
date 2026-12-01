@@ -93,7 +93,7 @@ function LoadingHero() {
   );
 }
 
-const DEMO_SIMULATED = ["Gmail", "WhatsApp", "Belo MCP", "Cartolas"];
+const DEMO_SIMULATED = ["Gmail", "WhatsApp", "Belo MCP", "Extractos"];
 
 function DemoEntry({
   isOpening,

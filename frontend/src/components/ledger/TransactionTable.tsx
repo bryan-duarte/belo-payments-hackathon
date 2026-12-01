@@ -97,7 +97,7 @@ function Row({
                   "/transactions",
                 )}
                 className={LINK_CLASS}
-                title="Ver la cartola de este movimiento"
+                title="Ver el extracto de este movimiento"
               >
                 {originDetail(row, bankNames)}
               </Link>

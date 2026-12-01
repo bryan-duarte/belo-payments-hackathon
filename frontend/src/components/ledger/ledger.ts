@@ -8,7 +8,7 @@ import type {
 import type { Money } from "@/lib/types";
 
 export const SOURCE_LABEL: Record<TransactionSource, string> = {
-  statement: "Cartola",
+  statement: "Extracto",
   belo: "Belo",
 };
 

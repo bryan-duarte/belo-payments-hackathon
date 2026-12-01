@@ -126,7 +126,7 @@ from modules.statements import (
 )
 from modules.webhooks import WebhooksRepository, WebhooksService
 from modules.whatsapp_gateway import WhatsAppGatewayService, WhatsAppPhonesRepository
-from scripts.seed_demo_bank import seed_bank_for
+from scripts.seed_demo_bank import seed_bank_for, seed_persona_bank_for
 
 logger = get_logger(__name__)
 
@@ -173,6 +173,7 @@ async def build_clients(
             auth,
             seed_bank=partial(seed_bank_for, sessionmaker=pools.product.sessionmaker),
             demo_mode=settings.demo.mode_enabled,
+            seed_demo_bank=partial(seed_persona_bank_for, sessionmaker=pools.product.sessionmaker),
         )
     )
     belo_gateway = BeloGatewayClient(

@@ -5,7 +5,7 @@ same findings and the same fingerprints. Detectors only describe what they found
 user could do about it; nothing here executes an action.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -53,6 +53,8 @@ class DetectorTuning:
     recurring_max_days: int = 35
     upcoming_bill_days: int = 7
     min_subscriptions_for_review: int = 3
+    min_charges_at_old_price: int = 2
+    price_increase_recent_days: int = 120
 
 
 @dataclass(frozen=True)
@@ -62,10 +64,14 @@ class ScanContext:
     balances: list[AccountBalance]
     cards: list[CardView]
     tuning: DetectorTuning = DetectorTuning()
+    history: list[BeloTransaction] | None = None
+    """A longer history than `transactions`, for the detectors that compare months."""
 
     def debits(self) -> list[BeloTransaction]:
-        ordered = sorted(self.transactions, key=lambda t: t.executed_at)
-        return [t for t in ordered if t.direction is TransactionDirection.DEBIT]
+        return _debits(self.transactions)
+
+    def history_debits(self) -> list[BeloTransaction]:
+        return _debits(self.transactions if self.history is None else self.history)
 
     def active_card(self) -> CardView | None:
         return next((card for card in self.cards if not card.frozen), None)
@@ -108,10 +114,10 @@ def detect_unknown_merchants(context: ScanContext) -> list[SuggestionDraft]:
     seen_count: dict[str, int] = defaultdict(int)
     for transaction in context.transactions:
         seen_count[transaction.counterparty] += 1
-    recent_cutoff = context.now - timedelta(days=context.tuning.new_merchant_days)
+    cutoffs = _recent_cutoffs(context)
     drafts: list[SuggestionDraft] = []
     for debit in debits:
-        if debit.executed_at < recent_cutoff or seen_count[debit.counterparty] > 1:
+        if debit.executed_at < cutoffs[debit.account_id] or seen_count[debit.counterparty] > 1:
             continue
         typical = _typical_debit(debits, debit)
         is_unusual = typical is not None and (
@@ -143,11 +149,47 @@ def detect_subscriptions_review(context: ScanContext) -> list[SuggestionDraft]:
     ]
 
 
+def detect_price_increases(context: ScanContext) -> list[SuggestionDraft]:
+    """A fixed monthly charge that now costs more, such as a streaming plan that went up."""
+    recent_cutoff = context.now - timedelta(days=context.tuning.price_increase_recent_days)
+    drafts: list[SuggestionDraft] = []
+    for charge in _recurring(context.history_debits(), context.tuning):
+        amounts = [occurrence.amount.amount for occurrence in charge.occurrences]
+        first_new = len(amounts) - 1
+        while first_new > 0 and amounts[first_new - 1] == amounts[-1]:
+            first_new -= 1
+        old_prices = amounts[:first_new]
+        is_fixed_old_price = len(old_prices) >= context.tuning.min_charges_at_old_price and (
+            len(set(old_prices)) == 1
+        )
+        raised_on = charge.occurrences[first_new]
+        if is_fixed_old_price and amounts[-1] > old_prices[-1]:
+            if raised_on.executed_at >= recent_cutoff:
+                drafts.append(_price_increase_draft(charge, old_prices[-1], raised_on))
+    return drafts
+
+
+def detect_foreign_currency_charges(context: ScanContext) -> list[SuggestionDraft]:
+    """A monthly charge billed in another currency than the rest of the card or account."""
+    debits = context.history_debits()
+    main_currency = {
+        account_id: currencies.most_common(1)[0][0]
+        for account_id, currencies in _currencies_by_account(debits).items()
+    }
+    return [
+        _foreign_currency_draft(charge, main_currency[charge.account_id])
+        for charge in _recurring(debits, context.tuning)
+        if charge.amount.currency is not main_currency[charge.account_id]
+    ]
+
+
 DETECTORS: tuple[Detector, ...] = (
     detect_duplicate_charges,
     detect_unknown_merchants,
     detect_upcoming_bills,
     detect_subscriptions_review,
+    detect_price_increases,
+    detect_foreign_currency_charges,
 )
 
 
@@ -159,16 +201,20 @@ def run_detectors(
 
 def recurring_charges(context: ScanContext) -> list[RecurringCharge]:
     """Debits to the same counterparty roughly once a month, same-day repeats collapsed."""
-    groups: dict[tuple[str, Currency], list[BeloTransaction]] = defaultdict(list)
-    for debit in context.debits():
-        groups[(debit.counterparty, debit.amount.currency)].append(debit)
+    return _recurring(context.debits(), context.tuning)
+
+
+def _recurring(debits: list[BeloTransaction], tuning: DetectorTuning) -> list[RecurringCharge]:
+    groups: dict[tuple[str, str, Currency], list[BeloTransaction]] = defaultdict(list)
+    for debit in debits:
+        groups[(debit.account_id, debit.counterparty, debit.amount.currency)].append(debit)
     charges: list[RecurringCharge] = []
     for occurrences in groups.values():
-        distinct = _collapse_repeats(occurrences, context.tuning.duplicate_window)
+        distinct = _collapse_repeats(occurrences, tuning.duplicate_window)
         if len(distinct) < 2:
             continue
         gaps = [later.executed_at - earlier.executed_at for earlier, later in _pairs(distinct)]
-        if not all(_is_monthly_gap(gap, context.tuning) for gap in gaps):
+        if not all(_is_monthly_gap(gap, tuning) for gap in gaps):
             continue
         last = distinct[-1]
         average_gap = sum(gaps, timedelta()) / len(gaps)
@@ -304,6 +350,79 @@ def _subscriptions_draft(
         action=_acknowledge("Revisado"),
         evidence=[c.occurrences[-1].transaction_id for c in charges],
     )
+
+
+def _price_increase_draft(
+    charge: RecurringCharge, old_price: Decimal, raised_on: BeloTransaction
+) -> SuggestionDraft:
+    currency = charge.amount.currency
+    old = format_money(Money(amount=old_price, currency=currency))
+    new = format_money(charge.amount)
+    percent = ((charge.amount.amount - old_price) / old_price * 100).quantize(Decimal(1))
+    return SuggestionDraft(
+        kind=SuggestionKind.PRICE_INCREASE,
+        severity=SuggestionSeverity.WARNING,
+        fingerprint=(
+            f"price_increase:{charge.account_id}:{charge.counterparty}:{currency.value}:"
+            f"{charge.amount.amount.normalize()}"
+        ),
+        title=f"{charge.counterparty} subió de {old} a {new}",
+        insight=(
+            f"Desde el {_day(raised_on.executed_at)}, {charge.counterparty} te cobra {new} al "
+            f"mes, un {percent}% más que los {old} que pagabas antes. Revisa si todavía te "
+            "conviene ese plan."
+        ),
+        action=_acknowledge("Revisado"),
+        evidence=[occurrence.transaction_id for occurrence in charge.occurrences],
+    )
+
+
+def _foreign_currency_draft(charge: RecurringCharge, main_currency: Currency) -> SuggestionDraft:
+    amount = format_money(charge.amount)
+    currency = charge.amount.currency.value
+    return SuggestionDraft(
+        kind=SuggestionKind.FOREIGN_CURRENCY_CHARGE,
+        severity=SuggestionSeverity.INFO,
+        fingerprint=f"foreign_currency_charge:{charge.account_id}:{charge.counterparty}:{currency}",
+        title=f"{charge.counterparty} te cobra {amount} al mes",
+        insight=(
+            f"Este cobro mensual viene en {currency}, mientras el resto de esa tarjeta o cuenta "
+            f"está en {main_currency.value}. Lo que pagas en {main_currency.value} cambia con el "
+            "tipo de cambio de cada mes, y el banco puede sumar una comisión."
+        ),
+        action=_acknowledge("Revisado"),
+        evidence=[occurrence.transaction_id for occurrence in charge.occurrences],
+    )
+
+
+def _debits(transactions: list[BeloTransaction]) -> list[BeloTransaction]:
+    ordered = sorted(transactions, key=lambda t: t.executed_at)
+    return [t for t in ordered if t.direction is TransactionDirection.DEBIT]
+
+
+def _recent_cutoffs(context: ScanContext) -> dict[str, datetime]:
+    """How far back a charge counts as new, per account.
+
+    A card statement arrives only after its period closes, so for its rows "recent" means the
+    last days before its latest movement, not the last days before today.
+    """
+    window = timedelta(days=context.tuning.new_merchant_days)
+    latest: dict[str, datetime] = {}
+    for transaction in context.transactions:
+        account, moment = transaction.account_id, transaction.executed_at
+        if is_statement_account(account):
+            latest[account] = max(latest.get(account, moment), moment)
+    cutoffs: dict[str, datetime] = defaultdict(lambda: context.now - window)
+    for account, last_seen in latest.items():
+        cutoffs[account] = min(context.now, last_seen) - window
+    return cutoffs
+
+
+def _currencies_by_account(debits: list[BeloTransaction]) -> dict[str, Counter[Currency]]:
+    counts: dict[str, Counter[Currency]] = defaultdict(Counter)
+    for debit in debits:
+        counts[debit.account_id][debit.amount.currency] += 1
+    return counts
 
 
 def _is_payable_bill(charge: RecurringCharge) -> bool:

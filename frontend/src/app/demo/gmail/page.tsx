@@ -43,7 +43,7 @@ function GmailConsent() {
         "Descargar esos PDF para leer tus movimientos",
         "Recibir las boletas nuevas que lleguen a tu bandeja",
       ]}
-      note="El buzón trae 18 estados de cuenta de seis meses: tarjeta Visa de BCI, tarjeta CMR y cartola de Banco Falabella."
+      note="El buzón trae 18 estados de cuenta de seis meses: tarjeta Visa de BCI, tarjeta CMR y extracto de la cuenta corriente de Banco Falabella."
       allowLabel="Permitir acceso simulado"
       isBusy={isBusy || !connectedAccountId}
       error={

@@ -1,8 +1,13 @@
-"""Sixty days of believable account history for every seeded demo owner.
+"""Sixty days of believable Belo account history for every seeded demo owner.
 
-The plan is deterministic so the proactive advisor and the risk score always find the same
-things to talk about: monthly salary and rent, weekly groceries, recurring subscriptions, a
-Netflix charge billed twice in one day, and one unknown USD merchant two days ago.
+`DEMO_HISTORY` is for the @nickname judge accounts, which have no statements. The plan is
+deterministic so the proactive advisor and the risk score always find the same things to talk
+about: monthly salary and rent, weekly groceries, recurring subscriptions, a Netflix charge
+billed twice in one day, and one unknown USD merchant two days ago.
+
+`PERSONA_HISTORY` is for demo-mode accounts, whose statements belong to the persona Camila
+Rojas (modules/demo_mode/persona.py). Her bills and subscriptions are on her bank cards, so her
+Belo account only shows top-ups, transfers and yield: nothing that contradicts the statements.
 """
 
 from dataclasses import dataclass
@@ -100,6 +105,21 @@ DEMO_HISTORY: tuple[PlannedTransaction, ...] = (
 )
 
 
+PERSONA_HISTORY: tuple[PlannedTransaction, ...] = (
+    *_monthly((56, 26), Currency.CLP, "Carga desde Banco Falabella", CREDIT, "350000", "transfer"),
+    PlannedTransaction(
+        44, Currency.CLP, "Transferencia a Francisca Rojas", DEBIT, Decimal("25000"), "transfer"
+    ),
+    PlannedTransaction(
+        15, Currency.CLP, "Transferencia a Francisca Rojas", DEBIT, Decimal("30000"), "transfer"
+    ),
+    PlannedTransaction(38, Currency.USD, "Compra de USD con CLP", CREDIT, Decimal("100"), "fx"),
+    *_monthly(
+        (56, 49, 42, 35, 28, 21, 14, 7), Currency.USDC, "Belo Rendimientos", CREDIT, "0.41", "yield"
+    ),
+)
+
+
 @dataclass(frozen=True)
 class SeededTransaction:
     reference: str
@@ -113,14 +133,17 @@ class SeededTransaction:
 
 
 def history_for(
-    owner_id: UUID, closing_balances: dict[Currency, Decimal], now: datetime | None = None
+    owner_id: UUID,
+    closing_balances: dict[Currency, Decimal],
+    now: datetime | None = None,
+    plan: tuple[PlannedTransaction, ...] = DEMO_HISTORY,
 ) -> list[SeededTransaction]:
     """Replays the plan oldest first so each currency ends at its closing balance."""
     clock = now or datetime.now(UTC)
-    ordered = sorted(
-        enumerate(DEMO_HISTORY), key=lambda item: (item[1].executed_at(clock), item[0])
-    )
-    running = {currency: closing - _net(currency) for currency, closing in closing_balances.items()}
+    ordered = sorted(enumerate(plan), key=lambda item: (item[1].executed_at(clock), item[0]))
+    running = {
+        currency: closing - _net(currency, plan) for currency, closing in closing_balances.items()
+    }
     seeded: list[SeededTransaction] = []
     for index, planned in ordered:
         if planned.currency not in running:
@@ -141,8 +164,8 @@ def history_for(
     return seeded
 
 
-def _net(currency: Currency) -> Decimal:
+def _net(currency: Currency, plan: tuple[PlannedTransaction, ...]) -> Decimal:
     return sum(
-        (planned.signed_amount() for planned in DEMO_HISTORY if planned.currency is currency),
+        (planned.signed_amount() for planned in plan if planned.currency is currency),
         Decimal(0),
     )

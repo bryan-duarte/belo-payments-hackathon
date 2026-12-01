@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from contracts.agent import RunView
 from contracts.calendar import (
+    PAYABLE_KINDS,
     CalendarEntry,
     CalendarItem,
     CalendarItemKind,
@@ -19,6 +20,8 @@ from modules.calendar.rules import next_charge
 
 MAX_OCCURRENCES = 400
 PROJECTED_STATUSES = (CalendarItemStatus.SCHEDULED, CalendarItemStatus.RUNNING)
+PAY_DAY_STATUSES = (*PROJECTED_STATUSES, CalendarItemStatus.PAUSED)
+"""A payable item shows its pay day only while the pay run is still ahead."""
 
 
 def project(
@@ -68,10 +71,11 @@ def _entries(
             is_projection=run_id is None,
         )
 
-    for run_id, run_at in past_runs:
-        ran_on = run_at.astimezone(zone).date()
-        if start <= ran_on <= end:
-            yield entry(ran_on, "run", run_id)
+    if item.kind not in PAYABLE_KINDS:
+        for run_id, run_at in past_runs:
+            ran_on = run_at.astimezone(zone).date()
+            if start <= ran_on <= end:
+                yield entry(ran_on, "run", run_id)
     if item.kind is CalendarItemKind.RESEARCH:
         if item.status is CalendarItemStatus.SCHEDULED and item.next_run_at and item.frequency_days:
             first = item.next_run_at.astimezone(zone).date()
@@ -88,7 +92,10 @@ def _entries(
         if item.due_date and start <= item.due_date <= end:
             yield entry(item.due_date, "offer")
     else:
-        if item.planned_date and start <= item.planned_date <= end:
+        # One payable is one bill: its pay run is the pay day, not a third entry, and once the
+        # order is ready, paid or failed, only the due date is left.
+        is_pay_day_ahead = item.status in PAY_DAY_STATUSES and item.planned_date != item.due_date
+        if is_pay_day_ahead and item.planned_date and start <= item.planned_date <= end:
             yield entry(item.planned_date, "planned")
         if item.due_date and start <= item.due_date <= end:
             yield entry(item.due_date, "due")

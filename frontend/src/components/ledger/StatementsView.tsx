@@ -56,7 +56,7 @@ const STATUS_PILL_CLASS =
 
 function statementTitle(statement: StatementView): string {
   return statement.period_end
-    ? `Cartola de ${formatMonth(statement.period_end)}`
+    ? `Extracto de ${formatMonth(statement.period_end)}`
     : statement.filename;
 }
 
@@ -197,8 +197,8 @@ function LockedBankRow({
           <span className="font-medium text-inkstone text-sm">{bank.name}</span>
           <span className="text-[13px] text-slate">
             {bank.count === 1
-              ? "1 cartola espera la clave"
-              : `${bank.count} cartolas esperan la clave`}
+              ? "1 extracto espera la clave"
+              : `${bank.count} extractos esperan la clave`}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -281,13 +281,13 @@ function UploadPanel({
     >
       <div className="flex flex-col gap-1">
         <h2 id="upload-heading" className={SECTION_HEADING_CLASS}>
-          Subir cartolas
+          Subir extractos
         </h2>
         <p className="text-[13px] text-slate leading-[1.5]">
           Una fila por banco. Hasta{" "}
           {options?.max_files ?? DEFAULT_MAX_UPLOAD_FILES} PDF de hasta{" "}
           {options?.max_banks ?? DEFAULT_MAX_UPLOAD_BANKS} bancos en una subida.
-          Tus cartolas subidas pueden ser de hasta{" "}
+          Tus extractos subidos pueden ser de hasta{" "}
           {options?.max_banks ?? DEFAULT_MAX_UPLOAD_BANKS} bancos distintos.
         </p>
       </div>
@@ -312,7 +312,7 @@ function UploadPanel({
           countries={options.countries}
           maxBanks={options.max_banks}
           maxFiles={options.max_files}
-          submitLabel="Subir cartolas"
+          submitLabel="Subir extractos"
           onSubmit={upload}
           onCancel={onClose}
           cancelLabel="Cerrar"
@@ -337,7 +337,7 @@ function StatementList() {
         setBanks(profiles);
         setLoadError(null);
       })
-      .catch(() => setLoadError("No pudimos cargar tus cartolas."));
+      .catch(() => setLoadError("No pudimos cargar tus extractos."));
   }, []);
 
   useEffect(load, [load]);
@@ -360,7 +360,7 @@ function StatementList() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h1 className={PAGE_HEADING_CLASS}>Cartolas</h1>
+          <h1 className={PAGE_HEADING_CLASS}>Extractos</h1>
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/transactions" className={GHOST_BUTTON_CLASS}>
               Ver todos los movimientos
@@ -371,14 +371,14 @@ function StatementList() {
               onClick={() => setIsUploading((open) => !open)}
               className={PRIMARY_BUTTON_CLASS}
             >
-              Subir cartolas
+              Subir extractos
             </button>
           </div>
         </div>
         <p className={`${PAGE_SUBHEADING_CLASS} max-w-[68ch]`}>
-          Las cartolas que nos entregaste, por Gmail, subidas por ti o por
-          WhatsApp. Son la base de tu memoria financiera: abre cualquiera para
-          ver el PDF original y cada movimiento que leímos de ella.
+          Los extractos que encontramos en tu Gmail. Son la base de tu memoria
+          financiera: abre cualquiera para ver el PDF original y cada movimiento
+          que leímos de él.
         </p>
       </header>
       {isUploading && statements !== null && (
@@ -396,11 +396,11 @@ function StatementList() {
         >
           <div className="flex flex-col gap-1">
             <h2 id="locked-heading" className={SECTION_HEADING_CLASS}>
-              Cartolas con clave
+              Extractos con clave
             </h2>
             <p className="text-[13px] text-slate">
               Escribe la clave del PDF de cada banco para leer sus movimientos.
-              La guardamos cifrada para tus próximas cartolas.
+              La guardamos cifrada para tus próximos extractos.
             </p>
           </div>
           <ul className="flex flex-col gap-2">
@@ -430,7 +430,9 @@ function StatementList() {
           ? !isUploading && (
               <div className={`${CARD_CLASS} flex flex-col items-start gap-4`}>
                 <div className="flex max-w-[60ch] flex-col gap-1">
-                  <h2 className={SECTION_HEADING_CLASS}>Aún no hay cartolas</h2>
+                  <h2 className={SECTION_HEADING_CLASS}>
+                    Aún no hay extractos
+                  </h2>
                   <p className="text-slate text-sm">
                     Sube los PDF de tus bancos aquí, o entrégalos por Gmail en
                     la configuración inicial.
@@ -441,7 +443,7 @@ function StatementList() {
                   onClick={() => setIsUploading(true)}
                   className={PRIMARY_BUTTON_CLASS}
                 >
-                  Subir cartolas
+                  Subir extractos
                 </button>
               </div>
             )
@@ -451,8 +453,8 @@ function StatementList() {
                   {bankName(slug, bankNames)}
                   <span className="ml-2 font-normal font-sans text-smoke text-sm">
                     {group.length === 1
-                      ? "1 cartola"
-                      : `${group.length} cartolas`}
+                      ? "1 extracto"
+                      : `${group.length} extractos`}
                   </span>
                 </h2>
                 <ul className="flex flex-col border-mist border-t">
@@ -479,7 +481,7 @@ function StatementDetailView({ statementId }: { statementId: string }) {
   const origin = useBackTarget();
   const parentHref = origin?.href ?? "/statements";
   const parentLabel =
-    origin?.section === "transactions" ? "Movimientos" : "Cartolas";
+    origin?.section === "transactions" ? "Movimientos" : "Extractos";
   const [detail, setDetail] = useState<StatementDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pdfNote, setPdfNote] = useState<string | null>(null);
@@ -490,7 +492,7 @@ function StatementDetailView({ statementId }: { statementId: string }) {
     api
       .statement(statementId)
       .then(setDetail)
-      .catch(() => setLoadError("No encontramos esta cartola."));
+      .catch(() => setLoadError("No encontramos este extracto."));
   }, [statementId]);
 
   const openPdf = useCallback(() => {
@@ -545,7 +547,7 @@ function StatementDetailView({ statementId }: { statementId: string }) {
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className={PAGE_HEADING_CLASS}>
-              {statement ? statementTitle(statement) : "Cartola"}
+              {statement ? statementTitle(statement) : "Extracto"}
             </h1>
             {detail && statement && (
               <p className={PAGE_SUBHEADING_CLASS}>
@@ -609,8 +611,8 @@ function StatementDetailView({ statementId }: { statementId: string }) {
             {detail.transactions.length === 0 ? (
               <p className={`${CARD_CLASS} text-slate text-sm`}>
                 {statement.status === "extracted"
-                  ? "Todos los movimientos de esta cartola ya estaban en otra cartola."
-                  : `Esta cartola está ${STATUS_LABEL[statement.status].toLowerCase()}, así que aún no tiene movimientos.`}
+                  ? "Todos los movimientos de este extracto ya estaban en otro extracto."
+                  : `Este extracto está ${STATUS_LABEL[statement.status].toLowerCase()}, así que aún no tiene movimientos.`}
               </p>
             ) : (
               <TransactionTable

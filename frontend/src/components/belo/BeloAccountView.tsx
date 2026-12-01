@@ -11,8 +11,10 @@ import {
   PRIMARY_BUTTON_CLASS,
   SECTION_HEADING_CLASS,
 } from "@/components/console/styles";
+import { SimulatedBadge } from "@/components/demo/SimulatedBadge";
 import { BELO_RETURN_KEY } from "@/components/onboarding/forms/BeloMcpConnect";
 import { ApiError, api } from "@/lib/api";
+import { useIsDemo } from "@/lib/demo";
 import type { BeloConnection } from "@/lib/types";
 
 const BELO_PAGE_PATH = "/belo";
@@ -107,6 +109,21 @@ const STEPS: {
   },
 ];
 
+// A demo account never signs in to Belo: the connection is a simulated permission screen.
+const DEMO_STEPS: typeof STEPS = [
+  {
+    icon: "person",
+    title: "Abre la pantalla de permisos",
+    text: "Es una copia simulada de la de Belo. No inicias sesión ni entregas una cuenta real.",
+  },
+  STEPS[1],
+  {
+    icon: "arrow",
+    title: "Autoriza y vuelves aquí",
+    text: "Llegas a esta página con la cuenta Belo de demostración conectada.",
+  },
+];
+
 const PERMISSION_CARDS = [
   {
     scope: "read" as const,
@@ -182,12 +199,13 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-function ConnectSteps() {
+function ConnectSteps({ isDemo }: { isDemo: boolean }) {
+  const steps = isDemo ? DEMO_STEPS : STEPS;
   return (
     <section className="flex flex-col gap-5">
       <h2 className={SECTION_HEADING_CLASS}>Cómo funciona la conexión</h2>
       <ol className="grid gap-6 md:grid-cols-3">
-        {STEPS.map((step, index) => (
+        {steps.map((step, index) => (
           <li key={step.title} className="flex gap-3 md:flex-col">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-cloud text-inkstone">
               <Icon>{STEP_ICON_PATHS[step.icon]}</Icon>
@@ -243,6 +261,7 @@ export function BeloAccountView() {
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [wantsOperate, setWantsOperate] = useState(false);
+  const isDemo = useIsDemo() === true;
   const [outcome] = useState(() =>
     outcomeMessage(searchParams.get("status"), searchParams.get("reason")),
   );
@@ -296,7 +315,10 @@ export function BeloAccountView() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={PAGE_HEADING_CLASS}>Cuenta Belo</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className={PAGE_HEADING_CLASS}>Cuenta Belo</h1>
+          {isDemo && <SimulatedBadge />}
+        </div>
         {status && (
           <span className={`${PILL_CLASS} ${STATUS_TAG_CLASS[status]}`}>
             {STATUS_LABELS[status]}
@@ -332,8 +354,9 @@ export function BeloAccountView() {
                     pagos
                   </h2>
                   <p className={HERO_TEXT_CLASS}>
-                    Cada movimiento de dinero sigue necesitando tu aprobación en
-                    Belo, con un código enviado a tu correo.
+                    {isDemo
+                      ? "En la demostración la conexión es simulada: ves los permisos que pediría Belo sin entregar una cuenta real."
+                      : "Cada movimiento de dinero sigue necesitando tu aprobación en Belo, con un código enviado a tu correo."}
                   </p>
                 </>
               )}
@@ -354,10 +377,9 @@ export function BeloAccountView() {
                     Tu cuenta Belo está conectada
                   </h2>
                   <p className={HERO_TEXT_CLASS}>
-                    El agente puede revisar saldos y movimientos
-                    {connection.can_operate ? " y preparar transferencias" : ""}
-                    . Cada movimiento de dinero sigue necesitando tu aprobación
-                    en Belo.
+                    {isDemo
+                      ? `El agente revisa los saldos y movimientos de una cuenta Belo de demostración${connection.can_operate ? " y prepara transferencias" : ""}. Ningún pago sale de una cuenta real.`
+                      : `El agente puede revisar saldos y movimientos${connection.can_operate ? " y preparar transferencias" : ""}. Cada movimiento de dinero sigue necesitando tu aprobación en Belo.`}
                   </p>
                 </>
               )}
@@ -408,9 +430,9 @@ export function BeloAccountView() {
               </div>
               {connection.status === "connected" && (
                 <p className="max-w-[480px] text-[13px] text-slate leading-[1.5]">
-                  Después de desconectar, Belo mantiene el acceso que ya entregó
-                  por hasta 15 minutos. Pídele al equipo de Belo que lo corte de
-                  inmediato.
+                  {isDemo
+                    ? "Es una conexión simulada: al desconectar se borra al instante."
+                    : "Después de desconectar, Belo mantiene el acceso que ya entregó por hasta 15 minutos. Pídele al equipo de Belo que lo corte de inmediato."}
                 </p>
               )}
             </div>
@@ -421,13 +443,14 @@ export function BeloAccountView() {
                 width={3312}
                 height={2480}
                 sizes="(min-width: 768px) 480px, 100vw"
+                loading="eager"
                 className="hidden aspect-[2/1] w-full object-cover md:block"
               />
             )}
           </section>
         )}
         {connection !== null && connection.status !== "connected" && (
-          <ConnectSteps />
+          <ConnectSteps isDemo={isDemo} />
         )}
         <section className="flex flex-col gap-5">
           <h2 className={SECTION_HEADING_CLASS}>Qué puede hacer el agente</h2>
@@ -468,26 +491,28 @@ export function BeloAccountView() {
             })}
           </div>
         </section>
-        <section className="flex flex-col gap-2">
-          <h2 className={SECTION_HEADING_CLASS}>Si algo sale mal</h2>
-          <div className="flex flex-col divide-y divide-mist">
-            {TROUBLESHOOTING.map((item, index) => (
-              <details key={item.seen} open={index === 0} className="group">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium text-inkstone text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
-                  {item.seen}
-                  <span className="text-slate transition-transform group-open:rotate-90">
-                    <Icon>
-                      <path d="M9 6l6 6-6 6" />
-                    </Icon>
-                  </span>
-                </summary>
-                <p className="max-w-[640px] pb-4 text-slate text-sm leading-[1.5]">
-                  {item.fix}
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
+        {!isDemo && (
+          <section className="flex flex-col gap-2">
+            <h2 className={SECTION_HEADING_CLASS}>Si algo sale mal</h2>
+            <div className="flex flex-col divide-y divide-mist">
+              {TROUBLESHOOTING.map((item, index) => (
+                <details key={item.seen} open={index === 0} className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium text-inkstone text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
+                    {item.seen}
+                    <span className="text-slate transition-transform group-open:rotate-90">
+                      <Icon>
+                        <path d="M9 6l6 6-6 6" />
+                      </Icon>
+                    </span>
+                  </summary>
+                  <p className="max-w-[640px] pb-4 text-slate text-sm leading-[1.5]">
+                    {item.fix}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

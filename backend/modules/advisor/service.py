@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from clients.accounts import AccountsClient
@@ -14,7 +14,6 @@ from contracts.advisor import (
     Suggestion,
     SuggestionActionKind,
     SuggestionDraft,
-    SuggestionSeverity,
     SuggestionStatus,
 )
 from contracts.events import DomainEvent, DomainEventType
@@ -29,6 +28,8 @@ from modules.advisor.scheduler import AdvisorScheduler
 logger = get_logger(__name__)
 
 Clock = Callable[[], datetime]
+HISTORY_DAYS = 200
+"""Price changes need months of a charge: about six statements, more than the scan window."""
 
 
 def _utc_now() -> datetime:
@@ -62,10 +63,16 @@ class AdvisorService:
         self._scheduler = AdvisorScheduler(settings, self.scan_everyone)
 
     async def scan(self, owner_id: UUID, trigger: ScanTrigger) -> ScanResult:
-        transactions = await self._deps.accounts.transactions(owner_id, self._settings.window_days)
+        now = self._clock()
+        history = await self._deps.accounts.transactions(
+            owner_id, max(HISTORY_DAYS, self._settings.window_days)
+        )
+        window_start = now - timedelta(days=self._settings.window_days)
+        transactions = [t for t in history if t.executed_at >= window_start]
         context = ScanContext(
-            now=self._clock(),
+            now=now,
             transactions=transactions,
+            history=history,
             balances=await self._deps.accounts.balances(owner_id),
             cards=await self._deps.cards.list_cards(owner_id),
             tuning=self._tuning,
@@ -184,7 +191,8 @@ def _inbox_item(suggestion: Suggestion) -> InboxItem:
         title=suggestion.title,
         subtitle=suggestion.insight,
         status=suggestion.severity.value,
-        needs_you=suggestion.severity is SuggestionSeverity.HIGH,
+        # A suggestion is advice, never an approval: it stays out of "Requiere tu aprobación".
+        needs_you=False,
         at=suggestion.created_at,
     )
 

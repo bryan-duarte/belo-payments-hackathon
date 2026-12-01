@@ -11,7 +11,12 @@ import type { BeloConnection } from "@/lib/types";
 export const BELO_RETURN_KEY = "kalendium_belo_return";
 
 /** Optional Belo MCP connection, shown next to WhatsApp in onboarding. */
-export function BeloMcpConnect() {
+export function BeloMcpConnect({
+  onLoaded,
+}: {
+  /** Tells the step whether Belo is already connected. */
+  onLoaded?: (connection: BeloConnection) => void;
+}) {
   const [connection, setConnection] = useState<BeloConnection | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,9 +25,12 @@ export function BeloMcpConnect() {
   useEffect(() => {
     api
       .beloConnection()
-      .then(setConnection)
+      .then((loaded) => {
+        setConnection(loaded);
+        onLoaded?.(loaded);
+      })
       .catch(() => undefined);
-  }, []);
+  }, [onLoaded]);
 
   async function connect() {
     setIsBusy(true);
