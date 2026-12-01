@@ -13,8 +13,8 @@ class DemoScenarioKind(StrEnum):
 class DemoBillResult(StrEnum):
     """What the default rules do with a demo bill of this amount."""
 
-    AUTO_PAID = "auto_paid"
-    NEEDS_APPROVAL = "needs_approval"
+    WITHIN_RULES = "within_rules"
+    OVER_LIMIT = "over_limit"
     BLOCKED = "blocked"
 
 

@@ -16,7 +16,7 @@ const STATUS_TAGS: Record<
   proposed: { label: "Propuesta", tone: "outline" },
   pending_approval: { label: "Esperando aprobación", tone: "outline" },
   approving: { label: "Aprobando", tone: "outline" },
-  executed: { label: "Pagada", tone: "filled" },
+  executed: { label: "Transferida", tone: "filled" },
   blocked: { label: "Bloqueada", tone: "sunken" },
   rejected: { label: "Rechazada", tone: "sunken" },
   queued: { label: "En cola", tone: "outline" },

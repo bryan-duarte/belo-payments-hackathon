@@ -251,7 +251,7 @@ export type DemoScenarioResult = {
 };
 
 /** What the default rules do with a demo bill of this amount. */
-export type DemoBillResult = "auto_paid" | "needs_approval" | "blocked";
+export type DemoBillResult = "within_rules" | "over_limit" | "blocked";
 
 export type DemoBill = {
   key: string;

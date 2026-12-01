@@ -14,7 +14,7 @@ from contracts.policy import DEFAULT_POLICY
 from modules.demo_mode.pdfs import Bill
 
 WELCOME_BILLS = ("ingles", "psicologa", "contadora", "diseno", "abogados")
-"""The bills that arrive when a demo account ends onboarding: the auto-paid ones first."""
+"""The bills that arrive when a demo account ends onboarding, the ones within the rules first."""
 
 
 def expected_result(amount: Decimal) -> DemoBillResult:
@@ -22,8 +22,8 @@ def expected_result(amount: Decimal) -> DemoBillResult:
     if amount > limits.per_operation_max:
         return DemoBillResult.BLOCKED
     if amount > limits.auto_approve_max:
-        return DemoBillResult.NEEDS_APPROVAL
-    return DemoBillResult.AUTO_PAID
+        return DemoBillResult.OVER_LIMIT
+    return DemoBillResult.WITHIN_RULES
 
 
 def demo_bills(today: date) -> dict[str, Bill]:

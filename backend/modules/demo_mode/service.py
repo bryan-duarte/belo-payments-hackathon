@@ -227,7 +227,7 @@ class DemoModeService:
         bill: Bill,
         item: CalendarItem | None,
     ) -> DemoScenarioResult:
-        """The agent pays the bill now from the Belo account, and the real rules decide."""
+        """The agent requests the transfer now; the real rules check it and the user approves."""
         arrived = f"Llegó por {SOURCE_NAMES[source]} la boleta de {bill.company}."
         if item is None:
             return DemoScenarioResult(
@@ -236,7 +236,7 @@ class DemoModeService:
         if item.status is not CalendarItemStatus.SCHEDULED or item.last_run_id is not None:
             return DemoScenarioResult(
                 kind=kind,
-                message=f"{arrived} Ya estaba en tu calendario, así que no se paga dos veces.",
+                message=f"{arrived} Ya estaba en tu calendario, así que no se pide dos veces.",
                 link=CALENDAR_LINK,
             )
         run = await self._start_payment_run(owner_id, source, item)
@@ -248,7 +248,7 @@ class DemoModeService:
             )
         return DemoScenarioResult(
             kind=kind,
-            message=f"{arrived} El agente la está pagando según tus reglas.",
+            message=f"{arrived} El agente crea la solicitud de transferencia; tú la apruebas.",
             link=f"{INBOX_LINK}?item={run.id}",
         )
 

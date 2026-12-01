@@ -71,8 +71,8 @@ export function OffersBadge({
 }
 
 export const PAYMENT_LABELS: Record<PaymentStatus, string> = {
-  to_pay: "Por pagar",
-  paid: "Pagado",
+  to_pay: "Por aprobar",
+  paid: "Transferido",
   blocked: "Bloqueado",
 };
 
@@ -82,7 +82,7 @@ const PAYMENT_TONES: Record<PaymentStatus, string> = {
   blocked: "bg-review-soft font-medium text-review",
 };
 
-/** Small pill that answers "where does this Belo payment stand?". */
+/** Small pill that answers "where does this Belo transfer request stand?". */
 export function PaymentBadge({
   status,
   size = "sm",

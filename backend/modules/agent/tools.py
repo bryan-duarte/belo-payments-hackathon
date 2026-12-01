@@ -17,8 +17,9 @@ TOOL_DESCRIPTIONS = {
     "get_rules": "Muestra las reglas del agente que fijó el usuario: operaciones permitidas, "
     "límites por moneda, destinatarios bloqueados, límites por destinatario, el umbral de riesgo "
     "y la confianza mínima.",
-    "request_payment": "Solicita UN pago desde una de las cuentas del usuario. El motor de reglas "
-    "decide si se ejecuta; tú nunca mueves dinero. `amount` es un string decimal con punto, como "
+    "request_payment": "Crea UNA solicitud de transferencia desde una de las cuentas del usuario. "
+    "El motor de reglas la revisa y nunca se ejecuta sola: Belo transfiere solo cuando el usuario "
+    "la aprueba. Tú nunca mueves dinero. `amount` es un string decimal con punto, como "
     "'40.00', y `currency` debe coincidir con la moneda de la cuenta. `confidence` es qué tan "
     "seguro estás, de 0 a 1, de que este pago exacto (destinatario, monto, cuenta) es lo que "
     "pidió el usuario; bajo el mínimo del usuario, una persona debe aprobarlo. Escribe `reason` "
