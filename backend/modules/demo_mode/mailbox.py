@@ -124,13 +124,18 @@ def demo_file(message_id: str) -> bytes:
     if message_id.startswith(STATEMENT_PREFIX):
         return pdfs.statement_pdf(_statement(message_id))
     if message_id.startswith(BILL_PREFIX):
-        return pdfs.bill_pdf(_bill(bill_key_of(message_id)))
+        return pdfs.bill_pdf(_bill(bill_key_of(message_id)), bill_number(message_id))
     raise DemoModeError("unknown demo file")
 
 
 def bill_message_id(bill_key: str) -> str:
     """Unique per delivery, so the same bill can arrive again on another try."""
     return f"{BILL_PREFIX}{bill_key}-{uuid4().hex[:8]}"
+
+
+def bill_number(message_id: str) -> str:
+    """Each delivery is a new bill with its own number, so it is a new payment, not a copy."""
+    return str(int(message_id.rsplit("-", 1)[1], 16) % 10**6).zfill(6)
 
 
 def bill_key_of(message_id: str) -> str:
@@ -147,7 +152,7 @@ def bill_payload(message_id: str) -> dict[str, Any]:
         "messageText": (
             f"Hola Camila, adjuntamos tu boleta de {bill.service.lower()} de {bill.company}. "
             f"Total a pagar {pdfs.clp(bill.amount)}, vence el {bill.due:%d/%m/%Y}. "
-            f"Número de cliente {bill.client_number}."
+            f"Número de cliente {bill.client_number}. Boleta N° {bill_number(message_id)}."
         ),
         "messageTimestamp": _millis(datetime.now(UTC)),
         "attachmentList": [

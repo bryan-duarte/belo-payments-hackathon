@@ -233,7 +233,7 @@ class DemoModeService:
             return DemoScenarioResult(
                 kind=kind, message=f"{arrived} Kalendium no pudo leerla.", link=INBOX_LINK
             )
-        if item.status is not CalendarItemStatus.SCHEDULED:
+        if item.status is not CalendarItemStatus.SCHEDULED or item.last_run_id is not None:
             return DemoScenarioResult(
                 kind=kind,
                 message=f"{arrived} Ya estaba en tu calendario, así que no se paga dos veces.",

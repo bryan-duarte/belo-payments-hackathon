@@ -255,7 +255,7 @@ class Bill:
     color: str
 
 
-def bill_pdf(bill: Bill) -> bytes:
+def bill_pdf(bill: Bill, number: str) -> bytes:
     logo, heading, normal, bold = _styles(bill.color)
     story = [
         Paragraph(bill.company, logo),
@@ -263,6 +263,7 @@ def bill_pdf(bill: Bill) -> bytes:
         Spacer(1, 4),
         _header_table(
             [
+                ["N° de boleta", number],
                 ["Cliente", HOLDER_NAME],
                 ["RUT", HOLDER_RUT],
                 ["N° de cliente", bill.client_number],

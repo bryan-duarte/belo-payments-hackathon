@@ -47,7 +47,7 @@ from modules.demo_mode import (
     NotADemoAccountError,
 )
 from modules.demo_mode.bills import WELCOME_BILLS, demo_bills, expected_result
-from modules.demo_mode.mailbox import demo_file
+from modules.demo_mode.mailbox import bill_number, demo_file
 from modules.demo_mode.pdfs import statement_pdf
 from modules.demo_mode.persona import (
     DEMO_EMAIL,
@@ -357,6 +357,8 @@ async def test_bill_by_gmail_reaches_the_real_intake_with_a_readable_pdf(pools: 
     text = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
     assert "Herrera Contadores" in text
     assert "transferencia" in text
+    assert bill_number(first.external_id) in text
+    assert bill_number(first.external_id) != bill_number(second.external_id)
 
 
 def _whatsapp(pools: Pools, auth: AuthClient, kapso: FakeKapsoSandbox) -> WhatsAppClient:
