@@ -3,6 +3,7 @@ from enum import StrEnum
 from uuid import UUID
 
 from contracts._base import ApiModel
+from contracts.agent import RunPurpose
 from contracts.money import Money
 
 
@@ -11,6 +12,14 @@ class InboxItemKind(StrEnum):
     APPROVAL = "approval"
     SUGGESTION = "suggestion"
     NOTICE = "notice"
+
+
+class PaymentStatus(StrEnum):
+    """Where a payment of a thread stands: Belo bill payments lead the Bandeja."""
+
+    TO_PAY = "to_pay"
+    PAID = "paid"
+    BLOCKED = "blocked"
 
 
 class InboxItem(ApiModel):
@@ -24,6 +33,10 @@ class InboxItem(ApiModel):
     amount: Money | None = None
     link: str | None = None
     offers_found: int | None = None
+    payment: PaymentStatus | None = None
+    purpose: RunPurpose | None = None
+    scheduled: bool = False
+    """True for a run of a calendar item, False for a run that the user asked for."""
     at: datetime
 
 

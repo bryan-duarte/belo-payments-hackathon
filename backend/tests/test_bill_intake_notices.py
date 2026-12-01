@@ -34,6 +34,7 @@ async def test_a_flagged_mail_and_a_locked_statement_need_you(pools: Pools) -> N
         harness.events.client,
         NoSuggestions(),
         BillIntakeClient(harness.service),
+        harness.calendar,
     )
 
     view = await inbox.view(owner_id)

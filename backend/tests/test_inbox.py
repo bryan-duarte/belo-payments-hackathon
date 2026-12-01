@@ -6,7 +6,7 @@ from pydantic import SecretStr
 from clients.agent import AgentClient
 from clients.guardrails import GuardrailsClient
 from contracts.events import DomainEvent, DomainEventType
-from contracts.inbox import InboxItemKind
+from contracts.inbox import InboxItemKind, PaymentStatus
 from core.background import ExecutionRegistry
 from core.config import GuardrailsSettings
 from core.db import Checkpointers, Pools
@@ -26,10 +26,12 @@ def _inbox(deps: AgentRunDependencies) -> InboxService:
         )
     )
     agent = AgentClient(AgentService(deps, guardrails, ExecutionRegistry()))
-    return InboxService(agent, deps.payments, deps.events, NoSuggestions(), NoNotices())
+    return InboxService(
+        agent, deps.payments, deps.events, NoSuggestions(), NoNotices(), deps.calendar
+    )
 
 
-async def test_pending_payment_shows_as_approval_before_its_run(
+async def test_a_pending_payment_shows_once_as_an_approval_to_pay(
     pools: Pools,
     checkpointers: Checkpointers,  # noqa: F811
     owner_id: UUID,
@@ -37,14 +39,14 @@ async def test_pending_payment_shows_as_approval_before_its_run(
     deps = _dependencies(pools, checkpointers, payment_script("80.00", "I asked for approval."))
     await _run(deps, owner_id, "Pay 80 USD to Netflix")
     inbox = await _inbox(deps).view(owner_id)
-    first, second = inbox.items
-    assert first.kind is InboxItemKind.APPROVAL
-    assert first.needs_you
-    assert first.title == "80,00 USD a Netflix"
-    assert second.kind is InboxItemKind.RUN
-    assert second.id == first.run_id
+    (approval,) = inbox.items
+    assert approval.kind is InboxItemKind.APPROVAL
+    assert approval.needs_you
+    assert approval.payment is PaymentStatus.TO_PAY
+    assert approval.title == "80,00 USD a Netflix"
+    assert approval.run_id is not None
     assert inbox.counts.needs_you == 1
-    assert inbox.counts.total == 2
+    assert inbox.counts.total == 1
 
 
 async def test_follow_receives_the_owners_domain_events(

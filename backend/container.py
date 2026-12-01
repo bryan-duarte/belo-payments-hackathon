@@ -382,7 +382,7 @@ async def build_clients(
             )
         )
     )
-    inbox = InboxClient(InboxService(agent, payments, events, advisor, bill_intake))
+    inbox = InboxClient(InboxService(agent, payments, events, advisor, bill_intake, calendar))
     belo_connection = BeloConnectionClient(
         build_belo_connection_service(settings.belo, pools.product.sessionmaker)
     )
@@ -395,9 +395,14 @@ async def build_clients(
                 auth=auth,
                 belo_connection=belo_connection,
                 whatsapp=whatsapp,
+                calendar=calendar,
+                accounts=accounts,
+                agent=agent,
+                registry=registry,
             )
         )
     )
+    demo_mode.subscribe(events)
     return Clients(
         auth=auth,
         demo_access=demo_access,

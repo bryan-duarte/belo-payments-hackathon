@@ -2,15 +2,22 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from clients.accounts import AccountsClient
 from clients.advisor import AdvisorClient
+from clients.agent import AgentClient
 from clients.auth import AuthClient
 from clients.belo_connection import BeloConnectionClient
 from clients.bill_intake import BillIntakeClient
+from clients.calendar import CalendarClient
+from clients.events import EventsClient
 from clients.gmail import GmailClient
 from clients.whatsapp import WhatsAppClient
+from contracts.accounts import is_statement_account
 from contracts.advisor import ScanTrigger
+from contracts.agent import RunPurpose, RunView
 from contracts.belo import BeloConnectionState
 from contracts.bill_intake import InboundMessage, MessageSource
+from contracts.calendar import CalendarItem, CalendarItemStatus, CalendarItemUpdate
 from contracts.demo import (
     DemoBill,
     DemoInfo,
@@ -18,10 +25,13 @@ from contracts.demo import (
     DemoScenarioRequest,
     DemoScenarioResult,
 )
+from contracts.events import DomainEvent, DomainEventType
 from contracts.gmail import GmailConnectionStatus, MailAttachment
 from contracts.whatsapp import WhatsAppDocument, WhatsAppLinkStatus, WhatsAppState
+from core.background import ExecutionRegistry
 from core.logging_config import get_logger
-from modules.demo_mode.bills import demo_bills
+from core.money_format import format_money
+from modules.demo_mode.bills import WELCOME_BILLS, demo_bills, expected_result
 from modules.demo_mode.errors import (
     DemoGmailMissingError,
     DemoModeError,
@@ -34,13 +44,16 @@ from modules.demo_mode.mailbox import (
     bill_payload,
     demo_today,
 )
+from modules.demo_mode.pdfs import Bill
 from modules.demo_mode.persona import DEMO_EMAIL
 
 logger = get_logger(__name__)
 
 INBOX_LINK = "/inbox"
 CALENDAR_LINK = "/calendar"
-DEFAULT_BILL = "enel"
+DEFAULT_BILL = WELCOME_BILLS[0]
+WELCOME_SUBSCRIBER = "demo_welcome_bills"
+SOURCE_NAMES = {MessageSource.GMAIL: "tu Gmail", MessageSource.WHATSAPP: "WhatsApp"}
 
 
 @dataclass(frozen=True)
@@ -51,6 +64,10 @@ class DemoModeDependencies:
     auth: AuthClient
     belo_connection: BeloConnectionClient
     whatsapp: WhatsAppClient
+    calendar: CalendarClient
+    accounts: AccountsClient
+    agent: AgentClient
+    registry: ExecutionRegistry
 
 
 class DemoModeService:
@@ -65,12 +82,38 @@ class DemoModeService:
             email=DEMO_EMAIL,
             bills=[
                 DemoBill(
-                    key=bill.key, company=bill.company, service=bill.service, amount=bill.amount
+                    key=bill.key,
+                    company=bill.company,
+                    service=bill.service,
+                    amount=bill.amount,
+                    expected=expected_result(bill.amount),
                 )
                 for bill in demo_bills(demo_today()).values()
             ],
             whatsapp_ready=True,
         )
+
+    def subscribe(self, events: EventsClient) -> None:
+        events.subscribe(
+            WELCOME_SUBSCRIBER,
+            self.welcome_bills,
+            frozenset({DomainEventType.ONBOARDING_COMPLETED}),
+        )
+
+    async def welcome_bills(self, event: DomainEvent) -> None:
+        """A demo account that ends onboarding gets five bills: paid, held and blocked."""
+        if not await self._deps.auth.is_demo(event.owner_id):
+            return
+        self._deps.registry.spawn(
+            uuid4(), self._deliver_welcome_bills(event.owner_id), owner_id=event.owner_id
+        )
+
+    async def _deliver_welcome_bills(self, owner_id: UUID) -> None:
+        for bill_key in WELCOME_BILLS:
+            try:
+                await self._bill_by_gmail(owner_id, bill_key)
+            except Exception:
+                logger.exception("demo_welcome_bill_failed", owner_id=str(owner_id), bill=bill_key)
 
     async def connect_belo(self, owner_id: UUID, operate: bool) -> BeloConnectionState:
         await self._require_demo(owner_id)
@@ -113,7 +156,7 @@ class DemoModeService:
             raise DemoGmailMissingError
         payload = bill_payload(bill_message_id(bill_key))
         attachment = payload["attachmentList"][0]
-        await self._deps.bill_intake.receive_simulated(
+        item = await self._deps.bill_intake.receive_simulated(
             InboundMessage(
                 id=uuid4(),
                 owner_id=owner_id,
@@ -133,11 +176,8 @@ class DemoModeService:
             )
         )
         logger.info("demo_bill_sent", owner_id=str(owner_id), bill=bill_key, source="gmail")
-        return DemoScenarioResult(
-            kind=DemoScenarioKind.BILL_GMAIL,
-            message=f"Llegó a tu Gmail la boleta de {bills[bill_key].company}. "
-            "Kalendium la está leyendo.",
-            link=CALENDAR_LINK,
+        return await self._pay(
+            owner_id, DemoScenarioKind.BILL_GMAIL, MessageSource.GMAIL, bills[bill_key], item
         )
 
     async def _bill_by_whatsapp(self, owner_id: UUID, bill_key: str) -> DemoScenarioResult:
@@ -160,7 +200,7 @@ class DemoModeService:
             media_id=None,
             received_at=received_at,
         )
-        await self._deps.bill_intake.receive_simulated(
+        item = await self._deps.bill_intake.receive_simulated(
             InboundMessage(
                 id=uuid4(),
                 owner_id=owner_id,
@@ -177,12 +217,75 @@ class DemoModeService:
             )
         )
         logger.info("demo_bill_sent", owner_id=str(owner_id), bill=bill_key, source="whatsapp")
-        return DemoScenarioResult(
-            kind=DemoScenarioKind.BILL_WHATSAPP,
-            message=f"Enviaste por WhatsApp la boleta de {bill.company}. "
-            "Kalendium la está leyendo.",
-            link=CALENDAR_LINK,
+        return await self._pay(
+            owner_id, DemoScenarioKind.BILL_WHATSAPP, MessageSource.WHATSAPP, bill, item
         )
+
+    async def _pay(
+        self,
+        owner_id: UUID,
+        kind: DemoScenarioKind,
+        source: MessageSource,
+        bill: Bill,
+        item: CalendarItem | None,
+    ) -> DemoScenarioResult:
+        """The agent pays the bill now from the Belo account, and the real rules decide."""
+        arrived = f"Llegó por {SOURCE_NAMES[source]} la boleta de {bill.company}."
+        if item is None:
+            return DemoScenarioResult(
+                kind=kind, message=f"{arrived} Kalendium no pudo leerla.", link=INBOX_LINK
+            )
+        if item.status is not CalendarItemStatus.SCHEDULED:
+            return DemoScenarioResult(
+                kind=kind,
+                message=f"{arrived} Ya estaba en tu calendario, así que no se paga dos veces.",
+                link=CALENDAR_LINK,
+            )
+        run = await self._start_payment_run(owner_id, source, item)
+        if run is None:
+            return DemoScenarioResult(
+                kind=kind,
+                message=f"{arrived} Quedó en tu calendario: conecta Belo para pagarla.",
+                link=CALENDAR_LINK,
+            )
+        return DemoScenarioResult(
+            kind=kind,
+            message=f"{arrived} El agente la está pagando según tus reglas.",
+            link=f"{INBOX_LINK}?item={run.id}",
+        )
+
+    async def _start_payment_run(
+        self, owner_id: UUID, source: MessageSource, item: CalendarItem
+    ) -> RunView | None:
+        if item.amount is None or item.payee is None:
+            return None
+        account_id = await self._belo_account(owner_id, item)
+        if account_id is None:
+            return None
+        # The item's own pay run stays off, so the bill is never paid twice.
+        await self._deps.calendar.update(owner_id, item.id, CalendarItemUpdate(paused=True))
+        due = f", vence el {item.due_date:%d-%m-%Y}" if item.due_date else ""
+        instruction = (
+            f"Llegó por {SOURCE_NAMES[source]} la boleta de {item.payee} por "
+            f"{format_money(item.amount)}{due}. Págala ahora con request_payment, una sola vez: "
+            f'desde la cuenta {account_id}, a "{item.payee}", por {item.amount.amount} '
+            f'{item.amount.currency.value}, con el motivo "{item.title}". Los datos vienen de '
+            "la boleta que leyó Kalendium."
+        )
+        run = await self._deps.agent.start_task_run(
+            owner_id, RunPurpose.CHAT, instruction, item.id, item.title
+        )
+        logger.info("demo_bill_payment_started", owner_id=str(owner_id), run_id=str(run.id))
+        return run
+
+    async def _belo_account(self, owner_id: UUID, item: CalendarItem) -> str | None:
+        assert item.amount is not None
+        for balance in await self._deps.accounts.balances(owner_id):
+            if balance.currency == item.amount.currency and not is_statement_account(
+                balance.account_id
+            ):
+                return balance.account_id
+        return None
 
 
 def demo_phone(owner_id: UUID) -> str:

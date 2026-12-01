@@ -22,8 +22,11 @@ class AgentClient:
         purpose: RunPurpose,
         instruction: str,
         calendar_item_id: UUID | None,
+        title: str | None = None,
     ) -> RunView:
-        return await self._service.start_task_run(owner_id, purpose, instruction, calendar_item_id)
+        return await self._service.start_task_run(
+            owner_id, purpose, instruction, calendar_item_id, title
+        )
 
     async def launch_calendar_run(self, item: CalendarItem) -> UUID:
         return await self._service.launch_calendar_run(item)

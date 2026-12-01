@@ -266,7 +266,7 @@ def bill_pdf(bill: Bill) -> bytes:
                 ["Cliente", HOLDER_NAME],
                 ["RUT", HOLDER_RUT],
                 ["N° de cliente", bill.client_number],
-                ["Dirección de suministro", HOLDER_ADDRESS],
+                ["Dirección", HOLDER_ADDRESS],
                 ["Fecha de emisión", _d(bill.issued)],
                 ["Fecha de vencimiento", _d(bill.due)],
                 ["TOTAL A PAGAR", clp(bill.amount)],
@@ -274,7 +274,8 @@ def bill_pdf(bill: Bill) -> bytes:
         ),
         Spacer(1, 8),
         Paragraph(
-            "Paga en línea, en el banco o con PAC. Documento de demostración generado por "
+            f"Paga por transferencia bancaria a {bill.company}. "
+            "Documento de demostración generado por "
             "Kalendium: no es una boleta real.",
             normal,
         ),
