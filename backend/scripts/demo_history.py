@@ -7,7 +7,8 @@ billed twice in one day, and one unknown USD merchant two days ago.
 
 `PERSONA_HISTORY` is for demo-mode accounts, whose statements belong to the persona Camila
 Rojas (modules/demo_mode/persona.py). Her bills and subscriptions are on her bank cards, so her
-Belo account only shows top-ups, transfers and yield: nothing that contradicts the statements.
+Belo account only shows top-ups, transfers to people and providers, and yield: nothing that
+contradicts the statements.
 """
 
 from dataclasses import dataclass
@@ -112,6 +113,11 @@ PERSONA_HISTORY: tuple[PlannedTransaction, ...] = (
     ),
     PlannedTransaction(
         15, Currency.CLP, "Transferencia a Francisca Rojas", DEBIT, Decimal("30000"), "transfer"
+    ),
+    # The previous bills of the two providers whose new bills the rules pay by themselves.
+    PlannedTransaction(28, Currency.CLP, "Lucía Morales", DEBIT, Decimal("38000"), "services"),
+    PlannedTransaction(
+        14, Currency.CLP, "Centro Psicológico Alma", DEBIT, Decimal("45000"), "services"
     ),
     PlannedTransaction(38, Currency.USD, "Compra de USD con CLP", CREDIT, Decimal("100"), "fx"),
     *_monthly(
