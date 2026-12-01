@@ -345,6 +345,7 @@ export const api = {
     send<CalendarItem>("POST", `/calendar/items/${itemId}/paid`, {}),
   runCalendarItem: (itemId: string) =>
     send<{ run_id: string }>("POST", `/calendar/items/${itemId}/run`, {}),
+  gmailStatus: () => request<GmailConnectionState>("/gmail/status"),
   gmailConnect: () => send<GmailConnectStart>("POST", "/gmail/connect", {}),
   gmailConfirm: (connectedAccountId: string) =>
     send<GmailConnectionState>("POST", "/gmail/confirm", {

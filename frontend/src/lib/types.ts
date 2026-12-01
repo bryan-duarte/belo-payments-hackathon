@@ -250,11 +250,15 @@ export type DemoScenarioResult = {
   link: string | null;
 };
 
+/** What the default rules do with a demo bill of this amount. */
+export type DemoBillResult = "auto_paid" | "needs_approval" | "blocked";
+
 export type DemoBill = {
   key: string;
   company: string;
   service: string;
   amount: string;
+  expected: DemoBillResult;
 };
 
 export type DemoInfo = {
@@ -265,6 +269,9 @@ export type DemoInfo = {
 };
 
 export type InboxItemKind = "run" | "approval" | "suggestion" | "notice";
+
+/** Where a Belo payment of a thread stands. Payments lead the Bandeja. */
+export type PaymentStatus = "to_pay" | "paid" | "blocked";
 
 export type InboxItem = {
   kind: InboxItemKind;
@@ -278,6 +285,10 @@ export type InboxItem = {
   link: string | null;
   /** Set only on a finished research run: how many offers it found (0 = nothing worth reading). */
   offers_found?: number | null;
+  payment?: PaymentStatus | null;
+  purpose?: RunPurpose | null;
+  /** True for a run of a calendar item, false for a run that the user asked for. */
+  scheduled?: boolean;
   at: string;
 };
 

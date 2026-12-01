@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { NavIcon, type NavIconName } from "@/components/console/NavIcon";
-import { DemoPanel } from "@/components/demo/DemoPanel";
+import { RunAgentDialog } from "@/components/console/RunAgentDialog";
 import { SimulatedBadge } from "@/components/demo/SimulatedBadge";
 import { api, signOut, tokenStore } from "@/lib/api";
 import { formatAmount } from "@/lib/format";
@@ -357,6 +357,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             Cerrar sesión
           </button>
         </div>
+        <RunAgentDialog />
         <Suspense fallback={<NavLinks pathname={null} badges={badges} />}>
           <CurrentNavLinks badges={badges} />
         </Suspense>
@@ -365,8 +366,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           <UserRow user={user} />
         </div>
       </aside>
-      {user?.is_demo && <DemoPanel />}
-      <main className={`min-w-0 flex-1 ${user?.is_demo ? "pb-24" : ""}`}>
+      <main className="min-w-0 flex-1">
         {isWideSection(pathname) ? (
           children
         ) : (
