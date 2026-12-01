@@ -20,7 +20,7 @@ const SOURCE_LABELS: Record<BillSource, string> = {
 };
 
 const RESULT_LABELS: Record<DemoBillResult, string> = {
-  within_rules: "Cumple tus reglas",
+  within_rules: "Genera solicitud en Belo",
   over_limit: "Supera tu límite",
   blocked: "Se bloquea",
 };
