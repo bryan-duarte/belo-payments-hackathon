@@ -14,6 +14,19 @@ through the real rules with the default policy:
 
 No API call returned a 5xx.
 
+## Onboarding
+
+The demo Gmail step has no "Ahora no" button (0 found).
+
+![Demo Gmail step](evidence/00a-gmail-demo-sin-ahora-no.png)
+
+Onboarding ends with one "Abrir Calendario" button and no memories link. The session is
+completed before the button shows, so one click opened `/calendar`.
+
+![Abrir Calendario](evidence/00b-onboarding-abrir-calendario.png)
+
+![Calendar after one click](evidence/00c-calendario-tras-un-clic.png)
+
 ## Bandeja: Belo payments first
 
 ![Bandeja](evidence/01-bandeja-pagos-primero.png)
