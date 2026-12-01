@@ -34,6 +34,7 @@ const STATUS_TONES: Record<CalendarItemStatus, string> = {
   done: "bg-inkstone text-white",
   cancelled: "bg-cloud text-inkstone",
   failed: "bg-cloud text-inkstone",
+  blocked: "bg-cloud text-inkstone",
 };
 
 export function StatusPill({

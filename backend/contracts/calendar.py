@@ -26,6 +26,7 @@ class CalendarItemStatus(StrEnum):
     PAUSED = "paused"
     CANCELLED = "cancelled"
     FAILED = "failed"
+    BLOCKED = "blocked"
 
 
 RUNNABLE_KINDS = frozenset(

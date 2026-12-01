@@ -7,6 +7,7 @@ from contracts.calendar import (
     BeloOrder,
     BillDraft,
     CalendarItem,
+    CalendarItemStatus,
     CalendarItemUpdate,
     CalendarWindow,
     Offer,
@@ -43,6 +44,11 @@ class CalendarClient:
         self, owner_id: UUID, item_id: UUID, change: CalendarItemUpdate
     ) -> CalendarItem:
         return await self._service.update(owner_id, item_id, change)
+
+    async def record_request(
+        self, owner_id: UUID, item_id: UUID, status: CalendarItemStatus
+    ) -> CalendarItem:
+        return await self._service.record_request(owner_id, item_id, status)
 
     async def mark_paid(self, owner_id: UUID, item_id: UUID) -> CalendarItem:
         return await self._service.mark_paid(owner_id, item_id)

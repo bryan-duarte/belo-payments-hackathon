@@ -322,7 +322,14 @@ async def build_clients(
     events.subscribe(
         "calendar_paid_after_transfer",
         agent.settle_item_after_transfer,
-        frozenset({DomainEventType.OPERATION_EXECUTED}),
+        frozenset(
+            {
+                DomainEventType.OPERATION_PENDING_APPROVAL,
+                DomainEventType.OPERATION_BLOCKED,
+                DomainEventType.OPERATION_REJECTED,
+                DomainEventType.OPERATION_EXECUTED,
+            }
+        ),
     )
     events.subscribe(
         "financial_memory",

@@ -465,15 +465,21 @@ async def test_a_bill_is_paid_only_after_the_user_approves_its_transfer(
     requested = await deps.calendar.item(owner_id, bill.id)
     finished = await deps.repository.get_run(owner_id, run.id)
     assert finished.operation_id is not None
-    approved = await deps.payments.approve(owner_id, finished.operation_id, note=None)
     guardrails = GuardrailsClient(
         GuardrailsService(GuardrailsSettings(backend="pass_through"), PassThroughBackend())
     )
     agent = AgentService(deps, guardrails, ExecutionRegistry())
+    pending = await deps.payments.get_operation(owner_id, finished.operation_id)
+    await agent.settle_item_after_transfer(
+        operation_event(DomainEventType.OPERATION_PENDING_APPROVAL, pending)
+    )
+    waiting = await deps.calendar.item(owner_id, bill.id)
+    approved = await deps.payments.approve(owner_id, finished.operation_id, note=None)
     await agent.settle_item_after_transfer(
         operation_event(DomainEventType.OPERATION_EXECUTED, approved)
     )
 
     paid = await deps.calendar.item(owner_id, bill.id)
     assert requested.status is CalendarItemStatus.SCHEDULED
+    assert waiting.status is CalendarItemStatus.AWAITING_PAYMENT
     assert (paid.status, paid.last_run_id) == (CalendarItemStatus.PAID, run.id)

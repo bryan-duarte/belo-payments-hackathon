@@ -12,6 +12,9 @@ import type {
   DemoScenarioResult,
 } from "@/lib/types";
 
+const MENU_WIDTH_PX = 400;
+const EDGE_GAP_PX = 16;
+
 type BillSource = Extract<DemoScenarioKind, "bill_gmail" | "bill_whatsapp">;
 
 const SOURCE_LABELS: Record<BillSource, string> = {
@@ -79,6 +82,7 @@ export function SimulateAction({
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [opensLeft, setOpensLeft] = useState(false);
   const [source, setSource] = useState<BillSource | null>(null);
   const [info, setInfo] = useState<DemoInfo | null>(null);
   const [running, setRunning] = useState<string | null>(null);
@@ -142,7 +146,16 @@ export function SimulateAction({
         aria-expanded={isOpen}
         aria-controls={menuId}
         aria-haspopup="true"
-        onClick={() => (isOpen ? close() : setIsOpen(true))}
+        onClick={() => {
+          if (isOpen) {
+            close();
+            return;
+          }
+          // Open toward the side with room, so the menu is never cut at the window edge.
+          const left = rootRef.current?.getBoundingClientRect().left ?? 0;
+          setOpensLeft(left + MENU_WIDTH_PX > window.innerWidth - EDGE_GAP_PX);
+          setIsOpen(true);
+        }}
         className={`${GHOST_BUTTON_CLASS} w-full sm:w-auto`}
       >
         <svg
@@ -163,7 +176,7 @@ export function SimulateAction({
         <section
           id={menuId}
           aria-label="Simular acción"
-          className="absolute left-0 z-50 mt-2 flex max-h-[calc(100vh-8rem)] w-[min(400px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl bg-porcelain p-3 shadow-float ring-1 ring-mist"
+          className={`absolute ${opensLeft ? "right-0" : "left-0"} z-50 mt-2 flex max-h-[calc(100vh-8rem)] w-[min(400px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl bg-porcelain p-3 shadow-float ring-1 ring-mist`}
         >
           <header className="flex items-center justify-between gap-3 px-3 pt-1">
             {source ? (

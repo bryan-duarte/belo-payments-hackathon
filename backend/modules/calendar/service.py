@@ -121,6 +121,20 @@ class CalendarService:
             values["status"] = self._paused_status(item, change.paused).value
         return await self._repository.change(owner_id, item_id, **values)
 
+    async def record_request(
+        self, owner_id: UUID, item_id: UUID, status: CalendarItemStatus
+    ) -> CalendarItem:
+        """Where the Belo transfer request of a bill stands: waiting, blocked or paid.
+
+        Only a bill has a transfer request; any other item stays as it is.
+        """
+        item = await self._repository.get(owner_id, item_id)
+        if item.kind is not CalendarItemKind.BILL:
+            return item
+        return await self._repository.change(
+            owner_id, item_id, status=status.value, next_run_at=None
+        )
+
     async def mark_paid(self, owner_id: UUID, item_id: UUID) -> CalendarItem:
         item = await self._repository.get(owner_id, item_id)
         if item.kind not in PAYABLE_KINDS:
