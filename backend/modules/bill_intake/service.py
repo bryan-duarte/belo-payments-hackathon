@@ -88,15 +88,16 @@ class BillIntakeService:
         """A message a demo account made arrive. It goes through the same checks as real mail.
 
         It runs now, not in the background, so the demo gets the bill's calendar item back.
+        The item gets no scheduled run: the demo pays it at once, so it is never paid twice.
         """
         if not await self._repository.insert_once(message):
             return None
-        return await self.process(message)
+        return await self.process(message, scheduled=False)
 
-    async def process(self, message: InboundMessage) -> CalendarItem | None:
+    async def process(self, message: InboundMessage, scheduled: bool = True) -> CalendarItem | None:
         """Returns the calendar item when the message was a bill."""
         try:
-            return await self._route(message)
+            return await self._route(message, scheduled)
         except Exception:
             logger.exception("bill_intake_failed", message_id=str(message.id))
             await self._repository.mark(
@@ -148,7 +149,7 @@ class BillIntakeService:
         logger.info("inbound_message_stored", message_id=str(message.id), source=message.source)
         self._deps.registry.spawn(uuid4(), self.process(message), owner_id=message.owner_id)
 
-    async def _route(self, message: InboundMessage) -> CalendarItem | None:
+    async def _route(self, message: InboundMessage, scheduled: bool) -> CalendarItem | None:
         verdict = await self._deps.guardrails.check_content(message.screening_text)
         if not verdict.allowed:
             await self._flag(message, CONTENT_BLOCKED_REASON)
@@ -173,7 +174,7 @@ class BillIntakeService:
             case MessageKind.BANK_STATEMENT:
                 await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_BANK_ERROR)
             case MessageKind.BILL:
-                return await self._register_bill(message, attachment_text)
+                return await self._register_bill(message, attachment_text, scheduled)
             case _:
                 await self._repository.mark(message.id, MessageStatus.IGNORED)
         return None
@@ -197,7 +198,7 @@ class BillIntakeService:
             await self._deps.calendar.plan(message.owner_id)
 
     async def _register_bill(
-        self, message: InboundMessage, attachment_text: str | None
+        self, message: InboundMessage, attachment_text: str | None, scheduled: bool
     ) -> CalendarItem | None:
         if attachment_text is None:
             attachment_text = await self._deps.documents.attachment_markdown(message)
@@ -215,7 +216,9 @@ class BillIntakeService:
             await self._repository.mark(message.id, MessageStatus.FAILED, error=str(error))
             return None
         profile = await self._deps.financial_memory.profile(message.owner_id)
-        item = await self._deps.calendar.upsert_bill(message.owner_id, draft, profile.salary_day)
+        item = await self._deps.calendar.upsert_bill(
+            message.owner_id, draft, profile.salary_day, scheduled
+        )
         await self._repository.mark(message.id, MessageStatus.ROUTED, result_ref=str(item.id))
         await self._deps.events.publish(_bill_detected_event(message, item))
         return item

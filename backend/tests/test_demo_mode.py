@@ -25,7 +25,6 @@ from contracts.calendar import (
     CalendarItem,
     CalendarItemKind,
     CalendarItemStatus,
-    CalendarItemUpdate,
 )
 from contracts.demo import DemoBillResult, DemoScenarioKind, DemoScenarioRequest
 from contracts.events import DomainEvent, DomainEventType
@@ -223,11 +222,12 @@ class BillOnTheCalendar:
 
     status: CalendarItemStatus = CalendarItemStatus.SCHEDULED
     received: list[InboundMessage] = field(default_factory=list)
+    items: list[CalendarItem] = field(default_factory=list)
 
     async def receive_simulated(self, message: InboundMessage) -> CalendarItem:
         self.received.append(message)
         now = datetime.now(UTC)
-        return CalendarItem(
+        item = CalendarItem(
             id=uuid4(),
             owner_id=message.owner_id,
             kind=CalendarItemKind.BILL,
@@ -251,14 +251,8 @@ class BillOnTheCalendar:
             created_at=now,
             updated_at=now,
         )
-
-
-@dataclass
-class RecordingCalendar:
-    updates: list[tuple[UUID, CalendarItemUpdate]] = field(default_factory=list)
-
-    async def update(self, owner_id: UUID, item_id: UUID, change: CalendarItemUpdate) -> None:
-        self.updates.append((item_id, change))
+        self.items.append(item)
+        return item
 
 
 @dataclass
@@ -308,7 +302,6 @@ def _demo_service(
     gmail: GmailClient,
     intake: RecordingBillIntake | BillOnTheCalendar,
     whatsapp: WhatsAppClient | None = None,
-    calendar: RecordingCalendar | None = None,
     agent: RecordingAgent | None = None,
 ) -> DemoModeService:
     return DemoModeService(
@@ -319,7 +312,6 @@ def _demo_service(
             auth=auth,
             belo_connection=BeloConnectionClient(None),  # type: ignore[arg-type]
             whatsapp=whatsapp or WhatsAppClient(None),  # type: ignore[arg-type]
-            calendar=calendar or RecordingCalendar(),  # type: ignore[arg-type]
             accounts=BeloAccounts(),  # type: ignore[arg-type]
             agent=agent or RecordingAgent(),  # type: ignore[arg-type]
             registry=ExecutionRegistry(),
@@ -445,19 +437,18 @@ async def test_a_demo_bill_is_paid_now_through_the_rules_from_the_belo_account(
 ) -> None:
     auth = _auth(pools)
     gmail = _gmail(pools, auth, FakeGmailProvider())
-    calendar, agent = RecordingCalendar(), RecordingAgent()
-    service = _demo_service(auth, gmail, BillOnTheCalendar(), calendar=calendar, agent=agent)
+    intake, agent = BillOnTheCalendar(), RecordingAgent()
+    service = _demo_service(auth, gmail, intake, agent=agent)
     owner_id = await _connected_demo_user(pools, auth, gmail)
 
     result = await service.run(
         owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_GMAIL, bill_key="contadora")
     )
 
-    ((item_id, change),) = calendar.updates
-    assert change.paused is True
+    (item,) = intake.items
     ((purpose, instruction, run_item_id, title),) = agent.started
     assert purpose is RunPurpose.CHAT
-    assert run_item_id == item_id
+    assert run_item_id == item.id
     assert title == "Pagar Herrera Contadores SpA"
     assert "request_payment" in instruction
     assert "belo-clp-1" in instruction

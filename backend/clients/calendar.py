@@ -51,9 +51,9 @@ class CalendarClient:
         return await self._service.run_now(owner_id, item_id)
 
     async def upsert_bill(
-        self, owner_id: UUID, draft: BillDraft, salary_day: int | None
+        self, owner_id: UUID, draft: BillDraft, salary_day: int | None, scheduled: bool = True
     ) -> CalendarItem:
-        return await self._service.upsert_bill(owner_id, draft, salary_day)
+        return await self._service.upsert_bill(owner_id, draft, salary_day, scheduled)
 
     async def add_offers(
         self, owner_id: UUID, item_id: UUID, offers: list[Offer]

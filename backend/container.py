@@ -395,7 +395,6 @@ async def build_clients(
                 auth=auth,
                 belo_connection=belo_connection,
                 whatsapp=whatsapp,
-                calendar=calendar,
                 accounts=accounts,
                 agent=agent,
                 registry=registry,

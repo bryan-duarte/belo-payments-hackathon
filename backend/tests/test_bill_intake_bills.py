@@ -44,6 +44,18 @@ async def test_a_utility_bill_becomes_a_planned_calendar_item(pools: Pools) -> N
     assert "Total a pagar $45.990" in harness.llm.seen[0]
 
 
+async def test_a_simulated_bill_comes_back_now_with_no_scheduled_run(pools: Pools) -> None:
+    harness = build_intake(pools)
+    owner_id = uuid4()
+
+    item = await harness.service.receive_simulated(_bill_mail(owner_id))
+
+    assert item is not None
+    assert item.status == CalendarItemStatus.SCHEDULED
+    assert item.planned_date is not None
+    assert item.next_run_at is None
+
+
 async def test_the_same_bill_sent_twice_gives_one_calendar_item(pools: Pools) -> None:
     harness = build_intake(pools)
     owner_id = uuid4()

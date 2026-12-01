@@ -8,7 +8,6 @@ from clients.agent import AgentClient
 from clients.auth import AuthClient
 from clients.belo_connection import BeloConnectionClient
 from clients.bill_intake import BillIntakeClient
-from clients.calendar import CalendarClient
 from clients.events import EventsClient
 from clients.gmail import GmailClient
 from clients.whatsapp import WhatsAppClient
@@ -17,7 +16,7 @@ from contracts.advisor import ScanTrigger
 from contracts.agent import RunPurpose, RunView
 from contracts.belo import BeloConnectionState
 from contracts.bill_intake import InboundMessage, MessageSource
-from contracts.calendar import CalendarItem, CalendarItemStatus, CalendarItemUpdate
+from contracts.calendar import CalendarItem, CalendarItemStatus
 from contracts.demo import (
     DemoBill,
     DemoInfo,
@@ -64,7 +63,6 @@ class DemoModeDependencies:
     auth: AuthClient
     belo_connection: BeloConnectionClient
     whatsapp: WhatsAppClient
-    calendar: CalendarClient
     accounts: AccountsClient
     agent: AgentClient
     registry: ExecutionRegistry
@@ -262,8 +260,6 @@ class DemoModeService:
         account_id = await self._belo_account(owner_id, item)
         if account_id is None:
             return None
-        # The item's own pay run stays off, so the bill is never paid twice.
-        await self._deps.calendar.update(owner_id, item.id, CalendarItemUpdate(paused=True))
         due = f", vence el {item.due_date:%d-%m-%Y}" if item.due_date else ""
         instruction = (
             f"Llegó por {SOURCE_NAMES[source]} la boleta de {item.payee} por "
