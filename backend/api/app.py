@@ -149,7 +149,7 @@ DOMAIN_ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     ),
     UploadBankLimitError: (
         status.HTTP_422_UNPROCESSABLE_CONTENT,
-        f"Puedes subir cartolas de hasta {MAX_UPLOAD_BANKS} bancos distintos. "
+        f"Puedes subir extractos de hasta {MAX_UPLOAD_BANKS} bancos distintos. "
         "Quita un banco nuevo para seguir.",
     ),
     MemoryGenerationError: (status.HTTP_503_SERVICE_UNAVAILABLE, "falló la memoria financiera"),

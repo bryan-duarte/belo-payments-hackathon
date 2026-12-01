@@ -356,22 +356,26 @@ def calendar_facts(items: list[CalendarItem], whatsapp: bool) -> dict[str, objec
         "count": len(items),
         "whatsapp": whatsapp,
         "items": [
-            {
-                "kind": item.kind.value,
-                "title": item.title,
-                "on": _iso(item.planned_date or item.due_date),
-            }
-            for item in items[:TOP_FACTS]
+            {"kind": item.kind.value, "title": item.title, "on": on.isoformat()}
+            for on, item in sorted(_dated(items), key=lambda pair: pair[0])[:TOP_FACTS]
         ],
     }
 
 
+def _dated(items: list[CalendarItem]) -> list[tuple[date, CalendarItem]]:
+    """The next date of each item: the summary lists what comes next, soonest first."""
+    dated = []
+    for item in items:
+        on = item.planned_date or item.due_date
+        if on is None and item.next_run_at is not None:
+            on = item.next_run_at.date()
+        if on is not None:
+            dated.append((on, item))
+    return dated
+
+
 def _amount(value: Decimal) -> str:
     return format(value.normalize(), "f")
-
-
-def _iso(day: date | None) -> str | None:
-    return day.isoformat() if day else None
 
 
 __all__ = [

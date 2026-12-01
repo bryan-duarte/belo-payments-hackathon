@@ -15,7 +15,7 @@ const SECTION_BACK_LABELS: Record<string, string> = {
   rules: "Volver a Reglas",
   memories: "Volver a Memoria",
   transactions: "Volver a Movimientos",
-  statements: "Volver a Cartolas",
+  statements: "Volver a Extractos",
   webhooks: "Volver a Webhooks",
   belo: "Volver a Cuenta Belo",
 };

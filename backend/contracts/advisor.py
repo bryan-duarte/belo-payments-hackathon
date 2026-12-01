@@ -13,6 +13,8 @@ class SuggestionKind(StrEnum):
     UNKNOWN_MERCHANT = "unknown_merchant"
     UPCOMING_BILL = "upcoming_bill"
     SUBSCRIPTIONS_REVIEW = "subscriptions_review"
+    PRICE_INCREASE = "price_increase"
+    FOREIGN_CURRENCY_CHARGE = "foreign_currency_charge"
 
 
 class SuggestionSeverity(StrEnum):

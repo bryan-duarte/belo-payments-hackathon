@@ -4,6 +4,7 @@ import {
   GHOST_BUTTON_CLASS,
   PRIMARY_BUTTON_CLASS,
 } from "@/components/console/styles";
+import { dayLabel } from "@/lib/calendarDates";
 import { formatMoney } from "@/lib/format";
 import type { Currency } from "@/lib/types";
 
@@ -104,7 +105,7 @@ function calendarFacts(data: Row): string[] {
   return rows(data.items).map((item) => {
     const kind = KIND_LABELS[text(item, "kind")] ?? text(item, "kind");
     const day = text(item, "on");
-    return `${kind}: ${text(item, "title")}${day ? `, ${day}` : ""}`;
+    return `${kind}: ${text(item, "title")}${day ? `, ${dayLabel(day)}` : ""}`;
   });
 }
 

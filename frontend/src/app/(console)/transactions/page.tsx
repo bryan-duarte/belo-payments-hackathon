@@ -31,7 +31,7 @@ const PAGE_SIZE = 1000;
 
 const SOURCE_FILTERS: { id: TransactionSource | "all"; label: string }[] = [
   { id: "all", label: "Todos" },
-  { id: "statement", label: "Cartolas" },
+  { id: "statement", label: "Extractos" },
   { id: "belo", label: "Belo" },
 ];
 const DIRECTION_FILTERS: { id: TransactionDirection | "all"; label: string }[] =
@@ -47,12 +47,12 @@ function EmptyLedger() {
       <div className="flex max-w-[60ch] flex-col gap-1">
         <h2 className={SECTION_HEADING_CLASS}>Aún no hay movimientos</h2>
         <p className="text-slate text-sm">
-          Los movimientos llegan cuando entregas tus cartolas (por Gmail, al
-          subirlas o por WhatsApp) y cuando conectas tu cuenta Belo.
+          Los movimientos llegan cuando encontramos tus extractos en tu Gmail y
+          cuando conectas tu cuenta Belo.
         </p>
       </div>
       <Link href="/onboarding" className={PRIMARY_BUTTON_CLASS}>
-        Entregar cartolas
+        Buscar extractos
       </Link>
     </div>
   );
@@ -128,11 +128,11 @@ export default function TransactionsPage() {
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <h1 className={PAGE_HEADING_CLASS}>Movimientos</h1>
           <Link href="/statements" className={GHOST_BUTTON_CLASS}>
-            Ver cartolas
+            Ver extractos
           </Link>
         </div>
         <p className={`${PAGE_SUBHEADING_CLASS} max-w-[68ch]`}>
-          Todo tu historial en un solo lugar: lo que leímos de tus cartolas y
+          Todo tu historial en un solo lugar: lo que leímos de tus extractos y
           los movimientos de tu cuenta Belo. Cada movimiento muestra de dónde
           viene, y tus agentes usan este mismo historial para responderte.
         </p>

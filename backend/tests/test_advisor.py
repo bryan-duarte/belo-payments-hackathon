@@ -313,8 +313,7 @@ async def test_open_suggestions_feed_the_inbox(pools: Pools, owner_id: UUID) -> 
     items = await harness.service.list_open_inbox_items(owner_id)
     assert {item.id for item in items} == {s.id for s in result.created[1:]}
     assert all(item.kind is InboxItemKind.SUGGESTION for item in items)
-    high = {s.id for s in result.created[1:] if s.severity is SuggestionSeverity.HIGH}
-    assert {item.id for item in items if item.needs_you} == high
+    assert not any(item.needs_you for item in items)
 
 
 async def test_get_returns_one_suggestion_for_its_owner(pools: Pools, owner_id: UUID) -> None:

@@ -23,7 +23,7 @@ def render(step: OnboardingStep, facts: dict[str, object]) -> str:
     match step:
         case OnboardingStep.WELCOME:
             return (
-                "¡Hola! Soy tu asistente de Belo y te ayudo a ordenar tus pagos. "
+                "¡Hola! Soy Kalendium y te ayudo a ordenar tus pagos con tu cuenta Belo. "
                 "Primero conecta tu Gmail para buscar tus estados de cuenta."
             )
         case OnboardingStep.CONNECT_GMAIL if facts.get("skipped"):

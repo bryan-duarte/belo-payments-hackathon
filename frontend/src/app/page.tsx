@@ -59,7 +59,7 @@ const SAVINGS = [
 const STEPS = [
   {
     title: "Gmail y tus bancos",
-    body: "Conectas tu correo y eliges tus bancos. El agente lee tus cartolas y aprende tus hábitos.",
+    body: "Conectas tu correo y eliges tus bancos. El agente lee tus extractos y aprende tus hábitos.",
   },
   {
     title: "Belo por MCP",
@@ -101,7 +101,7 @@ const CONTROLS = [
 const FAQS = [
   {
     q: "¿De dónde saca las promociones?",
-    a: "Investiga en background según tu banco y los comercios que aparecen en tus cartolas, y guarda las que valen la pena.",
+    a: "Investiga en background según tu banco y los comercios que aparecen en tus extractos, y guarda las que valen la pena.",
   },
   {
     q: "¿Cómo sabe cuándo conviene transferir?",
@@ -285,7 +285,7 @@ export default function LandingPage() {
           <ShowcaseCard
             eyebrow="Ahorro en background"
             title="Investiga por ti, todos los días"
-            body="Con lo que aprende de tus cartolas, Kalendium busca descuentos, mejores planes y el mejor día para mover tu plata."
+            body="Con lo que aprende de tus extractos, Kalendium busca descuentos, mejores planes y el mejor día para mover tu plata."
             image={{
               src: "/images/wallet-bridge.webp",
               width: 3312,
@@ -357,7 +357,7 @@ export default function LandingPage() {
           <ShowcaseCard
             eyebrow="Tu casa"
             title="Pagos y ahorros en el mismo calendario"
-            body="Cada cuenta, cartola, promoción vigente y recomendación para transferir aparece en su día."
+            body="Cada cuenta, extracto, promoción vigente y recomendación para transferir aparece en su día."
             image={{
               src: "/images/calendar-planes.webp",
               width: 3840,

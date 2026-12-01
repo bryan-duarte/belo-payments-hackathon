@@ -10,6 +10,7 @@ from contracts.statements import StatementStatus, StatementView
 from modules.calendar.rules import (
     CADENCE_DAYS,
     first_subscription_check,
+    next_charge,
     planned_pay_date,
     research_frequency_days,
     run_time,
@@ -18,6 +19,7 @@ from modules.calendar.rules import (
 DISCOUNT_WORTHY = 0.6
 COUNTRY = "Chile"
 PLANNER_SOURCE = "planner"
+MAX_ROLLS = 60
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,7 @@ def plan_drafts(
         reverse=True,
     )[: settings.research_max_items]
     return [
-        *(_subscription(subscription) for subscription in profile.subscriptions),
+        *(_subscription(subscription, settings.today) for subscription in profile.subscriptions),
         *subscription_research,
         *(_merchant_research(merchant, profile, settings) for merchant in worthy),
         *(
@@ -72,7 +74,17 @@ def research_query(
     }
 
 
-def _subscription(subscription: SubscriptionView) -> CalendarItemDraft:
+def upcoming_charge(subscription: SubscriptionView, today: date) -> date:
+    """The first expected charge on or after today: a charge already past rolls forward."""
+    charge = subscription.expected_next
+    for _ in range(MAX_ROLLS):
+        if charge >= today:
+            return charge
+        charge = next_charge(charge, subscription.cadence)
+    return charge
+
+
+def _subscription(subscription: SubscriptionView, today: date) -> CalendarItemDraft:
     """Information only: a subscription never gets a pay action."""
     return CalendarItemDraft(
         kind=CalendarItemKind.SUBSCRIPTION,
@@ -80,7 +92,7 @@ def _subscription(subscription: SubscriptionView) -> CalendarItemDraft:
         subject_key=subscription.subject_key,
         payee=subscription.display,
         amount=subscription.amount,
-        due_date=subscription.expected_next,
+        due_date=upcoming_charge(subscription, today),
         frequency_days=CADENCE_DAYS[subscription.cadence],
         source=PLANNER_SOURCE,
         fingerprint=f"subscription#{subscription.subject_key}",
@@ -96,7 +108,7 @@ def _subscription_research(
     subscription: SubscriptionView, profile: FinancialProfile, settings: PlanSettings
 ) -> CalendarItemDraft:
     """Look for a cheaper plan 5 days before each charge."""
-    check = first_subscription_check(subscription.expected_next, settings.today)
+    check = first_subscription_check(upcoming_charge(subscription, settings.today), settings.today)
     return CalendarItemDraft(
         kind=CalendarItemKind.RESEARCH,
         title=f"Buscar un plan más barato de {subscription.display}",

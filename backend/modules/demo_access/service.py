@@ -24,11 +24,13 @@ class DemoAccessService:
         auth: AuthClient,
         seed_bank: DemoBankSeeder,
         demo_mode: bool = False,
+        seed_demo_bank: DemoBankSeeder | None = None,
     ) -> None:
         self._open_signup = open_signup
         self._demo_mode = demo_mode
         self._auth = auth
         self._seed_bank = seed_bank
+        self._seed_demo_bank = seed_demo_bank or seed_bank
 
     def config(self) -> AuthConfig:
         return AuthConfig(open_signup=self._open_signup, demo_mode=self._demo_mode)
@@ -47,6 +49,6 @@ class DemoAccessService:
         if not self._demo_mode:
             raise DemoModeDisabledError
         user = await self._auth.create_demo_user()
-        await self._seed_bank(user.user_id)
+        await self._seed_demo_bank(user.user_id)
         logger.info("demo_account_opened", user_id=str(user.user_id))
         return self._auth.issue_token(user.user_id)

@@ -52,7 +52,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Tus datos",
     items: [
       { href: "/transactions", label: "Movimientos", icon: "transactions" },
-      { href: "/statements", label: "Cartolas", icon: "statements" },
+      { href: "/statements", label: "Extractos", icon: "statements" },
     ],
   },
   {
@@ -211,14 +211,24 @@ function BeloCard({
   );
 }
 
+const DEMO_HOLDER_NAME = "Camila Rojas";
+
+function displayName(user: CurrentUser): string {
+  if (user.is_demo) return DEMO_HOLDER_NAME;
+  return user.nickname ? `@${user.nickname}` : user.email;
+}
+
+/** "CR" for "Camila Rojas"; the first two letters of a nickname or an email. */
 function initials(user: CurrentUser): string {
-  const source = user.nickname ?? user.email;
-  return (
-    source
-      .replace(/[^a-zA-Z]/g, "")
-      .slice(0, 2)
-      .toUpperCase() || "U"
-  );
+  const words = displayName(user)
+    .split(/[\s@._-]+/)
+    .map((word) => word.replace(/[^\p{L}]/gu, ""))
+    .filter(Boolean);
+  const letters =
+    user.is_demo && words.length > 1
+      ? words[0][0] + words[1][0]
+      : (words[0] ?? "").slice(0, 2);
+  return letters.toUpperCase() || "U";
 }
 
 function UserRow({ user }: { user: CurrentUser | null }) {
@@ -231,23 +241,19 @@ function UserRow({ user }: { user: CurrentUser | null }) {
         {user ? initials(user) : ""}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-medium text-sm">
-            {user?.is_demo
-              ? "Camila Rojas"
-              : user?.nickname
-                ? `@${user.nickname}`
-                : (user?.email ?? "")}
-          </span>
-          {user?.is_demo && <SimulatedBadge />}
+        <span className="truncate font-medium text-sm">
+          {user ? displayName(user) : ""}
         </span>
-        <button
-          type="button"
-          onClick={signOut}
-          className="w-fit text-left text-slate text-xs transition-colors hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet"
-        >
-          Cerrar sesión
-        </button>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          {user?.is_demo && <SimulatedBadge />}
+          <button
+            type="button"
+            onClick={signOut}
+            className="w-fit whitespace-nowrap text-left text-slate text-xs transition-colors hover:text-inkstone focus-visible:outline-2 focus-visible:outline-violet"
+          >
+            Cerrar sesión
+          </button>
+        </span>
       </span>
     </div>
   );

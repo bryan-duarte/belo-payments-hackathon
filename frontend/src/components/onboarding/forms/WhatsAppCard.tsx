@@ -1,6 +1,10 @@
 "use client";
 
-import { GHOST_BUTTON_CLASS } from "@/components/console/styles";
+import { useCallback, useEffect, useState } from "react";
+import {
+  GHOST_BUTTON_CLASS,
+  PRIMARY_BUTTON_CLASS,
+} from "@/components/console/styles";
 import { BeloMcpConnect } from "@/components/onboarding/forms/BeloMcpConnect";
 import {
   ACTIVE_CARD_CLASS,
@@ -13,7 +17,7 @@ import {
 } from "@/components/whatsapp/WhatsAppConnect";
 import { api } from "@/lib/api";
 import type { OnboardingView, WhatsAppForm } from "@/lib/onboardingTypes";
-import type { WhatsAppState } from "@/lib/types";
+import type { BeloConnection, WhatsAppState } from "@/lib/types";
 
 type Props = {
   formId: string;
@@ -23,35 +27,50 @@ type Props = {
 
 const SEND_ERROR = "No pude seguir con el siguiente paso. Intenta otra vez.";
 
+/** WhatsApp is handled once it is connected or the person said "Ahora no". */
+type WhatsAppChoice = { phone: string | null } | null;
+
 /**
- * Optional onboarding step: the WhatsApp connection workflow (benefits, number,
- * activation code) inside the form card. Connecting answers the form; "Ahora no" skips it.
+ * Last onboarding step: WhatsApp and the Belo MCP, both optional. The step ends
+ * by itself only when both are connected; otherwise "Terminar" ends it once
+ * WhatsApp is handled, so connecting WhatsApp never hides the Belo block.
  */
 export function WhatsAppCard({ formId, form, onView }: Props) {
   const { isSending, error, send } = useFormSend(onView);
+  const [whatsapp, setWhatsapp] = useState<WhatsAppChoice>(null);
+  const [isBeloConnected, setIsBeloConnected] = useState(false);
+  const [hasFinished, setHasFinished] = useState(false);
 
-  function finish(state: WhatsAppState) {
-    void send(
-      () =>
-        api.answerForm(formId, {
-          kind: "whatsapp_phone",
-          phone: state.phone,
-          skip: false,
-        }),
-      () => SEND_ERROR,
-    );
-  }
+  const finish = useCallback(
+    (phone: string | null) => {
+      setHasFinished(true);
+      void send(
+        () =>
+          api.answerForm(formId, {
+            kind: "whatsapp_phone",
+            phone,
+            skip: phone === null,
+          }),
+        () => SEND_ERROR,
+      );
+    },
+    [formId, send],
+  );
 
-  function skip() {
-    void send(
-      () =>
-        api.answerForm(formId, {
-          kind: "whatsapp_phone",
-          phone: null,
-          skip: true,
-        }),
-      () => SEND_ERROR,
-    );
+  const onBeloLoaded = useCallback(
+    (connection: BeloConnection) =>
+      setIsBeloConnected(connection.status === "connected"),
+    [],
+  );
+
+  useEffect(() => {
+    if (whatsapp !== null && isBeloConnected && !hasFinished) {
+      finish(whatsapp.phone);
+    }
+  }, [whatsapp, isBeloConnected, hasFinished, finish]);
+
+  function connected(state: WhatsAppState) {
+    setWhatsapp({ phone: state.phone });
   }
 
   return (
@@ -67,13 +86,14 @@ export function WhatsAppCard({ formId, form, onView }: Props) {
       />
       <WhatsAppConnect
         showBenefits
-        onConnected={finish}
+        onConnected={connected}
         secondaryAction={
-          form.optional && (
+          form.optional &&
+          whatsapp === null && (
             <button
               type="button"
               disabled={isSending}
-              onClick={skip}
+              onClick={() => setWhatsapp({ phone: null })}
               className={GHOST_BUTTON_CLASS}
             >
               Ahora no
@@ -86,7 +106,24 @@ export function WhatsAppCard({ formId, form, onView }: Props) {
           {error}
         </p>
       )}
-      <BeloMcpConnect />
+      <BeloMcpConnect onLoaded={onBeloLoaded} />
+      {whatsapp !== null && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={isSending}
+            onClick={() => finish(whatsapp.phone)}
+            className={PRIMARY_BUTTON_CLASS}
+          >
+            {isSending ? "Terminando..." : "Terminar"}
+          </button>
+          {!isBeloConnected && (
+            <p className="text-[13px] text-slate">
+              Puedes conectar Belo ahora o después.
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-smoke">
           Puedes conectarlos o cambiarlos después en Ajustes.
