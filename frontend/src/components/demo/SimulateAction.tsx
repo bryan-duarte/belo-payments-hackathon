@@ -163,7 +163,7 @@ export function SimulateAction({
         <section
           id={menuId}
           aria-label="Simular acción"
-          className="absolute right-0 z-50 mt-2 flex max-h-[calc(100vh-8rem)] w-[min(400px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl bg-porcelain p-3 shadow-float ring-1 ring-mist"
+          className="absolute left-0 z-50 mt-2 flex max-h-[calc(100vh-8rem)] w-[min(400px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-2xl bg-porcelain p-3 shadow-float ring-1 ring-mist"
         >
           <header className="flex items-center justify-between gap-3 px-3 pt-1">
             {source ? (

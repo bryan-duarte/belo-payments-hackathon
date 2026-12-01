@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PendingOperation } from "@/components/approvals/PendingOperation";
 import { BackButton } from "@/components/console/BackButton";
+import { BALANCES_CHANGED_EVENT } from "@/components/console/ConsoleShell";
 import { RunAgentDialog } from "@/components/console/RunAgentDialog";
 import { ERROR_CLASS, PAGE_HEADING_CLASS } from "@/components/console/styles";
 import { SimulateAction } from "@/components/demo/SimulateAction";
@@ -374,6 +375,8 @@ export function InboxScreen() {
       .then(([inbox, accountBalances]) => {
         setView(inbox);
         setBalances(accountBalances);
+        // The sidebar shows the same Belo balance; tell it to read it again.
+        window.dispatchEvent(new Event(BALANCES_CHANGED_EVENT));
         setLoadError(null);
       })
       .catch(() =>

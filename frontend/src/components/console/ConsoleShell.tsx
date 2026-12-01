@@ -11,6 +11,7 @@ import { formatAmount } from "@/lib/format";
 import type { AccountBalance, BeloConnection, CurrentUser } from "@/lib/types";
 
 const LOGIN_PATH = "/login";
+export const BALANCES_CHANGED_EVENT = "kalendium:balances-changed";
 const ONBOARDING_PATH = "/onboarding";
 
 type BadgeKey = "inbox" | "approvals";
@@ -311,6 +312,19 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     return () => {
       isCancelled = true;
     };
+  }, [isSignedIn]);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    function reloadBalances() {
+      api
+        .accounts()
+        .then(setBalances)
+        .catch(() => undefined);
+    }
+    window.addEventListener(BALANCES_CHANGED_EVENT, reloadBalances);
+    return () =>
+      window.removeEventListener(BALANCES_CHANGED_EVENT, reloadBalances);
   }, [isSignedIn]);
 
   // Refresh the badge counts and the Belo balance when the user moves between sections.
