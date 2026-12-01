@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
@@ -7,6 +8,7 @@ from clients.financial_memory import FinancialMemoryClient
 from clients.statements import StatementsClient
 from contracts.agent import RunPurpose, RunStatus, RunView
 from contracts.calendar import (
+    BeloOrder,
     CalendarItem,
     CalendarItemDraft,
     CalendarItemKind,
@@ -14,6 +16,7 @@ from contracts.calendar import (
     CalendarItemUpdate,
     Offer,
 )
+from contracts.money import Currency, Money
 from core.config import CalendarSettings
 from core.db import Pools
 from modules.calendar import (
@@ -337,3 +340,54 @@ async def test_run_now_starts_an_item_whose_last_run_finished(pools: Pools) -> N
     await service.run_now(owner_id, item.id)
 
     assert [launched.id for launched in launcher.launched] == [item.id]
+
+
+async def test_ready_orders_lists_only_payables_waiting_to_be_paid_in_belo(pools: Pools) -> None:
+    service, repository = _service(pools)
+    owner_id = uuid4()
+    soon, later = date.today() + timedelta(days=5), date.today() + timedelta(days=9)
+
+    async def bill(name: str, due: date) -> CalendarItem:
+        return await repository.upsert(
+            owner_id,
+            CalendarItemDraft(
+                kind=CalendarItemKind.BILL,
+                title=f"Pagar {name}",
+                payee=name,
+                amount=Money(amount=Decimal(1000), currency=Currency.CLP),
+                due_date=due,
+                planned_date=date.today(),
+                source="bill_intake",
+                fingerprint=f"bill#{name}",
+            ),
+        )
+
+    def order(item: CalendarItem) -> BeloOrder:
+        assert item.amount is not None and item.due_date is not None
+        return BeloOrder(
+            payee=item.payee or "",
+            amount=item.amount,
+            reference=None,
+            pay_by=item.due_date,
+            console_url="https://belo.example/console",
+            notes=[],
+            prepared_by_run=uuid4(),
+            prepared_at=datetime.now(UTC),
+        )
+
+    vtr, enel, scheduled, paid = (
+        await bill("VTR", later),
+        await bill("Enel", soon),
+        await bill("Aguas", soon),
+        await bill("Gas", soon),
+    )
+    for ready in (vtr, enel, paid):
+        await service.store_order(owner_id, ready.id, order(ready))
+    await service.mark_paid(owner_id, paid.id)
+    await _weekly_research(repository, owner_id, datetime.now(UTC))
+
+    ready = await service.ready_orders(owner_id)
+
+    assert [item.title for item in ready] == ["Pagar Enel", "Pagar VTR"]
+    assert scheduled.id not in {item.id for item in ready}
+    assert await service.ready_orders(uuid4()) == []

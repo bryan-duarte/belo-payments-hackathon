@@ -24,8 +24,9 @@ due date. Test: `tests/test_calendar_projection.py`.
 - Bandeja "Requiere tu aprobación" counted those plus every HIGH suggestion.
 - Calendar "Te necesita" counts items whose Belo order is ready to pay or failed.
 
-**Fix.** A suggestion is advice, so the advisor no longer marks it "needs you": Bandeja "Requiere tu aprobación" counts only real approvals. The rest follows
-Bryan's choice (see 02-preferences).
+**Fix.** A suggestion is advice, so the advisor no longer marks it "needs you": Bandeja "Requiere tu aprobación" counts only real approvals. Bryan chose option A: Aprobaciones
+also lists the Belo orders ready to pay (`GET /calendar/ready-orders`), with "Abrir Belo" and
+"Marcar como pagada", and its header counts both. Demo: calendar 3, Aprobaciones 3.
 
 ## 3. Cuenta Belo page in demo mode
 
