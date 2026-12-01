@@ -355,6 +355,7 @@ async def build_clients(
                 registry=registry,
                 statement_months=settings.onboarding.statement_months,
                 sandbox_number=settings.kapso.sandbox_display_number,
+                is_demo_user=auth.is_demo,
             )
         )
     )

@@ -112,7 +112,9 @@ class OnboardingRig:
                 await asyncio.sleep(0.02)
 
 
-def build_rig(pools: Pools, sandbox_number: str = SANDBOX_NUMBER) -> OnboardingRig:
+def build_rig(
+    pools: Pools, sandbox_number: str = SANDBOX_NUMBER, is_demo: bool = False
+) -> OnboardingRig:
     repository = OnboardingRepository(pools.product.sessionmaker)
     pipeline = build_pipeline(pools)
     gmail, memory, whatsapp = FakeGmail(), FakeFinancialMemory(), FakeWhatsApp()
@@ -133,6 +135,11 @@ def build_rig(pools: Pools, sandbox_number: str = SANDBOX_NUMBER) -> OnboardingR
             registry=ExecutionRegistry(),
             statement_months=12,
             sandbox_number=sandbox_number,
+            is_demo_user=lambda owner_id: _answer(is_demo),
         )
     )
     return OnboardingRig(service, repository, pipeline, gmail, memory, whatsapp, events, realtime)
+
+
+async def _answer(value: bool) -> bool:
+    return value

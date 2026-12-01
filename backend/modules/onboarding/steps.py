@@ -39,6 +39,8 @@ logger = get_logger(__name__)
 
 DONE_LINKS = ({"label": "Calendario", "href": "/calendar"},)
 TOP_FACTS = 5
+DEMO_BANKS = ("Banco Falabella", "BCI")
+"""The demo persona's banks: Falabella is the primary one, BCI the secondary one."""
 COMPLETED_SUMMARY = "Bienvenida completada"
 ONBOARDING_MESSAGE_EVENT = "onboarding_message"
 
@@ -129,8 +131,15 @@ class StepHandlers:
         return OnboardingStep.BANKS
 
     async def banks_chosen(self, ctx: StepContext, names: list[str]) -> OnboardingStep:
-        """DISCOVER means the service must start the Gmail search in the background."""
-        profiles = await ctx.deps.statements.ensure_banks(ctx.owner_id, names)
+        """DISCOVER means the service must start the Gmail search in the background.
+
+        A demo account always gets the persona's banks, whatever it picked: a judge never
+        has to read which banks the demo has.
+        """
+        is_demo = ctx.deps.is_demo_user is not None and await ctx.deps.is_demo_user(ctx.owner_id)
+        profiles = await ctx.deps.statements.ensure_banks(
+            ctx.owner_id, list(DEMO_BANKS) if is_demo else names
+        )
         await ctx.save_banks(
             [OnboardingBank(slug=bank.slug, display_name=bank.display_name) for bank in profiles]
         )

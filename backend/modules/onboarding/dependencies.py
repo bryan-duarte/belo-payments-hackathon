@@ -1,4 +1,6 @@
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from uuid import UUID
 
 from clients.calendar import CalendarClient
 from clients.events import EventsClient
@@ -26,3 +28,4 @@ class OnboardingDependencies:
     registry: ExecutionRegistry
     statement_months: int
     sandbox_number: str
+    is_demo_user: Callable[[UUID], Awaitable[bool]] | None = None
