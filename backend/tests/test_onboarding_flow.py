@@ -140,12 +140,7 @@ async def test_locked_statements_ask_for_the_password_until_it_opens_them(
     assert done.status is OnboardingStatus.COMPLETED and done.step is OnboardingStep.DONE
     assert rig.whatsapp.phones[owner_id] == "+56912345678"
     assert done.messages[-1].kind == "summary"
-    assert done.messages[-1].data == {
-        "links": [
-            {"label": "Calendario", "href": "/calendar"},
-            {"label": "Memorias", "href": "/memories"},
-        ]
-    }
+    assert done.messages[-1].data == {"links": [{"label": "Calendario", "href": "/calendar"}]}
     assert DomainEventType.ONBOARDING_COMPLETED in rig.events.types()
 
 

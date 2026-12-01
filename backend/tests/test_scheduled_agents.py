@@ -30,7 +30,7 @@ from modules.agent.tools import BeloAgentTools
 from modules.agent.toolsets import toolset_for
 from modules.calendar import CalendarRepository
 from modules.guardrails import GuardrailsService, PassThroughBackend
-from tests.scripted_model import ScriptedChatModel, tool_turn
+from tests.scripted_model import ScriptedChatModel, payment_script, tool_turn
 from tests.test_agent_flow import _dependencies
 from tests.test_calendar_service import _service as calendar_service
 from tests.test_transaction_history import _accounts, _card_row
@@ -446,3 +446,20 @@ async def test_the_transaction_tool_reads_at_most_ninety_days(
     listed = json.loads(await tools.list_transactions(days=365))
 
     assert [transaction["counterparty"] for transaction in listed] == ["JUMBO"]
+
+
+async def test_a_run_that_pays_the_item_of_its_bill_marks_it_paid(
+    pools: Pools, checkpointers: Checkpointers, owner_id: UUID
+) -> None:
+    deps = _dependencies(pools, checkpointers, payment_script("40.00", "Pagué la boleta."))
+    due = date.today() + timedelta(days=10)
+    bill = await deps.calendar.upsert_bill(owner_id, _bill("Netflix", "40", due, "bill#pay"), None)
+    instruction = "Paga la boleta de Netflix"
+    run = await deps.repository.create_run(
+        owner_id, instruction, RunPurpose.CHAT, bill.id, bill.title
+    )
+
+    await run_execution(run.id, owner_id, instruction, deps, RunPurpose.CHAT, bill.id)
+
+    stored = await deps.calendar.item(owner_id, bill.id)
+    assert (stored.status, stored.last_run_id) == (CalendarItemStatus.PAID, run.id)

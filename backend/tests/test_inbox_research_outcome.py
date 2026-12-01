@@ -35,4 +35,4 @@ def _run(purpose: RunPurpose, status: RunStatus, offers_found: int | None) -> Ru
 def test_only_a_finished_research_run_reports_its_offers(
     purpose: RunPurpose, status: RunStatus, stored: int | None, shown: int | None
 ) -> None:
-    assert _run_item(_run(purpose, status, stored)).offers_found == shown
+    assert _run_item(_run(purpose, status, stored), None, None).offers_found == shown

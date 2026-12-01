@@ -1,7 +1,7 @@
 import { AgentWorking } from "@/components/brand/AgentWorking";
 import { plainPreview } from "@/components/console/AgentText";
 import { formatMoney, formatRelative } from "@/lib/format";
-import type { InboxItem } from "@/lib/types";
+import type { InboxItem, PaymentStatus } from "@/lib/types";
 
 export const KIND_LABELS: Record<InboxItem["kind"], string> = {
   run: "Ejecución del agente",
@@ -70,6 +70,35 @@ export function OffersBadge({
   );
 }
 
+export const PAYMENT_LABELS: Record<PaymentStatus, string> = {
+  to_pay: "Por pagar",
+  paid: "Pagado",
+  blocked: "Bloqueado",
+};
+
+const PAYMENT_TONES: Record<PaymentStatus, string> = {
+  to_pay: "bg-violet-soft font-medium text-violet",
+  paid: "bg-pay-soft font-medium text-pay",
+  blocked: "bg-review-soft font-medium text-review",
+};
+
+/** Small pill that answers "where does this Belo payment stand?". */
+export function PaymentBadge({
+  status,
+  size = "sm",
+}: {
+  status: PaymentStatus;
+  size?: "sm" | "md";
+}) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full text-xs ${size === "md" ? "h-6 px-2.5" : "h-5 px-2"} ${PAYMENT_TONES[status]}`}
+    >
+      {PAYMENT_LABELS[status]}
+    </span>
+  );
+}
+
 // Monoline 16px marks, one per kind of thread. Stroke follows the text color.
 const MARK_PATHS = {
   run: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 9v6l5-3-5-3Z",
@@ -81,10 +110,12 @@ const MARK_PATHS = {
   offers:
     "M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4L12.6 2.6ZM7.5 7.5h.01",
   lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z",
+  payment: "M4 9h15l-4-4M20 15H5l4 4",
 };
 
 function markPath(item: InboxItem): string {
   if (item.status === "needs_password") return MARK_PATHS.lock;
+  if (item.payment) return MARK_PATHS.payment;
   if (researchOutcome(item) === "found") return MARK_PATHS.offers;
   return MARK_PATHS[item.kind];
 }
@@ -95,11 +126,13 @@ export function KindMark({ item }: { item: InboxItem }) {
   const tone =
     item.needs_you || outcome === "found"
       ? "bg-violet-soft text-violet"
-      : isLive
-        ? "bg-inkstone text-porcelain"
-        : outcome === "empty"
-          ? "bg-cloud text-ash"
-          : "bg-cloud text-graphite";
+      : item.payment === "paid"
+        ? "bg-pay-soft text-pay"
+        : isLive
+          ? "bg-inkstone text-porcelain"
+          : outcome === "empty"
+            ? "bg-cloud text-ash"
+            : "bg-cloud text-graphite";
   return (
     <span
       aria-hidden
@@ -163,6 +196,7 @@ export function InboxList({
                   >
                     {shortTitle(item.title)}
                   </span>
+                  {item.payment && <PaymentBadge status={item.payment} />}
                   {item.offers_found != null && (
                     <OffersBadge count={item.offers_found} />
                   )}

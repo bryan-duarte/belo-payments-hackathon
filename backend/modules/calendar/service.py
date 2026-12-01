@@ -143,8 +143,9 @@ class CalendarService:
         return await self._dispatcher.launch(item)
 
     async def upsert_bill(
-        self, owner_id: UUID, draft: BillDraft, salary_day: int | None
+        self, owner_id: UUID, draft: BillDraft, salary_day: int | None, scheduled: bool = True
     ) -> CalendarItem:
+        """`scheduled=False` puts the bill on the calendar with no pay run of its own."""
         today = self._today()
         planned = planned_pay_date(
             draft.due_date, today, salary_day, self._settings.pay_buffer_days
@@ -158,14 +159,15 @@ class CalendarService:
                 amount=draft.amount,
                 due_date=draft.due_date,
                 planned_date=planned,
-                next_run_at=run_time(planned, self._settings.timezone),
+                next_run_at=run_time(planned, self._settings.timezone) if scheduled else None,
                 source=BILL_SOURCE,
                 source_ref=draft.source_ref,
                 fingerprint=draft.fingerprint,
                 details={**draft.details, "reference": draft.reference},
             ),
         )
-        self._dispatcher.wake()
+        if scheduled:
+            self._dispatcher.wake()
         return item
 
     async def add_offers(

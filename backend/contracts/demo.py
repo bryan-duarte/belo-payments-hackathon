@@ -10,6 +10,14 @@ class DemoScenarioKind(StrEnum):
     ADVISOR_SCAN = "advisor_scan"
 
 
+class DemoBillResult(StrEnum):
+    """What the default rules do with a demo bill of this amount."""
+
+    AUTO_PAID = "auto_paid"
+    NEEDS_APPROVAL = "needs_approval"
+    BLOCKED = "blocked"
+
+
 class DemoScenarioRequest(ApiModel):
     kind: DemoScenarioKind
     bill_key: str | None = None
@@ -26,6 +34,7 @@ class DemoBill(ApiModel):
     company: str
     service: str
     amount: Decimal
+    expected: DemoBillResult
 
 
 class DemoInfo(ApiModel):

@@ -1,6 +1,8 @@
+import asyncio
 import io
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from functools import partial
 from uuid import UUID, uuid4
 
@@ -15,11 +17,21 @@ from clients.belo_connection import BeloConnectionClient
 from clients.bill_intake import BillIntakeClient
 from clients.gmail import GmailClient
 from clients.whatsapp import WhatsAppClient
+from contracts.accounts import AccountBalance, statement_account_id
+from contracts.agent import RunPurpose, RunStatus, RunView
 from contracts.belo import BeloConnectionStatus
 from contracts.bill_intake import InboundMessage, MessageSource
-from contracts.demo import DemoScenarioKind, DemoScenarioRequest
+from contracts.calendar import (
+    CalendarItem,
+    CalendarItemKind,
+    CalendarItemStatus,
+)
+from contracts.demo import DemoBillResult, DemoScenarioKind, DemoScenarioRequest
+from contracts.events import DomainEvent, DomainEventType
 from contracts.gmail import GmailConnectionStatus
+from contracts.money import Currency, Money
 from contracts.whatsapp import WhatsAppLinkStatus
+from core.background import ExecutionRegistry
 from core.config import ComposioSettings, JwtSettings
 from core.db import Pools
 from modules.auth import AuthService, UsersRepository
@@ -34,7 +46,8 @@ from modules.demo_mode import (
     DemoWhatsAppMissingError,
     NotADemoAccountError,
 )
-from modules.demo_mode.mailbox import demo_file
+from modules.demo_mode.bills import WELCOME_BILLS, demo_bills, expected_result
+from modules.demo_mode.mailbox import bill_number, demo_file
 from modules.demo_mode.pdfs import statement_pdf
 from modules.demo_mode.persona import (
     DEMO_EMAIL,
@@ -203,11 +216,93 @@ class RecordingBillIntake:
         self.received.append(message)
 
 
+@dataclass
+class BillOnTheCalendar:
+    """Bill intake that puts every bill on the calendar, in the given status."""
+
+    status: CalendarItemStatus = CalendarItemStatus.SCHEDULED
+    received: list[InboundMessage] = field(default_factory=list)
+    items: list[CalendarItem] = field(default_factory=list)
+
+    async def receive_simulated(self, message: InboundMessage) -> CalendarItem:
+        self.received.append(message)
+        now = datetime.now(UTC)
+        item = CalendarItem(
+            id=uuid4(),
+            owner_id=message.owner_id,
+            kind=CalendarItemKind.BILL,
+            title="Pagar Herrera Contadores SpA",
+            payee="Herrera Contadores SpA",
+            amount=Money(amount=Decimal(120_000), currency=Currency.CLP),
+            due_date=TODAY + timedelta(days=10),
+            planned_date=TODAY + timedelta(days=8),
+            status=self.status,
+            subject_key=None,
+            next_run_at=None,
+            frequency_days=None,
+            last_run_id=None,
+            last_run_at=None,
+            source="bill",
+            source_ref=message.external_id,
+            fingerprint=message.external_id,
+            details={},
+            order=None,
+            user_edited=False,
+            created_at=now,
+            updated_at=now,
+        )
+        self.items.append(item)
+        return item
+
+
+@dataclass
+class BeloAccounts:
+    async def balances(self, owner_id: UUID) -> list[AccountBalance]:
+        return [
+            AccountBalance(
+                account_id=statement_account_id("bci", "1234"),
+                currency=Currency.CLP,
+                available=Decimal(0),
+            ),
+            AccountBalance(
+                account_id="belo-clp-1", currency=Currency.CLP, available=Decimal(1_200_000)
+            ),
+        ]
+
+
+@dataclass
+class RecordingAgent:
+    started: list[tuple[RunPurpose, str, UUID | None, str | None]] = field(default_factory=list)
+
+    async def start_task_run(
+        self,
+        owner_id: UUID,
+        purpose: RunPurpose,
+        instruction: str,
+        calendar_item_id: UUID | None,
+        title: str | None = None,
+    ) -> RunView:
+        self.started.append((purpose, instruction, calendar_item_id, title))
+        return RunView(
+            id=uuid4(),
+            instruction=instruction,
+            status=RunStatus.QUEUED,
+            summary=None,
+            limit_hit=None,
+            operation_id=None,
+            created_at=datetime.now(UTC),
+            purpose=purpose,
+            calendar_item_id=calendar_item_id,
+            title=title,
+        )
+
+
 def _demo_service(
     auth: AuthClient,
     gmail: GmailClient,
-    intake: RecordingBillIntake,
+    intake: RecordingBillIntake | BillOnTheCalendar,
     whatsapp: WhatsAppClient | None = None,
+    agent: RecordingAgent | None = None,
 ) -> DemoModeService:
     return DemoModeService(
         DemoModeDependencies(
@@ -217,6 +312,9 @@ def _demo_service(
             auth=auth,
             belo_connection=BeloConnectionClient(None),  # type: ignore[arg-type]
             whatsapp=whatsapp or WhatsAppClient(None),  # type: ignore[arg-type]
+            accounts=BeloAccounts(),  # type: ignore[arg-type]
+            agent=agent or RecordingAgent(),  # type: ignore[arg-type]
+            registry=ExecutionRegistry(),
         )
     )
 
@@ -248,15 +346,19 @@ async def test_bill_by_gmail_reaches_the_real_intake_with_a_readable_pdf(pools: 
 
     for _ in range(2):
         result = await service.run(
-            owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_GMAIL, bill_key="vtr")
+            owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_GMAIL, bill_key="contadora")
         )
-    assert "VTR" in result.message
+    assert "Herrera Contadores" in result.message
 
     first, second = intake.received
     assert first.source is MessageSource.GMAIL
     assert first.external_id != second.external_id
     pdf = await gmail.download_attachment(owner_id, first.external_id, first.attachments[0])
-    assert "VTR" in PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+    text = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+    assert "Herrera Contadores" in text
+    assert "transferencia" in text
+    assert bill_number(first.external_id) in text
+    assert bill_number(first.external_id) != bill_number(second.external_id)
 
 
 def _whatsapp(pools: Pools, auth: AuthClient, kapso: FakeKapsoSandbox) -> WhatsAppClient:
@@ -291,13 +393,13 @@ async def test_demo_whatsapp_activates_without_kapso_and_receives_a_bill(pools: 
     assert kapso.created == []
 
     await service.run(
-        owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_WHATSAPP, bill_key="aguas")
+        owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_WHATSAPP, bill_key="psicologa")
     )
     (message,) = intake.received
     assert message.source is MessageSource.WHATSAPP
     assert message.whatsapp_document is not None
     pdf = await whatsapp.download_document(message.whatsapp_document)
-    assert "Aguas Andinas" in PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+    assert "Centro Psicológico Alma" in PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
 
 
 async def test_real_whatsapp_users_still_get_a_kapso_code(pools: Pools) -> None:
@@ -315,3 +417,87 @@ async def test_real_whatsapp_users_still_get_a_kapso_code(pools: Pools) -> None:
 def test_no_demo_pdf_ever_asks_for_a_password() -> None:
     for statement in build_statements(TODAY):
         assert not PdfReader(io.BytesIO(statement_pdf(statement))).is_encrypted
+
+
+def test_demo_bills_cover_each_result_of_the_default_rules() -> None:
+    bills = demo_bills(TODAY)
+    results = {key: expected_result(bills[key].amount) for key in WELCOME_BILLS}
+
+    assert results == {
+        "ingles": DemoBillResult.AUTO_PAID,
+        "psicologa": DemoBillResult.AUTO_PAID,
+        "contadora": DemoBillResult.NEEDS_APPROVAL,
+        "diseno": DemoBillResult.NEEDS_APPROVAL,
+        "abogados": DemoBillResult.BLOCKED,
+    }
+    assert expected_result(Decimal(50_000)) is DemoBillResult.AUTO_PAID
+    assert expected_result(Decimal(800_000)) is DemoBillResult.NEEDS_APPROVAL
+
+
+async def test_a_demo_bill_is_paid_now_through_the_rules_from_the_belo_account(
+    pools: Pools,
+) -> None:
+    auth = _auth(pools)
+    gmail = _gmail(pools, auth, FakeGmailProvider())
+    intake, agent = BillOnTheCalendar(), RecordingAgent()
+    service = _demo_service(auth, gmail, intake, agent=agent)
+    owner_id = await _connected_demo_user(pools, auth, gmail)
+
+    result = await service.run(
+        owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_GMAIL, bill_key="contadora")
+    )
+
+    (item,) = intake.items
+    ((purpose, instruction, run_item_id, title),) = agent.started
+    assert purpose is RunPurpose.CHAT
+    assert run_item_id == item.id
+    assert title == "Pagar Herrera Contadores SpA"
+    assert "Págala ahora" in instruction
+    assert "belo-clp-1" in instruction
+    assert "120000.00 CLP" in instruction
+    assert result.link is not None and result.link.startswith("/inbox?item=")
+
+
+async def test_a_bill_already_on_the_calendar_is_not_paid_again(pools: Pools) -> None:
+    auth = _auth(pools)
+    gmail = _gmail(pools, auth, FakeGmailProvider())
+    agent = RecordingAgent()
+    intake = BillOnTheCalendar(status=CalendarItemStatus.PAID)
+    service = _demo_service(auth, gmail, intake, agent=agent)
+    owner_id = await _connected_demo_user(pools, auth, gmail)
+
+    result = await service.run(
+        owner_id, DemoScenarioRequest(kind=DemoScenarioKind.BILL_GMAIL, bill_key="contadora")
+    )
+
+    assert agent.started == []
+    assert "no se paga dos veces" in result.message
+
+
+async def test_a_demo_account_gets_the_welcome_bills_when_onboarding_ends(pools: Pools) -> None:
+    auth = _auth(pools)
+    gmail = _gmail(pools, auth, FakeGmailProvider())
+    intake, agent = BillOnTheCalendar(), RecordingAgent()
+    service = _demo_service(auth, gmail, intake, agent=agent)
+    owner_id = await _connected_demo_user(pools, auth, gmail)
+    real = await auth.ensure_user_with_password(f"real-{uuid4().hex[:6]}@example.com", "secret")
+
+    for user_id in (real.user_id, owner_id):
+        await service.welcome_bills(_onboarding_completed(user_id))
+    await asyncio.sleep(0.1)
+
+    senders = [message.sender for message in intake.received]
+    assert len(senders) == len(WELCOME_BILLS)
+    assert "Lucía Morales" in senders[0]
+    assert all(message.owner_id == owner_id for message in intake.received)
+    assert len(agent.started) == len(WELCOME_BILLS)
+
+
+def _onboarding_completed(owner_id: UUID) -> DomainEvent:
+    return DomainEvent(
+        type=DomainEventType.ONBOARDING_COMPLETED,
+        owner_id=owner_id,
+        subject_id=None,
+        summary="Bienvenida completada",
+        payload={},
+    )

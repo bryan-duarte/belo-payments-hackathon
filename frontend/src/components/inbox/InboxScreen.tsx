@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PendingOperation } from "@/components/approvals/PendingOperation";
 import { BackButton } from "@/components/console/BackButton";
 import { ERROR_CLASS, PAGE_HEADING_CLASS } from "@/components/console/styles";
-import { AskAgent } from "@/components/inbox/AskAgent";
+import { SimulateAction } from "@/components/demo/SimulateAction";
 import {
   InboxList,
   InboxListSkeleton,
@@ -24,43 +24,59 @@ import { useBackTarget } from "@/lib/navigation";
 import type {
   AccountBalance,
   CurrentUser,
+  DemoScenarioResult,
   InboxItem,
   InboxView,
   OperationRecord,
-  RunView,
 } from "@/lib/types";
 import { type StreamState, useInboxStream } from "@/lib/useInboxStream";
 
 type Filter =
   | "all"
-  | "waiting"
+  | "to_pay"
+  | "paid"
+  | "blocked"
   | "held"
   | "password"
   | "suggestions"
-  | "offers"
   | "working"
-  | "finished";
+  | "scheduled"
+  | "asked"
+  | "offers";
 
 const LIVE_STATUSES = new Set(["queued", "running"]);
-const FINISHED_STATUSES = new Set(["completed", "failed", "stopped"]);
+
+const isResearch = (item: InboxItem) => item.purpose === "research";
+const isAgentRun = (item: InboxItem) =>
+  item.kind === "run" && !item.payment && !isResearch(item);
 
 const FILTER_TESTS: Record<Filter, (item: InboxItem) => boolean> = {
   all: () => true,
-  waiting: (item) => item.needs_you && item.kind !== "notice",
+  to_pay: (item) => item.payment === "to_pay",
+  paid: (item) => item.payment === "paid",
+  blocked: (item) => item.payment === "blocked",
   held: (item) => item.status === "flagged",
   password: (item) => item.status === "needs_password",
   suggestions: (item) => item.kind === "suggestion",
-  offers: (item) => (item.offers_found ?? 0) > 0,
-  working: (item) => LIVE_STATUSES.has(item.status),
-  finished: (item) => item.kind === "run" && FINISHED_STATUSES.has(item.status),
+  working: (item) => item.kind === "run" && LIVE_STATUSES.has(item.status),
+  scheduled: (item) => isAgentRun(item) && item.scheduled === true,
+  asked: (item) => isAgentRun(item) && !item.scheduled,
+  offers: isResearch,
 };
 
 const LABEL_GROUPS: { title: string | null; labels: [Filter, string][] }[] = [
   { title: null, labels: [["all", "Todos los hilos"]] },
   {
+    title: "Pagos con Belo",
+    labels: [
+      ["to_pay", "Por pagar"],
+      ["paid", "Pagados"],
+      ["blocked", "Bloqueados"],
+    ],
+  },
+  {
     title: "Te necesita",
     labels: [
-      ["waiting", "Requiere tu aprobación"],
       ["held", "Retenido para revisión"],
       ["password", "Requiere una clave"],
     ],
@@ -69,12 +85,47 @@ const LABEL_GROUPS: { title: string | null; labels: [Filter, string][] }[] = [
     title: "Agente",
     labels: [
       ["suggestions", "Sugerencias"],
-      ["offers", "Con ofertas"],
-      ["working", "Trabajando"],
-      ["finished", "Terminados"],
+      ["working", "Trabajando ahora"],
+      ["scheduled", "Programadas"],
+      ["asked", "Pedidas por ti"],
     ],
   },
+  {
+    title: "Complementos",
+    labels: [["offers", "Ofertas y descuentos"]],
+  },
 ];
+
+/**
+ * "Todos los hilos" reads top to bottom by what matters: payments first, then what needs you,
+ * then the agent's work, and offers last. Each thread sits in the first section that takes it.
+ */
+const SECTIONS: { title: string; test: (item: InboxItem) => boolean }[] = [
+  { title: "Por pagar", test: FILTER_TESTS.to_pay },
+  { title: "Te necesita", test: (item) => item.needs_you },
+  {
+    title: "Pagos hechos y bloqueados",
+    test: (item) => item.payment === "paid" || item.payment === "blocked",
+  },
+  { title: "Sugerencias", test: FILTER_TESTS.suggestions },
+  { title: "Pedidas por ti", test: FILTER_TESTS.asked },
+  { title: "Programadas", test: FILTER_TESTS.scheduled },
+  { title: "Ofertas y descuentos", test: FILTER_TESTS.offers },
+  { title: "Otros", test: () => true },
+];
+
+function sectioned(
+  items: InboxItem[],
+): { title: string; items: InboxItem[] }[] {
+  const placed = new Set<InboxItem>();
+  return SECTIONS.map((section) => {
+    const sectionItems = items.filter(
+      (item) => !placed.has(item) && section.test(item),
+    );
+    for (const item of sectionItems) placed.add(item);
+    return { title: section.title, items: sectionItems };
+  }).filter((section) => section.items.length > 0);
+}
 
 const STREAM_LABELS: Record<StreamState, string> = {
   connecting: "Conectando",
@@ -100,7 +151,9 @@ function StreamBadge({ state }: { state: StreamState }) {
 function LabelIcon({ filter }: { filter: Filter }) {
   const paths: Record<Filter, string> = {
     all: "M4 13h4l1.5 2.5h5L16 13h4M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5l2.5-8Z",
-    waiting: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
+    to_pay: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
+    paid: "M8.5 12.5l2.5 2.5 4.5-5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
+    blocked: "M5.6 5.6l12.8 12.8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
     held: "M12 9v4m0 3.5v.01M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z",
     password:
       "M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z",
@@ -109,7 +162,9 @@ function LabelIcon({ filter }: { filter: Filter }) {
     offers:
       "M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4L12.6 2.6ZM7.5 7.5h.01",
     working: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10 9v6l5-3-5-3Z",
-    finished: "M5 12.5l4.5 4.5L19 7.5",
+    scheduled:
+      "M4 6.5h16M8 3v4m8-4v4M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z",
+    asked: "M5 18.5 4 21l2.6-1A8.5 8.5 0 1 0 3.5 12c0 1.5.4 2.9 1.1 4.1",
   };
   return (
     <svg
@@ -288,9 +343,9 @@ function EmptyList({ filter }: { filter: Filter }) {
           : "No hay nada con esta etiqueta"}
       </p>
       <p className="max-w-sm text-slate text-sm leading-relaxed">
-        Pídele al agente que le pague a alguien o ejecuta un análisis para
-        buscar ahorros. Aquí llegan las ejecuciones, los pagos que requieren tu
-        aprobación y las sugerencias.
+        Aquí llegan los pagos de tus boletas con Belo, lo que requiere tu
+        aprobación, el trabajo del agente y las sugerencias. Usa Ejecutar agente
+        para pedirle algo.
       </p>
     </div>
   );
@@ -376,11 +431,23 @@ export function InboxScreen() {
     return () => window.removeEventListener("keydown", onKey);
   }, [openId, select]);
 
-  function handleStarted(run: RunView) {
+  const [simulation, setSimulation] = useState<string | null>(null);
+
+  function handleSimulated(result: DemoScenarioResult) {
     refresh();
     setFilter("all");
-    select(run.id);
+    setSimulation(result.message);
+    const runId = result.link?.startsWith("/inbox?item=")
+      ? result.link.slice("/inbox?item=".length)
+      : null;
+    if (runId) {
+      select(runId);
+    } else if (result.link && result.link !== "/inbox") {
+      router.push(result.link);
+    }
   }
+
+  const sections = filter === "all" ? sectioned(visibleItems) : null;
 
   return (
     <div className="flex min-h-screen flex-col md:h-screen md:overflow-hidden">
@@ -390,8 +457,20 @@ export function InboxScreen() {
           <InboxMetrics counts={view?.counts ?? null} balances={balances} />
           <StreamBadge state={streamState} />
         </div>
-        <AskAgent onStarted={handleStarted} />
+        {user?.is_demo && <SimulateAction onDone={handleSimulated} />}
       </header>
+      {simulation && (
+        <output className="mx-6 mt-4 flex items-start justify-between gap-3 rounded-[10px] bg-violet-soft px-3 py-2 text-inkstone text-sm">
+          {simulation}
+          <button
+            type="button"
+            onClick={() => setSimulation(null)}
+            className="shrink-0 font-medium text-violet text-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-violet"
+          >
+            Cerrar
+          </button>
+        </output>
+      )}
       {loadError && (
         <p role="alert" className={`${ERROR_CLASS} mx-6 mt-4`}>
           {loadError}
@@ -424,11 +503,31 @@ export function InboxScreen() {
           {view !== null && visibleItems.length === 0 && (
             <EmptyList filter={filter} />
           )}
-          <InboxList
-            items={visibleItems}
-            selectedId={selectedId}
-            onSelect={(item) => select(item.id)}
-          />
+          {sections ? (
+            sections.map((section) => (
+              <section
+                key={section.title}
+                aria-label={section.title}
+                className="border-mist border-b last:border-b-0"
+              >
+                <h2 className="eyebrow flex items-center gap-2 px-6 pt-5 text-smoke">
+                  {section.title}
+                  <span className="tabular-nums">{section.items.length}</span>
+                </h2>
+                <InboxList
+                  items={section.items}
+                  selectedId={selectedId}
+                  onSelect={(item) => select(item.id)}
+                />
+              </section>
+            ))
+          ) : (
+            <InboxList
+              items={visibleItems}
+              selectedId={selectedId}
+              onSelect={(item) => select(item.id)}
+            />
+          )}
         </section>
         {selectedItem && (
           <aside

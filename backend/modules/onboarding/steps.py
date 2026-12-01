@@ -37,10 +37,7 @@ from modules.onboarding.dependencies import OnboardingDependencies
 
 logger = get_logger(__name__)
 
-DONE_LINKS = (
-    {"label": "Calendario", "href": "/calendar"},
-    {"label": "Memorias", "href": "/memories"},
-)
+DONE_LINKS = ({"label": "Calendario", "href": "/calendar"},)
 TOP_FACTS = 5
 COMPLETED_SUMMARY = "Bienvenida completada"
 ONBOARDING_MESSAGE_EVENT = "onboarding_message"
@@ -249,8 +246,9 @@ class StepHandlers:
         return OnboardingStep.WHATSAPP
 
     async def finish(self, ctx: StepContext) -> OnboardingStep:
-        await ctx.summary(OnboardingStep.DONE, {"links": list(DONE_LINKS)})
+        # Complete the session before the button shows, so the first click opens the calendar.
         await ctx.enter(OnboardingStep.DONE)
+        await ctx.summary(OnboardingStep.DONE, {"links": list(DONE_LINKS)})
         await ctx.deps.events.publish(
             DomainEvent(
                 type=DomainEventType.ONBOARDING_COMPLETED,

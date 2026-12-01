@@ -84,18 +84,26 @@ class BillIntakeService:
         for owner_id, document in await self._deps.whatsapp.parse_webhook(body, headers):
             await self._accept(_whatsapp_message(owner_id, document))
 
-    async def receive_simulated(self, message: InboundMessage) -> None:
-        """A message a demo account made arrive. It goes through the same checks as real mail."""
-        await self._accept(message)
+    async def receive_simulated(self, message: InboundMessage) -> CalendarItem | None:
+        """A message a demo account made arrive. It goes through the same checks as real mail.
 
-    async def process(self, message: InboundMessage) -> None:
+        It runs now, not in the background, so the demo gets the bill's calendar item back.
+        The item gets no scheduled run: the demo pays it at once, so it is never paid twice.
+        """
+        if not await self._repository.insert_once(message):
+            return None
+        return await self.process(message, scheduled=False)
+
+    async def process(self, message: InboundMessage, scheduled: bool = True) -> CalendarItem | None:
+        """Returns the calendar item when the message was a bill."""
         try:
-            await self._route(message)
+            return await self._route(message, scheduled)
         except Exception:
             logger.exception("bill_intake_failed", message_id=str(message.id))
             await self._repository.mark(
                 message.id, MessageStatus.FAILED, error=PROCESSING_FAILED_ERROR
             )
+            return None
 
     async def notices(self, owner_id: UUID) -> list[InboundNotice]:
         flagged = await self._repository.list_for(owner_id, MessageStatus.FLAGGED)
@@ -141,16 +149,16 @@ class BillIntakeService:
         logger.info("inbound_message_stored", message_id=str(message.id), source=message.source)
         self._deps.registry.spawn(uuid4(), self.process(message), owner_id=message.owner_id)
 
-    async def _route(self, message: InboundMessage) -> None:
+    async def _route(self, message: InboundMessage, scheduled: bool) -> CalendarItem | None:
         verdict = await self._deps.guardrails.check_content(message.screening_text)
         if not verdict.allowed:
             await self._flag(message, CONTENT_BLOCKED_REASON)
-            return
+            return None
         attachment_text = None
         if message.source is MessageSource.WHATSAPP:
             attachment_text = await self._deps.documents.attachment_markdown(message)
             if not await self._attachment_is_allowed(message, attachment_text):
-                return
+                return None
         banks = await self._deps.statements.banks(message.owner_id)
         classification = await classify(self._deps.decisions, banks, message, attachment_text)
         await self._repository.set_kind(message.id, classification.kind, classification.confidence)
@@ -166,9 +174,10 @@ class BillIntakeService:
             case MessageKind.BANK_STATEMENT:
                 await self._repository.mark(message.id, MessageStatus.IGNORED, error=NO_BANK_ERROR)
             case MessageKind.BILL:
-                await self._register_bill(message, attachment_text)
+                return await self._register_bill(message, attachment_text, scheduled)
             case _:
                 await self._repository.mark(message.id, MessageStatus.IGNORED)
+        return None
 
     async def _ingest_statement(self, message: InboundMessage, bank_slug: str) -> None:
         pdf = await self._deps.documents.first_pdf(message)
@@ -188,26 +197,31 @@ class BillIntakeService:
             await self._deps.financial_memory.generate(message.owner_id, GenerationMode.DAILY)
             await self._deps.calendar.plan(message.owner_id)
 
-    async def _register_bill(self, message: InboundMessage, attachment_text: str | None) -> None:
+    async def _register_bill(
+        self, message: InboundMessage, attachment_text: str | None, scheduled: bool
+    ) -> CalendarItem | None:
         if attachment_text is None:
             attachment_text = await self._deps.documents.attachment_markdown(message)
             if not await self._attachment_is_allowed(message, attachment_text):
-                return
+                return None
         bill = await bill_extraction.extract_bill(
             self._deps.llm, self._deps.prompts, message, attachment_text
         )
         if bill.embedded_instructions:
             await self._flag(message, EMBEDDED_INSTRUCTIONS_REASON)
-            return
+            return None
         try:
             draft = bill_extraction.bill_draft(message, bill)
         except BillExtractionError as error:
             await self._repository.mark(message.id, MessageStatus.FAILED, error=str(error))
-            return
+            return None
         profile = await self._deps.financial_memory.profile(message.owner_id)
-        item = await self._deps.calendar.upsert_bill(message.owner_id, draft, profile.salary_day)
+        item = await self._deps.calendar.upsert_bill(
+            message.owner_id, draft, profile.salary_day, scheduled
+        )
         await self._repository.mark(message.id, MessageStatus.ROUTED, result_ref=str(item.id))
         await self._deps.events.publish(_bill_detected_event(message, item))
+        return item
 
     async def _attachment_is_allowed(self, message: InboundMessage, attachment_text: str) -> bool:
         if not attachment_text:
