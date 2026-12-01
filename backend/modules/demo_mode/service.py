@@ -263,8 +263,8 @@ class DemoModeService:
         due = f", vence el {item.due_date:%d-%m-%Y}" if item.due_date else ""
         instruction = (
             f"Llegó por {SOURCE_NAMES[source]} la boleta de {item.payee} por "
-            f"{format_money(item.amount)}{due}. Págala ahora con request_payment, una sola vez: "
-            f'desde la cuenta {account_id}, a "{item.payee}", por {item.amount.amount} '
+            f"{format_money(item.amount)}{due}. Págala ahora, una sola vez: "
+            f'desde la cuenta {account_id}, a "{item.payee}", por {item.amount.amount:.2f} '
             f'{item.amount.currency.value}, con el motivo "{item.title}". Los datos vienen de '
             "la boleta que leyó Kalendium."
         )

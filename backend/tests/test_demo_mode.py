@@ -452,9 +452,9 @@ async def test_a_demo_bill_is_paid_now_through_the_rules_from_the_belo_account(
     assert purpose is RunPurpose.CHAT
     assert run_item_id == item.id
     assert title == "Pagar Herrera Contadores SpA"
-    assert "request_payment" in instruction
+    assert "Págala ahora" in instruction
     assert "belo-clp-1" in instruction
-    assert "120000 CLP" in instruction
+    assert "120000.00 CLP" in instruction
     assert result.link is not None and result.link.startswith("/inbox?item=")
 
 
