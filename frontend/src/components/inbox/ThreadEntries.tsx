@@ -14,7 +14,7 @@ import type { RunEvent } from "@/lib/types";
 const TOOL_LABELS: Record<string, string> = {
   list_accounts: "Leyó tus saldos",
   get_rules: "Leyó tus reglas",
-  request_payment: "Le pidió al motor de reglas que pague",
+  request_payment: "Creó la solicitud de transferencia",
   get_financial_profile: "Leyó tu perfil financiero",
   search_transaction_history: "Buscó en tu historial de movimientos",
   list_statements: "Revisó tus extractos",
