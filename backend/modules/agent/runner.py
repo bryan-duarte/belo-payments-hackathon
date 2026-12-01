@@ -5,7 +5,6 @@ from uuid import UUID
 from contracts.agent import RunPurpose, RunStatus
 from contracts.events import DomainEvent, DomainEventType
 from contracts.memory import MemoryRecord, RunMemoryInput
-from contracts.payments import OperationStatus
 from contracts.prompts import PromptId
 from core.logging_config import get_logger
 from modules.agent.agent import build_belo_agent, stream_agent
@@ -181,16 +180,11 @@ async def _finalize(
 
 
 async def _finish_calendar_item(state: RunState, deps: AgentRunDependencies, failed: bool) -> None:
-    """Every finished run frees its item, so a bill never stays in `running`.
-
-    A run whose payment executed has paid its item.
-    """
+    """Every finished run frees its item, so a bill never stays in `running`."""
     if state.calendar_item_id is None:
         return
     try:
         await deps.calendar.finish_run(state.owner_id, state.calendar_item_id, state.run_id, failed)
-        if state.operation is not None and state.operation.status is OperationStatus.EXECUTED:
-            await deps.calendar.mark_paid(state.owner_id, state.calendar_item_id)
     except Exception:
         logger.exception("calendar_finish_failed", run_id=str(state.run_id))
 

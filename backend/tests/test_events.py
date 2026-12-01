@@ -80,13 +80,13 @@ async def test_payments_publish_operation_events(pools: Pools, owner_id: UUID) -
         )
     operation_types = [t for t in recorder.types() if t.value.startswith("operation.")]
     assert operation_types == [
-        DomainEventType.OPERATION_EXECUTED,
+        DomainEventType.OPERATION_PENDING_APPROVAL,
         DomainEventType.OPERATION_PENDING_APPROVAL,
         DomainEventType.OPERATION_BLOCKED,
     ]
-    executed = recorder.published[-3]
-    assert executed.payload["counterparty"] == "Netflix"
-    assert executed.summary.startswith("Pagaste 40,00 USD a Netflix")
+    ready = recorder.published[-3]
+    assert ready.payload["counterparty"] == "Netflix"
+    assert ready.summary.startswith("Solicitud lista para tu aprobación: 40,00 USD a Netflix")
 
 
 async def test_policy_update_publishes_an_event(pools: Pools) -> None:

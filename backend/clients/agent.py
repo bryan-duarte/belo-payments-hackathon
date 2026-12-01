@@ -4,6 +4,7 @@ from uuid import UUID
 
 from contracts.agent import RunDetail, RunEvent, RunPurpose, RunView
 from contracts.calendar import CalendarItem
+from contracts.events import DomainEvent
 
 if TYPE_CHECKING:
     from modules.agent.service import AgentService
@@ -44,6 +45,9 @@ class AgentClient:
 
     async def get_run(self, owner_id: UUID, run_id: UUID) -> RunDetail:
         return await self._service.get_run(owner_id, run_id)
+
+    async def settle_item_after_transfer(self, event: DomainEvent) -> None:
+        await self._service.settle_item_after_transfer(event)
 
     async def list_runs(self, owner_id: UUID) -> list[RunView]:
         return await self._service.list_runs(owner_id)
