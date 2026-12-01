@@ -15,7 +15,7 @@ from contracts.agent import (
     RunPurpose,
     RunView,
 )
-from contracts.calendar import PAYABLE_KINDS, CalendarItem, CalendarItemKind
+from contracts.calendar import PAYABLE_KINDS, CalendarItem, CalendarItemKind, CalendarItemStatus
 from contracts.events import DomainEvent, DomainEventType
 from contracts.guardrails import GuardrailCheckRequest
 from contracts.realtime import RealtimeEvent
@@ -30,6 +30,15 @@ logger = get_logger(__name__)
 
 RESTART_SUMMARY = "El servidor se reinició durante esta tarea."
 RUN_LIST_LIMIT = 50
+
+
+REQUEST_ITEM_STATUSES = {
+    DomainEventType.OPERATION_PENDING_APPROVAL: CalendarItemStatus.AWAITING_PAYMENT,
+    DomainEventType.OPERATION_BLOCKED: CalendarItemStatus.BLOCKED,
+    DomainEventType.OPERATION_REJECTED: CalendarItemStatus.BLOCKED,
+    DomainEventType.OPERATION_EXECUTED: CalendarItemStatus.PAID,
+}
+"""The calendar status of a bill for each state of its transfer request."""
 
 
 class AgentService:
@@ -139,13 +148,15 @@ class AgentService:
         )
 
     async def settle_item_after_transfer(self, event: DomainEvent) -> None:
-        """The user approved a transfer that a run requested: the run's bill is now paid."""
+        """The bill of a run follows its transfer request: waiting, blocked, or paid."""
         run_id = event.payload.get("run_id")
-        if event.type is not DomainEventType.OPERATION_EXECUTED or not isinstance(run_id, str):
+        status = REQUEST_ITEM_STATUSES.get(event.type)
+        if status is None or not isinstance(run_id, str):
             return
         run = await self._repository.get_run(event.owner_id, UUID(run_id))
-        if run.calendar_item_id is not None:
-            await self._deps.calendar.mark_paid(event.owner_id, run.calendar_item_id)
+        if run.calendar_item_id is None:
+            return
+        await self._deps.calendar.record_request(event.owner_id, run.calendar_item_id, status)
 
     async def list_runs(self, owner_id: UUID) -> list[RunView]:
         return await self._repository.list_runs(owner_id, RUN_LIST_LIMIT)

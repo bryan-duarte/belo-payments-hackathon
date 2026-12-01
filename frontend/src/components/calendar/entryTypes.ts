@@ -46,7 +46,7 @@ export const FILTER_TYPES: readonly EntryType[] = [
 export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   need: "Te necesita",
   due: "Vence",
-  pay: "Pago programado",
+  pay: "Solicitud programada",
   charge: "Cobro automático",
   offer: "Oferta",
   review: "Revisión del agente",
@@ -54,9 +54,9 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
 };
 
 export const ENTRY_TYPE_HINTS: Record<EntryType, string> = {
-  need: "Aprueba o revisa un pago",
+  need: "Aprueba o revisa una solicitud",
   due: "Fecha límite de una cuenta",
-  pay: "Kalendium paga con Belo ese día",
+  pay: "El agente crea la solicitud en Belo; tú la apruebas",
   charge: "Suscripción que se cobra sola",
   offer: "Descuento con tus tarjetas",
   review: "El agente revisa por ti",
@@ -89,6 +89,7 @@ const SETTLED: ReadonlySet<CalendarItemStatus> = new Set([
   "paid",
   "done",
   "cancelled",
+  "blocked",
 ]);
 
 export function needsYou(entry: CalendarEntry): boolean {
@@ -123,10 +124,10 @@ export function entryStatusText(entry: CalendarEntry): string {
   }
   if (type === "done") return STATUS_LABELS[entry.status];
   if (entry.status === "paused") return "En pausa";
-  if (type === "pay" && entry.status === "running") return "Pagando";
+  if (type === "pay" && entry.status === "running") return "Creando solicitud";
   const byType: Record<"due" | "pay" | "charge" | "offer", string> = {
     due: "Vence",
-    pay: "Se paga este día",
+    pay: "Solicitud en Belo",
     charge: "Se cobra solo",
     offer: "Vigente",
   };

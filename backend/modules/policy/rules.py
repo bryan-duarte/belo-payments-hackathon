@@ -27,8 +27,8 @@ def operation_allowed(ctx: DecisionInput) -> RuleResult:
         operation_allowed,
         passed=allowed,
         failing_effect=RuleEffect.BLOCK,
-        pass_reason=f"El agente puede hacer un {_operation_label(ctx)}.",
-        fail_reason=f"El agente no puede hacer un {_operation_label(ctx)}.",
+        pass_reason=f"El agente puede crear una solicitud de {_operation_label(ctx)}.",
+        fail_reason=f"El agente no puede crear una solicitud de {_operation_label(ctx)}.",
     )
 
 

@@ -94,7 +94,12 @@ def _entries(
     else:
         # One payable is one bill: its pay run is the pay day, not a third entry, and once the
         # order is ready, paid or failed, only the due date is left.
-        is_pay_day_ahead = item.status in PAY_DAY_STATUSES and item.planned_date != item.due_date
+        # A card statement is only a reminder: Belo cannot pay it, so it has no pay day.
+        is_pay_day_ahead = (
+            item.kind is CalendarItemKind.BILL
+            and item.status in PAY_DAY_STATUSES
+            and item.planned_date != item.due_date
+        )
         if is_pay_day_ahead and item.planned_date and start <= item.planned_date <= end:
             yield entry(item.planned_date, "planned")
         if item.due_date and start <= item.due_date <= end:

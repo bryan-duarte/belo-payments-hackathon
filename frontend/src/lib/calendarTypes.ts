@@ -16,7 +16,8 @@ export type CalendarItemStatus =
   | "done"
   | "paused"
   | "cancelled"
-  | "failed";
+  | "failed"
+  | "blocked";
 
 export type CalendarMarker = "run" | "planned" | "due" | "charge" | "offer";
 
@@ -97,12 +98,13 @@ export const NEEDS_YOU_STATUSES: ReadonlySet<CalendarItemStatus> = new Set([
 export const STATUS_LABELS: Record<CalendarItemStatus, string> = {
   scheduled: "Programado",
   running: "En curso",
-  awaiting_payment: "Listo para pagar",
+  awaiting_payment: "Por aprobar",
   paid: "Pagado",
   done: "Hecho",
   paused: "En pausa",
   cancelled: "Cancelado",
   failed: "Falló",
+  blocked: "Bloqueada",
 };
 
 export const KIND_LABELS: Record<CalendarItemKind, string> = {
